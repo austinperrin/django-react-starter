@@ -73,9 +73,32 @@ passwords; the local sign-in API rejects blank identifiers. Normalize and
 compare non-null emails consistently in registration, sign-in, recovery, and
 address changes. Enforce the chosen uniqueness rule in PostgreSQL as well as
 API validation. Changing an email requires verification of the new address
-before it becomes the login address.
-An adopter can later add username sign-in through an explicit authentication
-backend and ambiguity policy without replacing the UUID account key.
+before it becomes the login address. An adopter can later add username sign-in
+through an explicit authentication backend and ambiguity policy without
+replacing the UUID account key.
+
+### Email Comparison
+
+| Option | Use case | Pros | Cons and responsibilities |
+| :--- | :--- | :--- | :--- |
+| **A. Lowercase the domain; preserve local-part case** | A project that must support mail providers with case-sensitive local parts | Avoids silently combining distinct addresses at those providers | Users must enter the local part consistently; equivalent mailboxes may produce separate accounts at other providers |
+| **B. Compare the entire address without regard to case** | A project that prioritizes predictable sign-in across common mail providers | `Austin.Perrin` and `austin.perrin` resolve to one account, and case-only duplicates are rejected | May combine distinct local parts at a provider that treats case as significant; the policy must be consistent and verified |
+| **C. Apply provider-specific aliases or dot rules** | A product with a known, controlled mail provider | Can treat provider aliases as the same mailbox | Adds provider assumptions and can misidentify accounts when those rules change or are applied elsewhere |
+
+Option B is proposed. Compare the entire address without regard to case so a
+case change at sign-in or recovery does not select a different account. Preserve
+the submitted address for display and delivery; use one canonical comparison
+form and a PostgreSQL-enforced uniqueness rule for non-null addresses across
+registration, sign-in, recovery, and email changes. Verify ownership before
+activating an address, and reject a new address if its canonical form already
+belongs to another account. Do not remove dots, plus tags, or other
+provider-specific characters. This policy deliberately treats addresses that
+differ only by case as one identity, even if a particular mail provider could
+deliver them to distinct mailboxes. An adopter with such a provider must review
+the policy before importing accounts. [PostgreSQL expression indexes](https://www.postgresql.org/docs/current/indexes-expressional.html)
+can enforce uniqueness on a lowercased comparison value. [OWASP's email
+comparison guidance](https://cheatsheetseries.owasp.org/cheatsheets/Email_Validation_and_Verification_Cheat_Sheet.html#case-sensitivity)
+calls for an explicit rule and cautions about the collision risk.
 
 ### Account States
 
@@ -187,7 +210,9 @@ can add an approved authentication scheme later.
 `PermissionsMixin`, created in its app's first migration. Propose a UUID primary
 key, email as `USERNAME_FIELD` with uniqueness for non-null values, an optional
 unique username handle, no required product profile fields, and explicit account
-states. Supply a custom manager and a one-time command to create the first
+states. Compare the entire email address without regard to case, with one
+database-enforced uniqueness rule. Supply a custom manager
+and a one-time command to create the first
 privileged account without a seeded password or bypassing email verification.
 Provide public registration with email verification, password recovery for
 local accounts, self-service account management, and administrator management
@@ -200,8 +225,8 @@ mail backend and a configurable delivery boundary; do not select a production
 mail provider in this decision.
 
 No fixed product roles, tenant schema, organization model, SSO provider, or
-browser-only authorization rule is selected. Review the proposed identifier and
-account-state model, exact grant boundaries, and email comparison rule before
+browser-only authorization rule is selected. Review the proposed identifier,
+account-state model, email comparison rule, and exact grant boundaries before
 accepting this record. The identifier and states are part of the initial schema
 and cannot be left to implementation.
 
@@ -227,6 +252,7 @@ allow/deny paths, list filtering, registration and email verification, password
 recovery, self-service edits, voluntary deactivation and verified reactivation,
 administrator suspension and restoration, and management grant changes. Include
 tests for account enumeration, abuse controls, privilege escalation, self-lockout,
+case-only duplicate registration and sign-in, recovery with different casing,
 and changes to the last privileged account. The frontend may use permission hints
 for navigation, but API checks decide access. Recheck the decision and tests
 when a project adds domain resources or another identity scheme.
