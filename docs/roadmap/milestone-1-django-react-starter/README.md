@@ -47,18 +47,18 @@ together or separately after deployment decisions are made.
 
 ## Progress and Changes
 
-Phase 1 is complete. The repository identity, Milestone 0 summary, and future
-adopter's initialization flow are in place. Phase 2 started on 2026-11-28 and
-has approved the required decisions before packages or runtime configuration
-are introduced.
+Phases 1 and 2 are complete. The repository identity, Milestone 0 summary, and
+future adopter's initialization flow are in place. The required application
+decisions were approved before packages or runtime configuration were introduced.
 The proposed PostgreSQL and authorization scope added Phase 4 and changed the
 milestone estimate from 3–5 to 4–6 weeks. Registration, email verification,
 recovery, account-state rules, and two levels of account management now expand
 the estimate to 7–10 weeks. The original
 Phase 4–6 targets were 2026-12-07–09, 2026-12-10–16, and 2026-12-17–22;
-their replacement dates are open until the Phase 2 closing pull request merges.
-The Milestone 1 target remains 2026-12-22 and is at risk. Update the plan after
-that review rather than presenting an unapproved delivery date. External
+their replacement dates remain open after the Phase 2 review. The Milestone 1
+target remains 2026-12-22 and is at risk. Review the expanded scope and agree on
+replacement dates before Phase 3 starts rather than presenting an unapproved
+delivery date. External
 identity providers and account imports are extension paths outside this estimate.
 
 ## Milestone Review and Handoff

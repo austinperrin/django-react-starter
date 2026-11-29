@@ -46,15 +46,18 @@ and [dependency standard](../../standards/dependencies.md).
 
 ## Progress and Evidence
 
-In Progress since 2026-11-28. The [application baseline](../../adr/0005-django-react-application-baseline.md),
+Completed. Work began on 2026-11-28. The [application baseline](../../adr/0005-django-react-application-baseline.md),
 [secret-delivery contract](../../adr/0002-secret-management.md), and
 [identity and authorization design](../../adr/0006-identity-and-authorization.md)
 are accepted. Their upstream references and support windows were reviewed on
 2026-11-29. The decision log matches their status; release versioning remains
 Proposed. Local setup requires a project-selected secrets manager, while baseline
-CI uses isolated test values. Implementation and integration checks belong to
-later phases. Keep Phase 2 In Progress until its closing pull request is reviewed
-and merged, then record the actual end date in the roadmap schedule.
+CI uses isolated test values. The local repository suite and prose check passed,
+and [PR #5](https://github.com/austinperrin/django-react-starter/pull/5)
+merged on 2026-11-29 after the required Linux checks passed. The
+[roadmap schedule](../README.md#schedule) records completion two days before the
+planned end. Application implementation and integration checks belong to later
+phases.
 
 ## Related Documents
 
