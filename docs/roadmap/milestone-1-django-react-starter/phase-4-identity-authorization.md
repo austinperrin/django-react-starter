@@ -29,12 +29,15 @@ the identity and authorization decision before this phase implements it.
   keep future domain rules in the adopting project's own modules.
 - [ ] Provide protected API endpoints for managing users, groups, and permission
   assignments, including administrator suspension and restoration. Keep ABAC
-  rules in code and prevent privilege escalation through grant changes.
+  rules in code and apply the access boundaries in the
+  [identity decision](../../adr/0006-identity-and-authorization.md). Prevent
+  privilege escalation through grant changes.
 - [ ] Enforce access in detail, list, create, update, and delete paths where
   applicable. Keep frontend visibility checks separate from API enforcement.
 - [ ] Add tests for anonymous, permitted, and denied requests, including CSRF,
   registration, verification, recovery, state transitions, permission changes,
-  self-lockout, and last-privileged-account safeguards.
+  delegated-manager target limits, reauthentication for grant changes,
+  self-lockout, and last-superuser safeguards.
 
 ## Review Checklist
 
@@ -65,3 +68,4 @@ Planned. Link approved decisions, reviewed pull requests, and checks here.
 - [Stack decisions](phase-2-stack-decisions.md) - Identity and API prerequisites.
 - [Backend baseline](phase-3-backend.md) - Database and API foundation.
 - [Architecture Decision Records (ADRs) index](../../adr/README.md) - Decision status.
+- [Identity and authorization](../../adr/0006-identity-and-authorization.md) - Proposed account and access boundaries.

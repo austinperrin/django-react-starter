@@ -143,12 +143,40 @@ showing controls. A user can view and edit their own permitted profile fields,
 change their password, deactivate their account, and request reactivation through
 an identity-verifying flow. Public local registration creates an unprivileged
 account that cannot sign in until its email address is verified. Authorized
-administrators can view and manage accounts, suspend and restore accounts, and manage groups and
-permission assignments. A user cannot undo an administrator suspension. Neither
+administrators can manage accounts according to the boundaries below; the
+system administrator also manages groups and grants. A user cannot undo an
+administrator suspension. Neither
 the public nor self-service API can assign roles, permissions, or protected
 account-state fields. ABAC rules remain in reviewed backend code; management
 endpoints validate any account attributes those rules consume. No Django admin
 site is part of the baseline.
+
+### Baseline Management Boundaries
+
+| Actor | Allowed account actions | Boundary |
+| :--- | :--- | :--- |
+| Public visitor | Register and use email verification or recovery flows | Cannot read accounts or choose roles, permissions, or activation state. |
+| Signed-in account owner | View and edit permitted fields on their own account; change password or email through verified flows; voluntarily deactivate | Cannot edit another account or any grant, verification marker, or administrator suspension. |
+| Delegated account manager with a dedicated permission | List and manage ordinary accounts; suspend and restore ordinary accounts | Cannot manage a superuser or another account manager, assign groups or permissions, change passwords directly, or change verified addresses without the account owner's proof. |
+| Active system administrator with `is_superuser` | Manage all account records, groups, and permission assignments through protected API actions | Cannot remove or suspend the last active superuser; grant and superuser changes require reauthentication. |
+
+No product-specific group is created by default. The one-time bootstrap creates
+the initial system administrator in a pending state; it can sign in only after
+email verification. That administrator may delegate routine account management
+by assigning the dedicated permission
+through a group. Public registration grants neither that permission nor
+`is_superuser`. Only an active superuser may change group membership, direct
+permissions, or superuser status in the baseline. The delegated permission
+controls which accounts an administrator can manage; the target's attributes
+and the requested action supply the ABAC part of the decision. Apply the same
+policy to lists, details, creation, updates, and state transitions. Reject
+protected fields on self-service and delegated-admin input rather than relying
+on hidden frontend controls. Require recent reauthentication before changing
+groups, direct permissions, or superuser status. [OWASP recommends least privilege and default
+denial](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html);
+[DRF notes](https://www.django-rest-framework.org/api-guide/permissions/#limitations-of-object-level-permissions)
+that object checks do not filter list responses or authorize creation by
+themselves.
 
 ### Account Lifecycle and Future Sources
 
@@ -222,7 +250,9 @@ same-origin browser sessions with CSRF protection. Provide protected API
 endpoints and a React interface for managing users, groups, and permission
 assignments. Keep ABAC policy rules in backend code. Use a local development
 mail backend and a configurable delivery boundary; do not select a production
-mail provider in this decision.
+mail provider in this decision. Account owners may manage only their own safe
+fields. A dedicated permission may delegate routine management of ordinary
+accounts; an active superuser controls groups, grants, and privileged accounts.
 
 No fixed product roles, tenant schema, organization model, SSO provider, or
 browser-only authorization rule is selected. Review the proposed identifier,
@@ -253,7 +283,8 @@ recovery, self-service edits, voluntary deactivation and verified reactivation,
 administrator suspension and restoration, and management grant changes. Include
 tests for account enumeration, abuse controls, privilege escalation, self-lockout,
 case-only duplicate registration and sign-in, recovery with different casing,
-and changes to the last privileged account. The frontend may use permission hints
+delegated-manager attempts against privileged accounts, and changes to the last
+active superuser. The frontend may use permission hints
 for navigation, but API checks decide access. Recheck the decision and tests
 when a project adds domain resources or another identity scheme.
 
