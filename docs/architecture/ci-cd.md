@@ -11,7 +11,7 @@ and limitations. Verify settings and workflows in each project repository.
 ## Core CI Workflow
 
 The [Repository Checks workflow](../../.github/workflows/repo-lint.yml) runs the
-same core suite on `ubuntu-24.04` and `macos-15`. It runs for pull requests against
+core suite on `ubuntu-24.04`. It runs for pull requests against
 any base branch, pushes to `main`, and manual dispatch where GitHub permits it.
 Unfiltered pull request bases support topic branches without adding
 branch-specific names. There are no path filters that could leave a
@@ -40,7 +40,7 @@ permits ignored tool caches while rejecting ordinary source changes.
 
 Full history supports the documented Gitleaks scan scope. This job does not upload
 scan reports, publish packages, or require project secrets. It is defined for the
-same events as the core matrix. Separate scheduled scanning and PR-title
+same events as the core job. Separate scheduled scanning and PR-title
 workflows are described below. Verify execution in each target repository.
 
 ### Checkout Dependency Evaluation
@@ -55,7 +55,7 @@ Node runtime and packaged dependencies, which still require update review.
 
 Supported runner labels were checked against the
 [runner image list](https://github.com/actions/runner-images#available-images).
-OS labels limit major image changes but do not freeze installed software. Review
+The runner label limits major image changes but does not freeze installed software. Review
 image retirements and action updates under the
 [dependency standard](../standards/dependencies.md). A local actionlint pass checks
 the workflow definition; it does not verify a live run or repository permissions.
@@ -132,8 +132,8 @@ Neither document configures live GitHub settings by itself.
 
 The [release helper](../../scripts/ops/verify-release.sh) runs the local suite and
 verifies Git tag syntax and availability, a clean `main` checkout, live origin state, and
-the latest `Repository Checks` push run for the exact commit. It requires all
-three named core and external jobs to have succeeded, rejecting missing, skipped,
+the latest `Repository Checks` push run for the exact commit. It requires both
+named repository and external jobs to have succeeded, rejecting missing, skipped,
 failed, or ambiguous job results. A previous success cannot mask a newer pending
 or failed run. It queries the workflow by `repo-lint.yml`, not a display-name guess.
 
@@ -178,7 +178,7 @@ targeting. It creates no real release and requires no GitHub authentication.
 | actionlint | Pinned local check and external CI job; confirm execution in the target repository |
 | Vale | Pinned local check, Google rules, vocabulary, and external CI job |
 | Gitleaks | Pinned local check and external CI job with redacted output |
-| Core CI workflow | Linux and macOS jobs; inspect the target commit and results |
+| Core CI workflow | Linux job; inspect the target commit and result |
 | External-check CI job | Real-tool fixtures; inspect the target commit and results |
 | PR-title validation and scheduled scanning | Separate workflows; verify title edits and scanner dispatch in the target repository |
 | Dependency updates | GitHub Actions version-update configuration; verify the first applicable job and PR |

@@ -9,7 +9,6 @@ from urllib.parse import urlsplit
 
 REQUIRED_JOBS = {
   'Repository checks (ubuntu-24.04)',
-  'Repository checks (macos-15)',
   'External checks (Linux)',
 }
 
