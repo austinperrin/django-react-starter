@@ -17,9 +17,11 @@ define their structure, numbering, review, and status lifecycle.
 | ID | Title | Status | Date | Summary |
 | :--- | :--- | :--- | :--- | :--- |
 | [ADR-0001](0001-adopt-google-documentation-style.md) | Adopt Google Developer Documentation Style | Accepted | 2026-11-07 | Use Google's guide as the editorial baseline. |
-| [ADR-0002](0002-secret-management.md) | Secret Management | Proposed | 2026-11-07 | Compare secret storage and delivery approaches for the project to choose. |
+| [ADR-0002](0002-secret-management.md) | Secret Management | Proposed | 2026-11-07 | Propose local and CI credential supply; leave production choices open. |
 | [ADR-0003](0003-enforce-repository-quality-checks.md) | Enforce Repository Quality Checks | Accepted | 2026-11-08 | Use shared repository checks with focused linters. |
 | [ADR-0004](0004-release-versioning.md) | Release Versioning | Proposed | 2026-11-09 | Compare release identifiers and leave the policy and implementation to the project. |
+| [ADR-0005](0005-django-react-application-baseline.md) | Django and React Application Baseline | Proposed | 2026-11-28 | Propose service, PostgreSQL, API, and dependency boundaries. |
+| [ADR-0006](0006-identity-and-authorization.md) | Identity and Authorization | Proposed | 2026-11-28 | Propose an `AbstractBaseUser` model, registration and recovery, RBAC/ABAC, and application-owned account management. |
 
 ## Create a Record
 

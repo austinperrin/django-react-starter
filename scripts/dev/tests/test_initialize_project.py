@@ -114,7 +114,8 @@ class ProjectInitializationTests(unittest.TestCase):
     date_after = datetime.now(ZoneInfo('America/Chicago')).date().isoformat()
     for name in ('docs/architecture/starter-verification.md',
                  'docs/roadmap/milestone-1-django-react-starter/README.md',
-                 'docs/roadmap/milestone-1-django-react-starter/phase-6-adoption.md',
+                 'docs/roadmap/milestone-1-django-react-starter/phase-4-identity-authorization.md',
+                 'docs/roadmap/milestone-1-django-react-starter/phase-7-adoption.md',
                  'docs/runbooks/initialize-repository.md',
                  'scripts/dev/initialize-project.py',
                  'scripts/dev/tests/test_initialize_project.py'):
@@ -127,11 +128,12 @@ class ProjectInitializationTests(unittest.TestCase):
     self.assertIn('milestone-1-django-react-baseline.md', milestone_0)
     self.assertNotIn('milestone-1-django-react-starter/', milestone_0)
     self.assertIn('This milestone records the completed application baseline', milestone_1)
+    self.assertIn('sign-in, role and attribute access', milestone_1)
     self.assertIn('Plan the next project goal as Milestone 2', milestone_1)
     self.assertIn('<span style="color: green;">Completed</span>', milestone_1)
     roadmap = (self.root / 'docs/roadmap/README.md').read_text()
     for number, title, estimate in ((0, 'Repository Scaffolding', '5–9 weeks'),
-                                    (1, 'Django and React Baseline', '3–5 weeks')):
+                                    (1, 'Django and React Baseline', '7–10 weeks')):
       milestone_row = next(row for row in roadmap.splitlines()
                            if row.startswith(f'| [Milestone {number}: {title}]'))
       cells = [cell.strip() for cell in milestone_row.strip('|').split('|')]

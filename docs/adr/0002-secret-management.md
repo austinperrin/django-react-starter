@@ -10,16 +10,20 @@
 ## 1. Context and Problem Statement
 
 The project needs to decide how secrets are stored, supplied to its
-applications and automation, and maintained over time. Local development, CI,
-and deployed environments can have different requirements.
+applications and automation, and maintained over time. The proposed
+[application baseline](0005-django-react-application-baseline.md) uses
+PostgreSQL, and the proposed [identity design](0006-identity-and-authorization.md)
+uses sessions. Local development, CI, and deployed environments have different
+credential needs.
 
-This ADR provides options for that decision. No storage mechanism, provider,
-configuration file format, or application integration is selected by this record.
-Keep this record Proposed until the project records and approves its choice.
+This ADR provides options and a candidate local and CI approach for review. No
+storage mechanism, provider, configuration file format, or application
+integration is approved by this Proposed record.
 
-A project that does not yet need secrets can leave this decision open. Revisit it
-before introducing a workload or integration that requires credentials. Repository
-setup alone does not require creating a secret store or configuration file.
+The signing key must remain stable across process restarts for sessions to
+remain valid. PostgreSQL also needs a local database connection. The project
+must approve their supply before implementing the application. Deployment
+credentials remain open until a deployment target exists.
 
 The repository's [ignore rules](../../.gitignore) exclude common local credential
 files. They do not determine how the project must store or deliver secrets.
@@ -58,36 +62,40 @@ illustrates platform storage and delivery for CI; it is an example, not a select
 
 ## 4. Decision Outcome
 
-**Pending.** Complete the following for the project. Mark an environment
-Not applicable if the project does not use it.
+**Pending approval.** The following candidate supplies stable local credentials
+and isolated CI values without selecting a production secret provider. The
+exact local file format or process environment mechanism is still open.
 
 | Environment | Secret source and storage | Delivery mechanism | Reason for selection |
 | :--- | :--- | :--- | :--- |
-| Local development | Pending | Pending | Pending |
-| CI | Pending | Pending | Pending |
-| Production, if applicable | Pending | Pending | Pending |
-| Other environments, if applicable | Pending | Pending | Pending |
+| Local development | A unique, private Django signing key and PostgreSQL credentials for each developer | Generate or provision locally, then load through an ignored local file or process environment | Keep sessions valid across restarts without sharing a credential between projects. |
+| CI | Isolated signing key and PostgreSQL service credentials for each job | Supply within the job; no external credential required for fork PR checks | Keep tests reproducible without granting untrusted code access to repository secrets. |
+| Production, if applicable | Pending deployment decision | Inject through the selected host or secret source | Select access, rotation, and availability controls for the actual deployment. |
+| Future CI integrations | GitHub Actions secrets or short-lived identity when a workflow needs external access | Limit delivery to the job that needs it | Do not introduce a credential before an integration exists. |
 
-- **Decision owner**: Pending.
-- **Selected tools or providers**: Pending.
-- **Alternatives declined and reasons**: Pending.
+- **Decision owner**: @austinperrin for the application baseline; project maintainers
+  for later deployment choices.
+- **Selected tools or providers**: Pending approval; no provider is required for
+  local development or baseline CI.
+- **Alternatives declined and reasons**: Pending final review of local supply.
 - **Approval date**: Pending.
 
 ## 5. Consequences and Trade-offs
 
-Complete these after selecting an approach:
-
-- **Benefits for this project**: Pending.
-- **Accepted limitations and risks**: Pending.
-- **Operational ownership and ongoing cost**: Pending.
-- **Conditions that would trigger reconsideration**: Pending.
+If approved, local sessions can survive process restarts and database tests can
+use PostgreSQL without shared project credentials. Developers must protect their
+local files or environment, and maintainers must verify that CI secrets cannot
+reach untrusted pull-request code. Reconsider this approach when adding
+production hosting, external services, or cross-service credentials. Django's
+[deployment checklist](https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/)
+requires a private signing key and treats database passwords as sensitive.
 
 ## 6. Implementation and Verification
 
 Repository setup must not create `.env` files, install a secret loader, or require
-a provider solely because this Proposed record exists. Introduce configuration
-examples and integrations only when the project has selected an approach and has
-a concrete need for them.
+a provider solely because this Proposed record exists. Once the local approach
+is approved, implement a private key and database credential supply with the
+backend and verify that a clean setup never prints or commits their values.
 
 Record the work needed to implement and verify the decision. This is a decision
 checklist; put operational commands in the project's canonical runbooks
@@ -95,13 +103,13 @@ and link to them here.
 
 | Item to resolve | Project plan or evidence |
 | :--- | :--- |
-| Workload authentication and authorization | Pending |
-| Developer access, onboarding, and access removal | Pending |
-| Separation of development, CI, and production credentials | Pending |
-| Rotation, revocation, and handling existing credentials during migration | Pending |
-| Safe logging and failure behavior when secrets are missing or unavailable | Pending |
-| Verification that authorized workloads can access only their intended secrets | Pending |
-| Documentation and checks needed to maintain the selected approach | Pending |
+| Workload authentication and authorization | Keep local and CI database access isolated; define deployment identity with its host. |
+| Developer access, onboarding, and access removal | Generate or provision local-only values during setup; document removal when a developer leaves. |
+| Separation of development, CI, and production credentials | Use distinct values in every environment; select production controls before deployment. |
+| Rotation, revocation, and handling existing credentials during migration | Preserve session continuity during planned key rotation; follow the exposure procedure for compromised values. |
+| Safe logging and failure behavior when secrets are missing or unavailable | Never print keys or passwords; fail startup when a required stable value is absent. |
+| Verification that authorized workloads can access only their intended secrets | Test local and CI isolation; verify production access after deployment decisions. |
+| Documentation and checks needed to maintain the selected approach | Add local setup and recovery instructions with the approved implementation. |
 
 Complete and review this decision using the
 [Architecture Decision Record (ADR) standards](../standards/architecture-decisions.md).
@@ -113,3 +121,5 @@ Track any remaining implementation work explicitly.
 - [Architecture Decision Record (ADR) standards](../standards/architecture-decisions.md) - Decision structure and status lifecycle.
 - [Security policy](../../SECURITY.md) - Private reporting and immediate guidance for exposed credentials.
 - [Git ignore rules](../../.gitignore) - Version-control exclusions for local credential files.
+- [Application baseline](0005-django-react-application-baseline.md) - PostgreSQL and service choices.
+- [Identity and authorization](0006-identity-and-authorization.md) - Session-signing requirements.

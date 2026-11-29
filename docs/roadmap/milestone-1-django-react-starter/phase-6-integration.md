@@ -1,21 +1,25 @@
-# Phase 5: Integrate Checks and Operations
+# Phase 6: Integrate Checks and Operations
 
-[Docs](../../README.md) > [Roadmap](../README.md) > [Milestone 1](README.md) > Phase 5
+[Docs](../../README.md) > [Roadmap](../README.md) > [Milestone 1](README.md) > Phase 6
 
 ## Goal and Prerequisites
 
 **Goal:** Local tooling, CI, dependency maintenance, and runbooks cover the
 delivered backend and frontend together.
 
-**Prerequisites:** [Phase 3](phase-3-backend.md) and
-[Phase 4](phase-4-frontend.md) supply working applications and checks.
+**Prerequisites:** [Phase 3](phase-3-backend.md),
+[Phase 4](phase-4-identity-authorization.md), and
+[Phase 5](phase-5-frontend.md) supply working applications and checks.
 
 ## Development Checklist
 
-- [ ] Add backend and frontend checks to the existing repository suite and CI.
+- [ ] Add backend, frontend, PostgreSQL, account lifecycle, and authorization
+  checks to the existing repository suite and CI.
 - [ ] Extend Dependabot for the package managers selected in
   [Phase 2](phase-2-stack-decisions.md) after their manifests are introduced.
-- [ ] Document clean setup, local start, migrations, tests, and build operations.
+- [ ] Document clean setup, PostgreSQL, local start, migrations, tests, and build
+  operations, including local mail capture and how to run services together or
+  independently.
 - [ ] Add local agent instructions for backend and frontend only where they
   specialize repository-wide guidance.
 
