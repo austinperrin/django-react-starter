@@ -4,29 +4,43 @@
 
 ## Goal and Prerequisites
 
-**Goal:** A minimal Django REST Framework backend runs locally and has
-repeatable backend checks.
+**Goal:** A Django REST Framework backend uses PostgreSQL locally and in CI,
+runs independently of the frontend, and has repeatable backend checks.
 
 **Prerequisites:** [Phase 2](phase-2-stack-decisions.md) approves runtime,
-dependency, database, and local configuration choices.
+dependency, database, user-model, and local configuration choices.
 
 ## Development Checklist
 
 - [ ] Add the Django project, package metadata, resolved dependencies, and a
   narrow API endpoint that proves the backend is running.
-- [ ] Add local setup and migration commands without introducing product models.
+- [ ] Add the approved project-owned `AbstractBaseUser` and `PermissionsMixin`
+  model in its app's first migration, before running any project migration.
+  Include the selected identifier, manager, and a one-time command for creating
+  the first privileged account without a seeded credential.
+- [ ] Add PostgreSQL-backed local setup, migration commands, and CI tests without
+  product models or a production database service.
+- [ ] Implement the approved process-environment contract for the signing key
+  and PostgreSQL credentials from the
+  [secrets decision](../../adr/0002-secret-management.md). Document the required
+  values and launch boundary, keep the application provider-neutral, and use
+  isolated CI test values. Fail clearly when required values are missing.
 - [ ] Add backend tests and quality checks for the delivered endpoint and setup.
 - [ ] Document backend structure and local operations in their canonical pages.
 
 ## Review Checklist
 
-- [ ] Verify a clean backend install, migration, start, and test run.
+- [ ] Verify a clean backend install, PostgreSQL migration with the user model,
+  start, and test run.
+- [ ] Verify normal user creation and first privileged-account bootstrap against
+  the selected user model; confirm group permissions work without Django admin.
 - [ ] Check that runtime configuration matches the approved secrets decision.
 - [ ] Review package update coverage and license/security findings.
 
 ## Exit Criteria
 
-- [ ] The API responds locally and backend checks pass from a clean checkout.
+- [ ] The API responds locally and backend checks pass against PostgreSQL from a
+  clean checkout.
 - [ ] No source-specific domain behavior is required to use the starter.
 
 ## Progress and Evidence
@@ -38,3 +52,4 @@ Planned. Link reviewed pull requests and checks here.
 - [Milestone 1](README.md) - Outcome and phase order.
 - [Stack decisions](phase-2-stack-decisions.md) - Prerequisites.
 - [Dependency management](../../standards/dependencies.md) - Package rules.
+- [Secret management](../../adr/0002-secret-management.md) - Local and CI credential supply.

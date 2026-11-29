@@ -7,3 +7,5 @@ codeless
 pyflakes
 [tT]ooling(?:'s)?
 unignored
+reauthentication
+uv

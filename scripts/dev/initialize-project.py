@@ -27,9 +27,10 @@ REMOVALS = (
   'docs/roadmap/milestone-1-django-react-starter/phase-1-starter-identity.md',
   'docs/roadmap/milestone-1-django-react-starter/phase-2-stack-decisions.md',
   'docs/roadmap/milestone-1-django-react-starter/phase-3-backend.md',
-  'docs/roadmap/milestone-1-django-react-starter/phase-4-frontend.md',
-  'docs/roadmap/milestone-1-django-react-starter/phase-5-integration.md',
-  'docs/roadmap/milestone-1-django-react-starter/phase-6-adoption.md',
+  'docs/roadmap/milestone-1-django-react-starter/phase-4-identity-authorization.md',
+  'docs/roadmap/milestone-1-django-react-starter/phase-5-frontend.md',
+  'docs/roadmap/milestone-1-django-react-starter/phase-6-integration.md',
+  'docs/roadmap/milestone-1-django-react-starter/phase-7-adoption.md',
   'docs/runbooks/initialize-repository.md',
   'scripts/dev/initialize-project.py',
   'scripts/dev/tests/test_initialize_project.py',
@@ -39,8 +40,10 @@ PROJECT_MILESTONE_1 = '''# Milestone 1: Django and React Baseline
 
 [Docs](../README.md) > [Roadmap](README.md) > Milestone 1
 
-- **Outcome:** Establish the Django REST Framework API and React/Vite TypeScript
-  application baseline with local setup, checks, and operational guidance.
+- **Outcome:** Establish the PostgreSQL-backed Django REST Framework API and
+  React/Vite TypeScript application with registration, email verification,
+  recovery, sign-in, role and attribute access controls, in-app account
+  management, local setup, checks, and operational guidance.
 - **Owner and schedule:** [Roadmap schedule](README.md#schedule).
 - **Status:** <span style="color: green;">Completed</span>
 - **Target:** No recorded target.
@@ -54,8 +57,9 @@ the [milestone planning template](milestone-template.md).
 
 | Area | Result |
 | :--- | :--- |
-| Backend | A Django REST Framework API provides the initial service structure and a verified local start path. |
-| Frontend | A React/Vite TypeScript application provides the initial user interface structure and local API connection. |
+| Backend | A PostgreSQL-backed Django REST Framework API provides the service structure and a verified local start path. |
+| Identity | Registration, email verification, password recovery, browser sign-in, backend-enforced role and attribute checks, and a one-time privileged-account bootstrap provide the initial access-control foundation. |
+| Frontend | A React/Vite TypeScript application provides self-service account management, local API access, and authorized administration of users, groups, and permission assignments. |
 | Decisions | Architecture Decision Records (ADRs) capture the approved stack and open project choices. |
 | Verification | Local and hosted checks cover the application baseline alongside repository checks. |
 | Operations | Runbooks describe local setup and the maintenance paths established for these components. |
@@ -212,7 +216,7 @@ def finish_plan(setup_date, retain_source_contact=False):
   milestone_rows = [row for row in rows if row.startswith('| [Milestone 1: Django and React starter]')]
   phase_rows = [row for row in rows if row.startswith('|  | [Phase ')
                 and '(milestone-1-django-react-starter/' in row]
-  if len(milestone_rows) != 1 or len(phase_rows) != 6:
+  if len(milestone_rows) != 1 or len(phase_rows) != 7:
     raise ValueError('The starter roadmap rows changed; review them manually.')
   completed = '<span style="color: green;">Completed</span>'
   cells_by_row = [[cell.strip() for cell in row.strip().strip('|').split('|')]
@@ -222,7 +226,7 @@ def finish_plan(setup_date, retain_source_contact=False):
          for cells in cells_by_row):
     raise ValueError('Complete Milestone 1 and each phase with actual end dates before finishing.')
   project_row = ('| [Milestone 1: Django and React Baseline](milestone-1-django-react-baseline.md) '
-                 '|  | Repository maintainers | 3–5 weeks | Not recorded | Not recorded '
+                 '|  | Repository maintainers | 7–10 weeks | Not recorded | Not recorded '
                  f'| {setup_date} | {setup_date} | Not measured '
                  '| <span style="color: green;">Completed</span> |\n')
   plan[name] = ''.join(project_row if row in milestone_rows else row

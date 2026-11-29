@@ -4,8 +4,9 @@
 
 ## Goal and Prerequisites
 
-**Goal:** Record the Django, Django REST Framework, React, Vite, and TypeScript
-baseline and approve choices needed to run and verify it.
+**Goal:** Approve a PostgreSQL-backed Django REST Framework and React/Vite
+TypeScript baseline, including the authentication and authorization foundation
+needed to run and verify it.
 
 **Prerequisites:** [Phase 1](phase-1-starter-identity.md) identifies this
 repository. Follow the [ADR standard](../../standards/architecture-decisions.md)
@@ -13,32 +14,52 @@ and [dependency standard](../../standards/dependencies.md).
 
 ## Development Checklist
 
-- [ ] Record the stack, repository layout, supported runtime versions, package
-  managers, and backend/frontend API boundary in an ADR.
-- [ ] Resolve the development database and Django signing-key supply needed by
-  the baseline; update the [secrets decision](../../adr/0002-secret-management.md)
-  before implementing its mechanism.
-- [ ] Identify which choices stay with adopters, including product models,
-  authentication, hosting, and release versioning.
-- [ ] Define dependency-resolution files and update coverage for both ecosystems.
+- [x] Record the stack, `services/` layout, PostgreSQL baseline, supported
+  runtime versions, package managers, and browser-to-API boundary in an ADR.
+- [x] Record the `AbstractBaseUser` model, unique login identifier, required
+  fields, manager, privileged-account bootstrap, public registration, email
+  verification, recovery, account-state transitions, session, RBAC, ABAC, and
+  application-owned management approach in a separate ADR; define which
+  permission behavior the starter demonstrates and tests.
+- [x] Approve the provider-neutral secret-delivery contract for PostgreSQL
+  credentials and a stable Django signing key in the
+  [secrets decision](../../adr/0002-secret-management.md). Leave manager
+  selection and deployment integration to the project using this baseline.
+- [x] Identify choices that stay with adopters, including product models, domain
+  roles and attributes, tenancy, external identity and provisioning integrations,
+  production mail delivery, hosting, secret-manager provider, and release
+  versioning.
+- [x] Define dependency-resolution files and update coverage for both ecosystems.
 
 ## Review Checklist
 
-- [ ] Check choices against current upstream documentation and support windows.
-- [ ] Keep the ADR index aligned with approved and Proposed records.
-- [ ] Review consequences for local setup, CI, and future adoption.
+- [x] Check choices against current upstream documentation and support windows.
+- [x] Keep the ADR index aligned with approved and Proposed records.
+- [x] Review consequences for local setup, CI, authorization, and future adoption.
 
 ## Exit Criteria
 
-- [ ] The baseline's required implementation choices are approved.
-- [ ] Unresolved project choices are explicit and do not block baseline setup.
+- [x] The baseline's required implementation choices are approved.
+- [x] Unresolved project choices are explicit; the baseline implementation and
+  CI do not depend on a selected provider. A project selects its secrets manager
+  before local startup.
 
 ## Progress and Evidence
 
-Planned. Link decisions and review evidence here.
+In Progress since 2026-11-28. The [application baseline](../../adr/0005-django-react-application-baseline.md),
+[secret-delivery contract](../../adr/0002-secret-management.md), and
+[identity and authorization design](../../adr/0006-identity-and-authorization.md)
+are accepted. Their upstream references and support windows were reviewed on
+2026-11-29. The decision log matches their status; release versioning remains
+Proposed. Local setup requires a project-selected secrets manager, while baseline
+CI uses isolated test values. Implementation and integration checks belong to
+later phases. Keep Phase 2 In Progress until its closing pull request is reviewed
+and merged, then record the actual end date in the roadmap schedule.
 
 ## Related Documents
 
 - [Milestone 1](README.md) - Outcome and phase order.
 - [Architecture Decision Records (ADRs) index](../../adr/README.md) - Decision status.
+- [Authentication and authorization phase](phase-4-identity-authorization.md) - Planned implementation and verification.
 - [Dependency management](../../standards/dependencies.md) - Selection and update rules.
+- [Secret management](../../adr/0002-secret-management.md) - Credential source and delivery decision.

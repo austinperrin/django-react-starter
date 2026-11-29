@@ -1,13 +1,13 @@
-# Phase 6: Verify Adoption
+# Phase 7: Verify Adoption
 
-[Docs](../../README.md) > [Roadmap](../README.md) > [Milestone 1](README.md) > Phase 6
+[Docs](../../README.md) > [Roadmap](../README.md) > [Milestone 1](README.md) > Phase 7
 
 ## Goal and Prerequisites
 
 **Goal:** A clean copy of this starter becomes an independent project through
 the documented initialization flow and runs its own checks.
 
-**Prerequisites:** [Phase 5](phase-5-integration.md) completes the integrated
+**Prerequisites:** [Phase 6](phase-6-integration.md) completes the integrated
 checks and runbooks.
 
 ## Development Checklist
@@ -27,7 +27,9 @@ checks and runbooks.
 
 ## Exit Criteria
 
-- [ ] The adopted copy reads as its own project and starts both applications.
+- [ ] The adopted copy reads as its own project and starts PostgreSQL and both
+  applications with registration, local email verification, recovery, sign-in,
+  self-service account management, and authorization.
 - [ ] The new project's checks pass and remaining project choices are explicit.
 
 ## Progress and Evidence

@@ -1,0 +1,58 @@
+# Phase 5: Build the Frontend Baseline
+
+[Docs](../../README.md) > [Roadmap](../README.md) > [Milestone 1](README.md) > Phase 5
+
+## Goal and Prerequisites
+
+**Goal:** A React/Vite TypeScript frontend builds, supports registration and
+self-service account management, and lets authorized administrators manage
+accounts and access grants through the local API.
+
+**Prerequisites:** [Phase 3](phase-3-backend.md) provides the API boundary and
+[Phase 4](phase-4-identity-authorization.md) provides session and permission behavior.
+
+## Development Checklist
+
+- [ ] Add the React/Vite application, package manifest, committed lockfile,
+  and a minimal replaceable starter view.
+- [ ] Configure local API access according to the approved architecture.
+- [ ] Add sign-in, sign-out, current-user, and denied-access states. Use frontend
+  permission hints for navigation while the API remains the authority.
+- [ ] Add registration, email-verification, password-recovery, account settings,
+  voluntary deactivation, and verified reactivation flows. Explain when an
+  administrator must restore a suspended account without disclosing account
+  existence through public responses.
+- [ ] Add management views for users, groups, and permission assignments. Show
+  administrator suspension and restoration. Show actions according to
+  API-provided capabilities and handle denied or stale permissions without
+  exposing protected data.
+- [ ] Add focused frontend tests, type checks, linting, and build verification.
+- [ ] Document frontend structure and development commands.
+
+## Review Checklist
+
+- [ ] Verify clean install, development start, tests, type checks, and build.
+- [ ] Verify the frontend reaches the backend and handles session and CSRF
+  behavior without production-only settings.
+- [ ] Verify management views show the allowed actions and surface API denials
+  when access changes during a session.
+- [ ] Verify self-service forms cannot edit protected role or account-state
+  fields, and that email and recovery links complete their intended flows.
+- [ ] Check dependency and generated-file treatment against repository standards.
+
+## Exit Criteria
+
+- [ ] The local application supports registration, verified sign-in, self-service
+  account changes, and authorized administrator management through the API.
+- [ ] Frontend checks pass from a clean checkout.
+
+## Progress and Evidence
+
+Planned. Link reviewed pull requests and checks here.
+
+## Related Documents
+
+- [Milestone 1](README.md) - Outcome and phase order.
+- [Backend baseline](phase-3-backend.md) - API dependency.
+- [Identity and authorization](phase-4-identity-authorization.md) - Session and permission behavior.
+- [Dependency management](../../standards/dependencies.md) - Package rules.
