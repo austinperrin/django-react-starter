@@ -2,10 +2,11 @@
 
 [Docs](../README.md) > [ADR](README.md) > ADR-0005
 
-* **Status**: Proposed
+* **Status**: Accepted
 * **Date**: 2026-11-28
 * **Authors**: @austinperrin
 * **Deciders**: @austinperrin
+* **Approval Date**: 2026-11-29
 
 ## 1. Context and Problem Statement
 
@@ -23,7 +24,7 @@ configuration and credential delivery.
 - Keep product data, hosting, and production routing out of the shared baseline.
 - Make clean installs reproducible with committed dependency-resolution files.
 - Avoid adding a deployment provider or cross-origin requirement to local setup.
-- Select current stable runtime and package lines that the proposed toolchain
+- Select current stable runtime and package lines that the selected toolchain
   supports together before implementation.
 
 ## 3. Considered Options
@@ -45,7 +46,7 @@ configuration and credential delivery.
 
 [Django recommends](https://docs.djangoproject.com/en/6.0/topics/install/)
 developing with the intended production database for substantial applications.
-The project's intended PostgreSQL baseline makes Option A the proposed choice.
+The project's PostgreSQL baseline makes Option A the selected choice.
 
 ### Browser-to-API Boundary
 
@@ -67,7 +68,7 @@ either service in production.
 
 ### Runtime and Package-Manager Baseline
 
-| Component | Proposed line | Reason and source |
+| Component | Selected line | Reason and source |
 | :--- | :--- | :--- |
 | Python | 3.14 | [Django 6.1 supports Python 3.14](https://docs.djangoproject.com/en/6.1/releases/6.1/#python-compatibility). Python 3.15 is stable but recently released; use the established supported line until the full backend dependency set is verified on 3.15. |
 | Django | 6.1 | [Django 6.1 is the latest official release](https://www.djangoproject.com/download/) and receives extended support through December 2027. Review the next supported line before that window ends. |
@@ -75,11 +76,11 @@ either service in production.
 | PostgreSQL | 18 | [PostgreSQL 18 remains supported through November 2030](https://www.postgresql.org/support/versioning/); PostgreSQL 19 was released only in November 2026. |
 | Node.js | 26 LTS | [Node 26 is an LTS release](https://nodejs.org/en/about/previous-releases). |
 | React | 19 | [React 19 is the current stable major](https://react.dev/versions). |
-| Vite | 8 | [Vite 8 is stable](https://vite.dev/blog/announcing-vite8) and supports the proposed Node line. |
+| Vite | 8 | [Vite 8 is stable](https://vite.dev/blog/announcing-vite8) and supports the selected Node line. |
 | TypeScript | 6 | [TypeScript 7 is stable](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/), but [typescript-eslint currently supports TypeScript below 6.1](https://typescript-eslint.io/users/dependency-versions/). Use the latest TypeScript 6 patch until the lint toolchain supports 7. |
 
 The alternative Django 5.2 LTS line has a longer support window, but this
-baseline proposes the current stable Django 6.1 line. The shorter window
+baseline uses the current stable Django 6.1 line. The shorter window
 requires a planned upgrade before extended support ends in December 2027.
 
 | Package-manager option | Benefit | Cost or reason not selected |
@@ -89,7 +90,7 @@ requires a planned upgrade before extended support ends in December 2027.
 | **Frontend: npm** | Comes with Node and supports locked CI installs | Installs can be slower than alternative managers for large workspaces. |
 | **Frontend: pnpm** | Efficient installs and strong workspace features | Adds another tool; [some pnpm 12 lockfiles are not detected by GitHub's dependency graph](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories#pnpm). |
 
-Propose `uv` for the backend's `pyproject.toml` and committed `uv.lock`, and
+Use `uv` for the backend's `pyproject.toml` and committed `uv.lock`, and
 `npm` for the frontend's `package.json` and committed `package-lock.json`.
 Use `uv sync --locked` and `npm ci` for reproducible installs. The choice adds
 one explicit Python tool prerequisite; npm arrives with Node. [uv documents
@@ -108,21 +109,21 @@ or a newer line gains full support before this baseline is released.
 
 ## 4. Decision Outcome
 
-**Pending approval.** The proposed baseline uses `services/backend/` and
+**Selected approach.** The baseline uses `services/backend/` and
 `services/frontend/`, PostgreSQL for local development and CI, and a same-origin
 `/api/` browser path with a Vite proxy for local work. Each service has its own
 build and runtime configuration. The project chooses production routing and
 hosting when it deploys.
 
-The proposed support lines and package managers above require review before
-approving this outcome. Record exact versions in manifests and lockfiles, then
-verify clean installs and application checks during implementation.
+Record exact versions in manifests and lockfiles, then verify clean installs
+and application checks during implementation. Acceptance of these boundaries
+does not claim the application or its dependencies are installed yet.
 
 ## 5. Consequences and Trade-offs
 
 - **Expected benefits:** Production-relevant database tests and service boundaries
   that can support one-host or separate-host operation.
-- **Accepted costs if approved:** PostgreSQL setup, two runtimes, two dependency
+- **Accepted costs:** PostgreSQL setup, two runtimes, two dependency
   update paths, a Django upgrade before December 2027, and deployment routing
   work for each project.
 - **Reconsideration triggers:** A new runtime support window, incompatible
@@ -130,11 +131,11 @@ verify clean installs and application checks during implementation.
 
 ## 6. Implementation and Verification
 
-After approval, implement the backend, frontend, and integrated checks in the
-order tracked by the [roadmap](../roadmap/README.md).
+Implement the backend, frontend, and integrated checks in the order tracked by
+the [roadmap](../roadmap/README.md).
 Verify clean PostgreSQL migrations, locked installs, local API access, and
-independent service starts. A Proposed record does not authorize package or
-runtime implementation.
+independent service starts. Track implementation evidence in the corresponding
+roadmap phases.
 
 ## Related Documents
 

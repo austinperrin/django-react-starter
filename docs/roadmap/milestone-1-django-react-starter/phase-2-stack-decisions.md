@@ -14,7 +14,7 @@ and [dependency standard](../../standards/dependencies.md).
 
 ## Development Checklist
 
-- [ ] Record the stack, `services/` layout, PostgreSQL baseline, supported
+- [x] Record the stack, `services/` layout, PostgreSQL baseline, supported
   runtime versions, package managers, and browser-to-API boundary in an ADR.
 - [ ] Propose the `AbstractBaseUser` model, unique login identifier, required
   fields, manager, privileged-account bootstrap, public registration, email
@@ -29,7 +29,7 @@ and [dependency standard](../../standards/dependencies.md).
   roles and attributes, tenancy, external identity and provisioning integrations,
   production mail delivery, hosting, secret-manager provider, and release
   versioning.
-- [ ] Define dependency-resolution files and update coverage for both ecosystems.
+- [x] Define dependency-resolution files and update coverage for both ecosystems.
 
 ## Review Checklist
 
@@ -44,11 +44,11 @@ and [dependency standard](../../standards/dependencies.md).
 
 ## Progress and Evidence
 
-In Progress since 2026-11-28. The expanded database, authorization, and account
-lifecycle scope is under review; no application baseline decision has been
-accepted. The 2026-12-01 planned end is at risk. Review the proposed decisions,
-then revise the target if the remaining work needs more time. Link reviewed
-decisions and evidence here.
+In Progress since 2026-11-28. The application baseline and provider-neutral
+secret-delivery contract are accepted. The expanded identity and account
+lifecycle decision remains under review. The 2026-12-01 planned end is at risk;
+revisit the target after the remaining decision review. Link reviewed decisions
+and evidence here.
 
 ## Related Documents
 
