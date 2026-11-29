@@ -51,7 +51,6 @@ restriction. Keep this list aligned when job names or runner labels change.
 | Check name | Workflow | Purpose |
 | :--- | :--- | :--- |
 | `Repository checks (ubuntu-24.04)` | [Repository Checks](../../.github/workflows/repo-lint.yml) | Core checks and regression tests on Linux |
-| `Repository checks (macos-15)` | [Repository Checks](../../.github/workflows/repo-lint.yml) | Core checks and regression tests on macOS |
 | `External checks (Linux)` | [Repository Checks](../../.github/workflows/repo-lint.yml) | Pinned tools, real-tool fixtures, and external checks |
 | `Validate Conventional Commit PR title` | [Pull Request Title](../../.github/workflows/pr-title.yml) | Conventional PR title validation |
 

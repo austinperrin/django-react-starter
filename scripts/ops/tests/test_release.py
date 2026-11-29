@@ -10,8 +10,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[3]
-JOBS = ['Repository checks (ubuntu-24.04)', 'Repository checks (macos-15)',
-        'External checks (Linux)']
+JOBS = ['Repository checks (ubuntu-24.04)', 'External checks (Linux)']
 
 
 class ReleaseTests(unittest.TestCase):
@@ -203,6 +202,13 @@ print(json.dumps(state['runs'] if sys.argv[1:3] == ['run', 'list'] else state['d
       with self.subTest(jobs=jobs):
         self.state['detail']['jobs'] = jobs
         self.assertNotEqual(self.run_verification('v1.0.0').returncode, 0)
+
+  def test_legacy_macos_result_is_not_a_release_gate(self):
+    self.state['detail']['jobs'].append({
+      'name': 'Repository checks (macos-15)', 'status': 'completed',
+      'conclusion': 'failure'})
+    result = self.run_verification('v1.0.0')
+    self.assertEqual(result.returncode, 0, result.stderr)
 
 
 if __name__ == '__main__':

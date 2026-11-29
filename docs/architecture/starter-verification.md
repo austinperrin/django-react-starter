@@ -12,10 +12,13 @@ removes this source-repository record during project setup.
 
 The repository is a public GitHub template with `main` as its default branch.
 The active [Main branch review and checks ruleset](https://github.com/austinperrin/django-react-starter/rules/27813952)
-targets `main` and has no bypass actors. Its current rules require pull requests,
-resolved review conversations, an up-to-date branch, and the four checks in the
-[settings checklist](repository-settings.md#required-pull-request-checks). It
-blocks deletion and force pushes and allows squash merges only. The required
+targets `main` and has no bypass actors. At the 2026-11-22 review, its rules required
+pull requests, resolved review conversations, an up-to-date branch, and four checks.
+The [settings checklist](repository-settings.md#required-pull-request-checks) lists
+three checks after the Linux-only workflow change. Remove the obsolete macOS
+requirement from the live ruleset before merging that change, then verify the
+three remaining checks on its pull request. At that review, the ruleset also
+blocked deletion and force pushes and allowed squash merges only. The required
 approval count is zero for this single-maintainer repository; CODEOWNERS has no
 active mappings.
 
