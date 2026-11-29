@@ -16,7 +16,7 @@ and [dependency standard](../../standards/dependencies.md).
 
 - [x] Record the stack, `services/` layout, PostgreSQL baseline, supported
   runtime versions, package managers, and browser-to-API boundary in an ADR.
-- [ ] Propose the `AbstractBaseUser` model, unique login identifier, required
+- [x] Record the `AbstractBaseUser` model, unique login identifier, required
   fields, manager, privileged-account bootstrap, public registration, email
   verification, recovery, account-state transitions, session, RBAC, ABAC, and
   application-owned management approach in a separate ADR; define which
@@ -25,7 +25,7 @@ and [dependency standard](../../standards/dependencies.md).
   credentials and a stable Django signing key in the
   [secrets decision](../../adr/0002-secret-management.md). Leave manager
   selection and deployment integration to the project using this baseline.
-- [ ] Identify choices that stay with adopters, including product models, domain
+- [x] Identify choices that stay with adopters, including product models, domain
   roles and attributes, tenancy, external identity and provisioning integrations,
   production mail delivery, hosting, secret-manager provider, and release
   versioning.
@@ -44,11 +44,11 @@ and [dependency standard](../../standards/dependencies.md).
 
 ## Progress and Evidence
 
-In Progress since 2026-11-28. The application baseline and provider-neutral
-secret-delivery contract are accepted. The expanded identity and account
-lifecycle decision remains under review. The 2026-12-01 planned end is at risk;
-revisit the target after the remaining decision review. Link reviewed decisions
-and evidence here.
+In Progress since 2026-11-28. The application baseline, provider-neutral
+secret-delivery contract, and identity and authorization design are accepted.
+Confirm the Phase 2 review and exit criteria before marking this phase complete.
+The 2026-12-01 planned end remains at risk until that review is finished. Link
+reviewed decisions and evidence here.
 
 ## Related Documents
 

@@ -2,10 +2,11 @@
 
 [Docs](../README.md) > [ADR](README.md) > ADR-0006
 
-* **Status**: Proposed
+* **Status**: Accepted
 * **Date**: 2026-11-28
 * **Authors**: @austinperrin
 * **Deciders**: @austinperrin
+* **Approval Date**: 2026-11-29
 
 ## 1. Context and Problem Statement
 
@@ -45,13 +46,13 @@ owns session-signing key supply.
 | **B. Project-owned `AbstractBaseUser` with `PermissionsMixin`** | A reusable application foundation with its own explicit identity contract | Lets the project define its initial identifier and fields while keeping Django's permission framework available | Requires a custom manager, bootstrap path, management endpoints, and more tests before use |
 | **C. Built-in `User` directly** | A project that accepts Django's default identity permanently | Least initial code | Replacing it after dependent migrations and data is difficult |
 
-[Django documents](https://docs.djangoproject.com/en/6.0/topics/auth/customizing/)
+[Django documents](https://docs.djangoproject.com/en/6.1/topics/auth/customizing/)
 that `AUTH_USER_MODEL` must refer to a model in its app's first migration and
-that changing the model later is difficult. Option B is proposed so this
+that changing the model later is difficult. Option B is selected so this
 project supplies the custom identity integration before another project builds
 on it. `AbstractBaseUser` does not itself improve throughput or make later
-schema changes automatic. The initial unique identifier and required fields
-need approval before that first migration.
+schema changes automatic. The selected identifier and required fields must be
+implemented before that first migration.
 
 ### Login Identifier and Account Fields
 
@@ -61,7 +62,7 @@ need approval before that first migration.
 | **B. Username as `USERNAME_FIELD`; email as a separate contact field** | Products where a stable public handle is central | Login does not depend on a changeable address | Adds another required identifier and conflict policy to registration, recovery, and imports |
 | **C. Opaque login identifier with a custom authentication backend** | Several identity sources with different identifiers from the outset | Can separate all external identifiers from the local account | Requires additional mapping and authentication code before there is an integration to exercise it |
 
-Option A is proposed with the useful part of Option B: keep a distinct,
+Option A is selected with the useful part of Option B: keep a distinct,
 optional, unique username field that can serve as a public handle without
 making it a second sign-in credential in the baseline. Use a UUID primary key
 and no required product profile fields. Require an email for local password
@@ -85,7 +86,7 @@ replacing the UUID account key.
 | **B. Compare the entire address without regard to case** | A project that prioritizes predictable sign-in across common mail providers | `Austin.Perrin` and `austin.perrin` resolve to one account, and case-only duplicates are rejected | May combine distinct local parts at a provider that treats case as significant; the policy must be consistent and verified |
 | **C. Apply provider-specific aliases or dot rules** | A product with a known, controlled mail provider | Can treat provider aliases as the same mailbox | Adds provider assumptions and can misidentify accounts when those rules change or are applied elsewhere |
 
-Option B is proposed. Compare the entire address without regard to case so a
+Option B is selected. Compare the entire address without regard to case so a
 case change at sign-in or recovery does not select a different account. Preserve
 the submitted address for display and delivery; use one canonical comparison
 form and a PostgreSQL-enforced uniqueness rule for non-null addresses across
@@ -102,7 +103,7 @@ calls for an explicit rule and cautions about the collision risk.
 
 ### Account States
 
-Propose explicit `pending_verification`, `active`, `self_deactivated`, and
+Use explicit `pending_verification`, `active`, `self_deactivated`, and
 `suspended` states, with a separate email-verification timestamp. A local
 password account becomes active only after email verification; a future
 provider-only account may become active after its approved provider flow. Expose
@@ -123,10 +124,10 @@ already exists.
 | **B. Custom role and policy tables from the outset** | A project whose product defines editable role hierarchies and policies | Policy data can be managed at runtime | Preselects product semantics and adds migrations and administration work |
 | **C. External policy engine** | Several services sharing complex policy decisions | Central policy lifecycle and potentially shared decisions | Operational dependency, integration cost, and a new failure mode |
 
-[Django groups](https://docs.djangoproject.com/en/6.0/topics/auth/default/#groups)
+[Django groups](https://docs.djangoproject.com/en/6.1/topics/auth/default/#groups)
 can assign permissions to users. [Django REST Framework documents](https://www.django-rest-framework.org/api-guide/permissions/#limitations-of-object-level-permissions)
 that object checks do not automatically filter list responses or authorize
-creation. The proposed ABAC example uses user and account attributes to
+creation. The selected ABAC example uses user and account attributes to
 demonstrate one policy without inventing a product resource or tenant model.
 
 ### Account Management Surface
@@ -137,7 +138,7 @@ demonstrate one policy without inventing a product resource or tenant model.
 | **B. React management interface backed by protected API endpoints** | A project that wants account management within its application | One interface and one API authorization boundary for users, groups, and grants | Requires frontend screens, API validation, privilege-escalation controls, and end-to-end tests |
 | **C. External identity and administration service** | A project with an existing identity platform | Delegates account lifecycle and some access workflows | Adds provider-specific configuration and may not cover application attributes or permissions |
 
-Option B is proposed. The backend defines and enforces management permissions;
+Option B is selected. The backend defines and enforces management permissions;
 the frontend shows eligible actions but never grants authority by hiding or
 showing controls. A user can view and edit their own permitted profile fields,
 change their password, deactivate their account, and request reactivation through
@@ -218,7 +219,7 @@ password, and how conflicting or removed records affect access. External
 authentication does not clear an administrator suspension or assign local
 permissions by itself. These integrations and their mapping tables are outside
 Milestone 1. Django documents support for
-[other authentication sources](https://docs.djangoproject.com/en/6.0/topics/auth/customizing/#other-authentication-sources).
+[other authentication sources](https://docs.djangoproject.com/en/6.1/topics/auth/customizing/#other-authentication-sources).
 
 ### Browser Authentication
 
@@ -229,13 +230,13 @@ Milestone 1. Django documents support for
 
 [DRF describes sessions as appropriate for AJAX clients in the same session context](https://www.django-rest-framework.org/api-guide/authentication/#sessionauthentication)
 and requires CSRF tokens for unsafe session-authenticated requests. The
-baseline therefore proposes sessions; another client or hosting arrangement
+baseline therefore uses sessions; another client or hosting arrangement
 can add an approved authentication scheme later.
 
 ## 4. Decision Outcome
 
-**Pending approval.** Propose a project-owned `AbstractBaseUser` model with
-`PermissionsMixin`, created in its app's first migration. Propose a UUID primary
+**Selected approach.** Use a project-owned `AbstractBaseUser` model with
+`PermissionsMixin`, created in its app's first migration. Use a UUID primary
 key, email as `USERNAME_FIELD` with uniqueness for non-null values, an optional
 unique username handle, no required product profile fields, and explicit account
 states. Compare the entire email address without regard to case, with one
@@ -255,16 +256,15 @@ fields. A dedicated permission may delegate routine management of ordinary
 accounts; an active superuser controls groups, grants, and privileged accounts.
 
 No fixed product roles, tenant schema, organization model, SSO provider, or
-browser-only authorization rule is selected. Review the proposed identifier,
-account-state model, email comparison rule, and exact grant boundaries before
-accepting this record. The identifier and states are part of the initial schema
-and cannot be left to implementation.
+browser-only authorization rule is selected. The identifier, account states,
+email comparison rule, and grant boundaries are part of this decision and must
+be implemented and tested as specified.
 
 ## 5. Consequences and Trade-offs
 
 - **Expected benefits:** Working access controls and an explicit identity
   contract that projects can extend without first building Django integration.
-- **Accepted costs if approved:** More initial user-model code, registration and
+- **Accepted costs:** More initial user-model code, registration and
   recovery flows, email delivery configuration, management API and interface
   maintenance, session and CSRF setup, and permission testing on every API path.
 - **Reconsideration triggers:** External clients, cross-origin deployment,

@@ -21,7 +21,7 @@ define their structure, numbering, review, and status lifecycle.
 | [ADR-0003](0003-enforce-repository-quality-checks.md) | Enforce Repository Quality Checks | Accepted | 2026-11-08 | Use shared repository checks with focused linters. |
 | [ADR-0004](0004-release-versioning.md) | Release Versioning | Proposed | 2026-11-09 | Compare release identifiers and leave the policy and implementation to the project. |
 | [ADR-0005](0005-django-react-application-baseline.md) | Django and React Application Baseline | Accepted | 2026-11-28 | Use separate services, PostgreSQL, same-origin API routing, and locked dependencies. |
-| [ADR-0006](0006-identity-and-authorization.md) | Identity and Authorization | Proposed | 2026-11-28 | Propose an `AbstractBaseUser` model, registration and recovery, RBAC/ABAC, and application-owned account management. |
+| [ADR-0006](0006-identity-and-authorization.md) | Identity and Authorization | Accepted | 2026-11-28 | Use an `AbstractBaseUser` model, registration and recovery, RBAC/ABAC, and application-owned account management. |
 
 ## Create a Record
 
