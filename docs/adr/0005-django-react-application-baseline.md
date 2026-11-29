@@ -23,7 +23,8 @@ configuration and credential delivery.
 - Keep product data, hosting, and production routing out of the shared baseline.
 - Make clean installs reproducible with committed dependency-resolution files.
 - Avoid adding a deployment provider or cross-origin requirement to local setup.
-- Select currently supported runtime and package versions before implementation.
+- Select current stable runtime and package lines that the proposed toolchain
+  supports together before implementation.
 
 ## 3. Considered Options
 
@@ -68,14 +69,18 @@ either service in production.
 
 | Component | Proposed line | Reason and source |
 | :--- | :--- | :--- |
-| Python | 3.14 | [Django 5.2 supports Python 3.14](https://docs.djangoproject.com/en/5.2/faq/install/). |
-| Django | 5.2 LTS | [Extended support runs through April 2028](https://www.djangoproject.com/download/); this gives adopters more time before a required major upgrade. |
-| Django REST Framework | 3.17 | The [3.17 release](https://www.django-rest-framework.org/community/release-notes/#317x-series) adds Python 3.14 and Django 6.0 support; verify this combination with Django 5.2 in Phase 3. |
-| PostgreSQL | 18 | [PostgreSQL 18 remains supported through November 2030](https://www.postgresql.org/support/versioning/). |
+| Python | 3.14 | [Django 6.1 supports Python 3.14](https://docs.djangoproject.com/en/6.1/releases/6.1/#python-compatibility). Python 3.15 is stable but recently released; use the established supported line until the full backend dependency set is verified on 3.15. |
+| Django | 6.1 | [Django 6.1 is the latest official release](https://www.djangoproject.com/download/) and receives extended support through December 2027. Review the next supported line before that window ends. |
+| Django REST Framework | 3.18 | The [3.18 series](https://www.django-rest-framework.org/community/release-notes/#318x-series) supports Django 6.1 and includes security fixes; use its latest patch and verify this combination in Phase 3. |
+| PostgreSQL | 18 | [PostgreSQL 18 remains supported through November 2030](https://www.postgresql.org/support/versioning/); PostgreSQL 19 was released only in November 2026. |
 | Node.js | 26 LTS | [Node 26 is an LTS release](https://nodejs.org/en/about/previous-releases). |
 | React | 19 | [React 19 is the current stable major](https://react.dev/versions). |
 | Vite | 8 | [Vite 8 is stable](https://vite.dev/blog/announcing-vite8) and supports the proposed Node line. |
-| TypeScript | 6 | [TypeScript 6 is stable](https://devblogs.microsoft.com/typescript/announcing-typescript-6-0/); use it until the frontend toolchain is verified with TypeScript 7. |
+| TypeScript | 6 | [TypeScript 7 is stable](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/), but [typescript-eslint currently supports TypeScript below 6.1](https://typescript-eslint.io/users/dependency-versions/). Use the latest TypeScript 6 patch until the lint toolchain supports 7. |
+
+The alternative Django 5.2 LTS line has a longer support window, but this
+baseline proposes the current stable Django 6.1 line. The shorter window
+requires a planned upgrade before extended support ends in December 2027.
 
 | Package-manager option | Benefit | Cost or reason not selected |
 | :--- | :--- | :--- |
@@ -96,9 +101,10 @@ only after their manifests exist.
 
 Use the latest supported patch releases when creating manifests and lockfiles,
 then verify the whole stack together. This table selects major or minor
-baseline lines; it does not claim a dependency combination has been installed
-or tested yet. Revisit a line if the clean install or integration checks find
-an incompatibility.
+baseline lines where their required framework and tooling support overlaps;
+it does not claim a dependency combination has been installed or tested yet.
+Revisit a line if the clean install or integration checks find an incompatibility
+or a newer line gains full support before this baseline is released.
 
 ## 4. Decision Outcome
 
@@ -117,7 +123,8 @@ verify clean installs and application checks during implementation.
 - **Expected benefits:** Production-relevant database tests and service boundaries
   that can support one-host or separate-host operation.
 - **Accepted costs if approved:** PostgreSQL setup, two runtimes, two dependency
-  updates paths, and deployment routing work for each project.
+  update paths, a Django upgrade before December 2027, and deployment routing
+  work for each project.
 - **Reconsideration triggers:** A new runtime support window, incompatible
   packages, or a proven need for a different public API boundary.
 
