@@ -50,16 +50,29 @@ together or separately after deployment decisions are made.
 Phases 1 and 2 are complete. The repository identity, Milestone 0 summary, and
 future adopter's initialization flow are in place. The required application
 decisions were approved before packages or runtime configuration were introduced.
-The proposed PostgreSQL and authorization scope added Phase 4 and changed the
-milestone estimate from 3–5 to 4–6 weeks. Registration, email verification,
-recovery, account-state rules, and two levels of account management now expand
-the estimate to 7–10 weeks. The original
-Phase 4–6 targets were 2026-12-07–09, 2026-12-10–16, and 2026-12-17–22;
-their replacement dates remain open after the Phase 2 review. The Milestone 1
-target remains 2026-12-22 and is at risk. Review the expanded scope and agree on
-replacement dates before Phase 3 starts rather than presenting an unapproved
-delivery date. External
-identity providers and account imports are extension paths outside this estimate.
+Earlier planning raised the milestone estimate from 3–5 to 4–6 and then 7–10
+weeks as PostgreSQL, registration, recovery, and authorization entered scope.
+Reviewing the remaining phase checklists raises the Phase 3 estimate to 5–8
+working days for the custom user model, PostgreSQL setup, and backend checks;
+Phase 4 to 15–25 days for account lifecycle and access controls; Phase 5 to
+10–15 days for the frontend flows and tests; and Phases 6 and 7 to 5–8 days
+each for integration and adoption verification. These phases total 40–64
+working days. The completed phases' original estimates and five working days
+for final review bring the milestone estimate to 10–15 weeks.
+
+The original Phase 4–6 targets were 2026-12-07–09, 2026-12-10–16, and
+2026-12-17–22. The [revised schedule](../README.md#schedule) moves the Milestone 1
+target from 2026-12-22 to 2027-03-02. It budgets 7, 20, 13, 7, and 7 working
+days for Phases 3–7, respectively, followed by five days for final review and
+integration fixes. The dates exclude weekends and the
+[observed federal holidays](https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/)
+on December 25, January 1, January 18, and February 15. They also treat
+December 24 and 31 as non-working days for common year-end closures. School and
+business calendars vary; the plan assumes no other time away. The target remains
+at risk because the account and authorization work is substantial and spans the
+year-end period. Review progress weekly and update the schedule if a phase
+exceeds its window. External
+identity providers and account imports remain outside this estimate.
 
 ## Milestone Review and Handoff
 
