@@ -44,7 +44,7 @@ configuration and credential delivery.
 | **A. PostgreSQL in local development and CI** | A project expecting PostgreSQL in deployed environments | Migrations, queries, and authorization tests use the same database family throughout development | Requires a database service, a driver, and local credential setup |
 | **B. SQLite locally, PostgreSQL later** | A small application that values zero database setup | Fast first run | Database differences appear later; migration and query behavior need a second test path |
 
-[Django recommends](https://docs.djangoproject.com/en/6.0/topics/install/)
+[Django recommends](https://docs.djangoproject.com/en/6.1/topics/install/)
 developing with the intended production database for substantial applications.
 The project's PostgreSQL baseline makes Option A the selected choice.
 

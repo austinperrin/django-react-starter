@@ -33,22 +33,28 @@ and [dependency standard](../../standards/dependencies.md).
 
 ## Review Checklist
 
-- [ ] Check choices against current upstream documentation and support windows.
-- [ ] Keep the ADR index aligned with approved and Proposed records.
-- [ ] Review consequences for local setup, CI, authorization, and future adoption.
+- [x] Check choices against current upstream documentation and support windows.
+- [x] Keep the ADR index aligned with approved and Proposed records.
+- [x] Review consequences for local setup, CI, authorization, and future adoption.
 
 ## Exit Criteria
 
-- [ ] The baseline's required implementation choices are approved.
-- [ ] Unresolved project choices are explicit and do not block baseline setup.
+- [x] The baseline's required implementation choices are approved.
+- [x] Unresolved project choices are explicit; the baseline implementation and
+  CI do not depend on a selected provider. A project selects its secrets manager
+  before local startup.
 
 ## Progress and Evidence
 
-In Progress since 2026-11-28. The application baseline, provider-neutral
-secret-delivery contract, and identity and authorization design are accepted.
-Confirm the Phase 2 review and exit criteria before marking this phase complete.
-The 2026-12-01 planned end remains at risk until that review is finished. Link
-reviewed decisions and evidence here.
+In Progress since 2026-11-28. The [application baseline](../../adr/0005-django-react-application-baseline.md),
+[secret-delivery contract](../../adr/0002-secret-management.md), and
+[identity and authorization design](../../adr/0006-identity-and-authorization.md)
+are accepted. Their upstream references and support windows were reviewed on
+2026-11-29. The decision log matches their status; release versioning remains
+Proposed. Local setup requires a project-selected secrets manager, while baseline
+CI uses isolated test values. Implementation and integration checks belong to
+later phases. Keep Phase 2 In Progress until its closing pull request is reviewed
+and merged, then record the actual end date in the roadmap schedule.
 
 ## Related Documents
 

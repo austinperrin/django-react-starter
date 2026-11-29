@@ -11,9 +11,9 @@
 ## 1. Context and Problem Statement
 
 The project needs to decide how secrets are stored, supplied to its
-applications and automation, and maintained over time. The proposed
+applications and automation, and maintained over time. The
 [application baseline](0005-django-react-application-baseline.md) uses
-PostgreSQL, and the proposed [identity design](0006-identity-and-authorization.md)
+PostgreSQL, and the [identity design](0006-identity-and-authorization.md)
 uses sessions. Local development, CI, and deployed environments have different
 credential needs.
 
