@@ -17,8 +17,9 @@ uses sessions. Local development, CI, and deployed environments have different
 credential needs.
 
 This ADR proposes an external secrets manager for development and production,
-with isolated test values for baseline CI. The provider and integration details
-remain open while this record is Proposed.
+with isolated test values for baseline CI. It defines how the application
+receives secrets while leaving the manager and deployment integration to the
+project using this baseline.
 
 The signing key must remain stable across process restarts for sessions to
 remain valid. PostgreSQL also needs a local database connection. The project
@@ -40,7 +41,7 @@ Evaluate the options against the project's actual needs:
 - Who may read, change, or revoke credentials, and how that access is removed.
 - Required audit history, rotation frequency, and credential lifetime.
 - Availability requirements and behavior when the secret source cannot be reached.
-- Integration effort, ongoing maintenance, and cost.
+- Integration effort, ongoing maintenance, and cost, including self-hosting.
 - How contributors obtain authorized development credentials without sharing production access.
 
 ## 3. Considered Options
@@ -60,13 +61,20 @@ For supporting guidance, see [OWASP Secrets Management](https://cheatsheetseries
 [GitHub Actions secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)
 illustrates platform storage and delivery for CI; it is an example, not a selected provider.
 
+The project using this baseline selects its provider. Evaluate hosted and
+self-hosted managers against access control, developer onboarding, workload
+identity, audit history, rotation, availability, and operating cost. Record the
+choice and its setup in a project decision before connecting a deployment.
+The baseline does not require the same provider in every environment.
+
 ## 4. Decision Outcome
 
 **Pending approval.** Use an external secrets manager as the source for
-development and production credentials. Keep secrets out of repository and
-local dotenv files. The backend reads required values from its process
-environment, supplied at launch by the selected manager or deployment platform.
-Baseline CI uses isolated test values without access to the manager.
+development and production credentials. Keep secrets out of the repository
+and project-local dotenv files. The backend reads required values from its
+process environment. The project selects a manager and supplies the values
+through its supported launch or deployment integration. Baseline CI uses
+isolated test values without access to a manager.
 
 | Environment | Secret source and storage | Delivery mechanism | Reason for selection |
 | :--- | :--- | :--- | :--- |
@@ -75,14 +83,16 @@ Baseline CI uses isolated test values without access to the manager.
 | Production, if applicable | Separate production values in an external manager | Use a workload identity and inject only required values through the deployment platform | Limit service access and support rotation without embedding credentials in an image or repository. |
 | Future CI integrations | Separate, scoped credentials in the manager if a workflow needs external access | Authenticate the authorized job with a short-lived identity where supported | Do not introduce manager access to baseline or fork PR checks. |
 
-- **Decision owner**: @austinperrin for the application baseline; project maintainers
-  for later deployment choices.
-- **Selected tools or providers**: External secrets manager for development and
-  production, with process-environment delivery to the backend. The provider,
-  local launcher, and production workload integration remain to be selected.
-- **Alternatives declined and reasons**: Local credential files do not meet the
-  desired managed-access model. Direct manager or GitHub secret use for baseline
-  CI tests would block or weaken fork PR verification because
+- **Decision owner**: @austinperrin for the baseline contract; project
+  maintainers for their manager and deployment integration.
+- **Selected tools or providers**: External manager for development and
+  production, with process-environment delivery to the backend. No provider is
+  selected by this baseline.
+- **Alternatives declined and reasons**: Project-local credential files do not
+  meet the desired managed-access model. A fixed provider would force every
+  project to adopt its accounts, costs, and deployment integration. Direct
+  manager or GitHub secret use for baseline CI tests would block or weaken fork
+  PR verification because
   [GitHub withholds Actions secrets from fork PR runs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets).
 - **Approval date**: Pending.
 
@@ -91,26 +101,30 @@ Baseline CI uses isolated test values without access to the manager.
 If approved, local sessions can survive process restarts and database tests can
 use PostgreSQL without shared project credentials. Developers and deployed
 workloads need access to the manager; unavailable manager access must fail
-clearly. The provider may add cost and requires onboarding, access removal, and
-rotation procedures. Protect values while in process environments and logs.
-Keep baseline CI independent of external access. Revisit the production
+clearly. The project must select and operate a manager before local development
+or production startup. A self-hosted manager also needs hosting, backups, and
+availability planning. Protect values while in process environments and logs.
+Keep baseline CI independent of external access. Choose the production
 integration when a deployment target is selected. Django's
 [deployment checklist](https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/)
 requires a private signing key and treats database passwords as sensitive.
 
 ## 6. Implementation and Verification
 
-Repository setup must not create `.env` files or require a manager solely because
-this Proposed record exists. Before implementing local setup, select the external
-provider and define developer authentication, per-project secret names, access
-removal, and a launch path that supplies values to the API and local PostgreSQL
-processes without printing or committing them. Define the production workload
-identity and injection path when the deployment target is chosen; do not rely on
-a long-lived shared token embedded in the application. Fail startup when required
-values are missing. Verify that local sessions survive restarts, a clean setup
-never prints or commits private values, and loss of manager access fails clearly.
-CI must exercise the same required configuration with isolated test values and
-no external secret access.
+Repository setup must not create `.env` files or require a provider solely
+because this Proposed record exists. Implement one documented runtime contract
+for the Django signing key and PostgreSQL credentials. Read required values
+from the process environment, fail startup when they are missing, and avoid
+provider-specific application code. CI must exercise that contract with
+isolated test values and no external secret access.
+
+Before a project runs locally, its maintainers select a manager and document
+developer authentication, secret names, access removal, and a launch path that
+supplies values to the API and local PostgreSQL processes without printing or
+committing them. Before production deployment, define workload identity and
+injection for the selected host; do not embed a long-lived shared token in the
+application. Verify that local sessions survive restarts and that loss of
+manager access fails clearly. Record the provider choice in a project ADR.
 
 Record the work needed to implement and verify the decision. This is a decision
 checklist; put operational commands in the project's canonical runbooks
@@ -119,7 +133,7 @@ and link to them here.
 | Item to resolve | Project plan or evidence |
 | :--- | :--- |
 | Workload authentication and authorization | Keep local and CI database access isolated; define deployment identity with its host. |
-| Developer access, onboarding, and access removal | Select a manager, provision per-developer development values, and document account removal. |
+| Developer access, onboarding, and access removal | Select a manager during project setup, provision development values, and document account removal. |
 | Separation of development, CI, and production credentials | Use distinct values in every environment; select production controls before deployment. |
 | Rotation, revocation, and handling existing credentials during migration | Preserve session continuity during planned key rotation; follow the exposure procedure for compromised values. |
 | Safe logging and failure behavior when secrets are missing or unavailable | Never print keys or passwords; fail startup when a required stable value is absent. |

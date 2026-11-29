@@ -21,14 +21,14 @@ and [dependency standard](../../standards/dependencies.md).
   verification, recovery, account-state transitions, session, RBAC, ABAC, and
   application-owned management approach in a separate ADR; define which
   permission behavior the starter demonstrates and tests.
-- [ ] Select the external secrets manager and resolve developer authentication,
-  PostgreSQL credentials, stable local Django signing-key supply, and the
-  production workload identity requirements in the
-  [secrets decision](../../adr/0002-secret-management.md) before implementing
-  those mechanisms.
+- [ ] Approve the provider-neutral secret-delivery contract for PostgreSQL
+  credentials and a stable Django signing key in the
+  [secrets decision](../../adr/0002-secret-management.md). Leave manager
+  selection and deployment integration to the project using this baseline.
 - [ ] Identify choices that stay with adopters, including product models, domain
   roles and attributes, tenancy, external identity and provisioning integrations,
-  production mail delivery, hosting, and release versioning.
+  production mail delivery, hosting, secret-manager provider, and release
+  versioning.
 - [ ] Define dependency-resolution files and update coverage for both ecosystems.
 
 ## Review Checklist

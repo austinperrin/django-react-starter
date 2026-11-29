@@ -20,10 +20,11 @@ dependency, database, user-model, and local configuration choices.
   the first privileged account without a seeded credential.
 - [ ] Add PostgreSQL-backed local setup, migration commands, and CI tests without
   product models or a production database service.
-- [ ] Implement the approved external-manager launch path for local key and
-  PostgreSQL credentials from the
-  [secrets decision](../../adr/0002-secret-management.md), plus isolated CI test
-  values and clear failure when manager access or required values are unavailable.
+- [ ] Implement the approved process-environment contract for the signing key
+  and PostgreSQL credentials from the
+  [secrets decision](../../adr/0002-secret-management.md). Document the required
+  values and launch boundary, keep the application provider-neutral, and use
+  isolated CI test values. Fail clearly when required values are missing.
 - [ ] Add backend tests and quality checks for the delivered endpoint and setup.
 - [ ] Document backend structure and local operations in their canonical pages.
 
