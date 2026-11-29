@@ -105,6 +105,6 @@ remaining risks. A successful scanner run does not by itself close the incident.
 ## Related Documents
 
 - [Security policy](../../SECURITY.md) - Immediate handling and private reporting.
-- [ADR-0002: Secret Management](../adr/0002-secret-management.md) - Pending storage and delivery decision.
+- [ADR-0002: Secret Management](../adr/0002-secret-management.md) - Provider-neutral storage and delivery decision.
 - [External checks and installation](../architecture/external-checks.md#gitleaks) - Scanner scope and limitations.
 - [Repository ownership](../standards/ownership.md) - Maintainer responsibilities.

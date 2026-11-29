@@ -2,10 +2,11 @@
 
 [Docs](../README.md) > [ADR](README.md) > ADR-0002
 
-* **Status**: Proposed
+* **Status**: Accepted
 * **Date**: 2026-11-07
 * **Authors**: @austinperrin
-* **Deciders**: Pending assignment by the project
+* **Deciders**: @austinperrin
+* **Approval Date**: 2026-11-29
 
 ## 1. Context and Problem Statement
 
@@ -16,15 +17,15 @@ PostgreSQL, and the proposed [identity design](0006-identity-and-authorization.m
 uses sessions. Local development, CI, and deployed environments have different
 credential needs.
 
-This ADR proposes an external secrets manager for development and production,
+This ADR selects an external secrets manager for development and production,
 with isolated test values for baseline CI. It defines how the application
 receives secrets while leaving the manager and deployment integration to the
 project using this baseline.
 
 The signing key must remain stable across process restarts for sessions to
-remain valid. PostgreSQL also needs a local database connection. The project
-must approve their supply before implementing the application. Production
-workload identity and delivery details depend on the deployment target.
+remain valid. PostgreSQL also needs a local database connection. This decision
+defines how both values reach the application. Production workload identity and
+delivery details depend on the deployment target.
 
 The repository's [ignore rules](../../.gitignore) exclude common local credential
 files. They do not determine how the project must store or deliver secrets.
@@ -69,9 +70,10 @@ The baseline does not require the same provider in every environment.
 
 ## 4. Decision Outcome
 
-**Pending approval.** Use an external secrets manager as the source for
-development and production credentials. Keep secrets out of the repository
-and project-local dotenv files. The backend reads required values from its
+**Selected approach: external secrets manager with runtime delivery.** Use an
+external secrets manager as the source for development and production
+credentials. Keep secrets out of the repository and project-local dotenv files.
+The backend reads required values from its
 process environment. The project selects a manager and supplies the values
 through its supported launch or deployment integration. Baseline CI uses
 isolated test values without access to a manager.
@@ -94,13 +96,12 @@ isolated test values without access to a manager.
   manager or GitHub secret use for baseline CI tests would block or weaken fork
   PR verification because
   [GitHub withholds Actions secrets from fork PR runs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets).
-- **Approval date**: Pending.
 
 ## 5. Consequences and Trade-offs
 
-If approved, local sessions can survive process restarts and database tests can
-use PostgreSQL without shared project credentials. Developers and deployed
-workloads need access to the manager; unavailable manager access must fail
+Under this approach, local sessions can survive process restarts and database
+tests can use PostgreSQL without shared project credentials. Developers and
+deployed workloads need access to the manager; unavailable access must fail
 clearly. The project must select and operate a manager before local development
 or production startup. A self-hosted manager also needs hosting, backups, and
 availability planning. Protect values while in process environments and logs.
@@ -111,10 +112,10 @@ requires a private signing key and treats database passwords as sensitive.
 
 ## 6. Implementation and Verification
 
-Repository setup must not create `.env` files or require a provider solely
-because this Proposed record exists. Implement one documented runtime contract
-for the Django signing key and PostgreSQL credentials. Read required values
-from the process environment, fail startup when they are missing, and avoid
+The starter's setup must not create `.env` files or choose the project's
+provider. Implement one documented runtime contract for the Django signing key
+and PostgreSQL credentials. Read required values from the process environment,
+fail startup when they are missing, and avoid
 provider-specific application code. CI must exercise that contract with
 isolated test values and no external secret access.
 
@@ -140,9 +141,8 @@ and link to them here.
 | Verification that authorized workloads can access only their intended secrets | Test development and CI isolation; verify production access after deployment decisions. |
 | Documentation and checks needed to maintain the selected approach | Add local setup and recovery instructions with the approved implementation. |
 
-Complete and review this decision using the
+Track remaining implementation work using the
 [Architecture Decision Record (ADR) standards](../standards/architecture-decisions.md).
-Track any remaining implementation work explicitly.
 
 ## Related Documents
 

@@ -91,11 +91,13 @@ documentation after setup.
 
 ### Continue the Project's Decisions and Roadmap
 
-8. Review [ADR-0002](../adr/0002-secret-management.md) and
-   [ADR-0004](../adr/0004-release-versioning.md). Their outcomes remain Proposed;
-   choose an implementation only when the project has the needed requirements and
-   a responsible decision maker. Update the ADR and its index when a decision is
-   approved. Do not add sample secret files merely to complete setup.
+8. Follow the provider-neutral contract in
+   [ADR-0002](../adr/0002-secret-management.md): select an external manager for
+   development and production, then record the provider and integration in a
+   project decision. Review [ADR-0004](../adr/0004-release-versioning.md) when
+   the project has release requirements; its outcome remains Proposed. Update
+   that ADR and its index when the decision is approved. Do not add sample
+   secret files merely to complete setup.
 9. The cleanup step retains the completed [Milestone 0](../roadmap/milestone-0-repository-scaffolding.md)
    record and turns the Milestone 1 planning pages into a concise completed
    application-baseline record. It keeps both estimates and records the cleanup

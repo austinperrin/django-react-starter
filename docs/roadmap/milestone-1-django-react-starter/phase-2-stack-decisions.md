@@ -21,7 +21,7 @@ and [dependency standard](../../standards/dependencies.md).
   verification, recovery, account-state transitions, session, RBAC, ABAC, and
   application-owned management approach in a separate ADR; define which
   permission behavior the starter demonstrates and tests.
-- [ ] Approve the provider-neutral secret-delivery contract for PostgreSQL
+- [x] Approve the provider-neutral secret-delivery contract for PostgreSQL
   credentials and a stable Django signing key in the
   [secrets decision](../../adr/0002-secret-management.md). Leave manager
   selection and deployment integration to the project using this baseline.
