@@ -20,6 +20,10 @@ dependency, database, user-model, and local configuration choices.
   the first privileged account without a seeded credential.
 - [ ] Add PostgreSQL-backed local setup, migration commands, and CI tests without
   product models or a production database service.
+- [ ] Implement the approved external-manager launch path for local key and
+  PostgreSQL credentials from the
+  [secrets decision](../../adr/0002-secret-management.md), plus isolated CI test
+  values and clear failure when manager access or required values are unavailable.
 - [ ] Add backend tests and quality checks for the delivered endpoint and setup.
 - [ ] Document backend structure and local operations in their canonical pages.
 
@@ -47,3 +51,4 @@ Planned. Link reviewed pull requests and checks here.
 - [Milestone 1](README.md) - Outcome and phase order.
 - [Stack decisions](phase-2-stack-decisions.md) - Prerequisites.
 - [Dependency management](../../standards/dependencies.md) - Package rules.
+- [Secret management](../../adr/0002-secret-management.md) - Local and CI credential supply.

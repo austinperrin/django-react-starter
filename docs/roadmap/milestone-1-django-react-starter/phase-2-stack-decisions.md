@@ -21,9 +21,11 @@ and [dependency standard](../../standards/dependencies.md).
   verification, recovery, account-state transitions, session, RBAC, ABAC, and
   application-owned management approach in a separate ADR; define which
   permission behavior the starter demonstrates and tests.
-- [ ] Resolve PostgreSQL credentials and stable local Django signing-key supply
-  in the [secrets decision](../../adr/0002-secret-management.md) before implementing
-  either mechanism.
+- [ ] Select the external secrets manager and resolve developer authentication,
+  PostgreSQL credentials, stable local Django signing-key supply, and the
+  production workload identity requirements in the
+  [secrets decision](../../adr/0002-secret-management.md) before implementing
+  those mechanisms.
 - [ ] Identify choices that stay with adopters, including product models, domain
   roles and attributes, tenancy, external identity and provisioning integrations,
   production mail delivery, hosting, and release versioning.
@@ -54,3 +56,4 @@ decisions and evidence here.
 - [Architecture Decision Records (ADRs) index](../../adr/README.md) - Decision status.
 - [Authentication and authorization phase](phase-4-identity-authorization.md) - Planned implementation and verification.
 - [Dependency management](../../standards/dependencies.md) - Selection and update rules.
+- [Secret management](../../adr/0002-secret-management.md) - Credential source and delivery decision.
