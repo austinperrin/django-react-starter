@@ -64,9 +64,41 @@ either service in production.
 | **A. One Python project and one Node package per service, each with a committed lockfile** | Independently runnable backend and frontend | Clean installs and service-local updates | Requires choosing and maintaining one resolver for each ecosystem |
 | **B. Shared workspace tooling from the outset** | Several applications with shared packages | Centralized commands and dependency coordination | Adds a workspace layer before there is concrete shared code |
 
-Python and Node package-manager selections, exact supported runtime lines,
-framework versions, and lockfile formats need a separate upstream support check
-before this record can be accepted.
+### Runtime and Package-Manager Baseline
+
+| Component | Proposed line | Reason and source |
+| :--- | :--- | :--- |
+| Python | 3.14 | [Django 5.2 supports Python 3.14](https://docs.djangoproject.com/en/5.2/faq/install/). |
+| Django | 5.2 LTS | [Extended support runs through April 2028](https://www.djangoproject.com/download/); this gives adopters more time before a required major upgrade. |
+| Django REST Framework | 3.17 | The [3.17 release](https://www.django-rest-framework.org/community/release-notes/#317x-series) adds Python 3.14 and Django 6.0 support; verify this combination with Django 5.2 in Phase 3. |
+| PostgreSQL | 18 | [PostgreSQL 18 remains supported through November 2030](https://www.postgresql.org/support/versioning/). |
+| Node.js | 26 LTS | [Node 26 is an LTS release](https://nodejs.org/en/about/previous-releases). |
+| React | 19 | [React 19 is the current stable major](https://react.dev/versions). |
+| Vite | 8 | [Vite 8 is stable](https://vite.dev/blog/announcing-vite8) and supports the proposed Node line. |
+| TypeScript | 6 | [TypeScript 6 is stable](https://devblogs.microsoft.com/typescript/announcing-typescript-6-0/); use it until the frontend toolchain is verified with TypeScript 7. |
+
+| Package-manager option | Benefit | Cost or reason not selected |
+| :--- | :--- | :--- |
+| **Python: uv** | One tool manages the project environment and cross-platform lockfile | Adds a separate tool prerequisite and version to maintain. |
+| **Python: pip with compiled requirements** | Familiar Python workflow and supported Dependabot updates | Needs another resolver step and more dependency files for a locked application. |
+| **Frontend: npm** | Comes with Node and supports locked CI installs | Installs can be slower than alternative managers for large workspaces. |
+| **Frontend: pnpm** | Efficient installs and strong workspace features | Adds another tool; [some pnpm 12 lockfiles are not detected by GitHub's dependency graph](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories#pnpm). |
+
+Propose `uv` for the backend's `pyproject.toml` and committed `uv.lock`, and
+`npm` for the frontend's `package.json` and committed `package-lock.json`.
+Use `uv sync --locked` and `npm ci` for reproducible installs. The choice adds
+one explicit Python tool prerequisite; npm arrives with Node. [uv documents
+its project lockfile](https://docs.astral.sh/uv/guides/projects/), and [npm
+documents frozen installs](https://docs.npmjs.com/cli/commands/npm-ci/).
+[GitHub Dependabot supports](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories)
+both `uv` and `npm` ecosystems. Phase 6 must register the two service paths
+only after their manifests exist.
+
+Use the latest supported patch releases when creating manifests and lockfiles,
+then verify the whole stack together. This table selects major or minor
+baseline lines; it does not claim a dependency combination has been installed
+or tested yet. Revisit a line if the clean install or integration checks find
+an incompatibility.
 
 ## 4. Decision Outcome
 
@@ -76,10 +108,9 @@ before this record can be accepted.
 build and runtime configuration. The project chooses production routing and
 hosting when it deploys.
 
-Select supported Python, Django, Django REST Framework, Node.js, React, Vite,
-and TypeScript versions; one package manager per ecosystem; and committed
-dependency-resolution files before approving the full outcome. Record the
-selected versions in manifests and verify clean installs during implementation.
+The proposed support lines and package managers above require review before
+approving this outcome. Record exact versions in manifests and lockfiles, then
+verify clean installs and application checks during implementation.
 
 ## 5. Consequences and Trade-offs
 
