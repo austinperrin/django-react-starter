@@ -57,8 +57,8 @@ recovery, account-state rules, and two levels of account management now expand
 the estimate to 7–10 weeks. The original
 Phase 4–6 targets were 2026-12-07–09, 2026-12-10–16, and 2026-12-17–22;
 their replacement dates are open until the Phase 2 closing pull request merges.
-The Milestone 1 target remains 2026-12-22 and is at risk. Replan it after that
-review rather than presenting an unapproved delivery date. External
+The Milestone 1 target remains 2026-12-22 and is at risk. Update the plan after
+that review rather than presenting an unapproved delivery date. External
 identity providers and account imports are extension paths outside this estimate.
 
 ## Milestone Review and Handoff

@@ -14,7 +14,7 @@ The application needs public account registration, browser sign-in, self-service
 account management, administrator account management, role-based access control
 (RBAC), and attribute-based access control (ABAC) before it becomes a reusable
 starting point. The implementation must enforce permissions in the API without
-preselecting product roles, tenant rules, or an external identity provider.
+choosing product roles, tenant rules, or an external identity provider.
 The [application baseline](0005-django-react-application-baseline.md) owns
 service and browser routing; the [secrets decision](0002-secret-management.md)
 owns session-signing key supply.
@@ -97,7 +97,7 @@ provider-specific characters. This policy deliberately treats addresses that
 differ only by case as one identity, even if a particular mail provider could
 deliver them to distinct mailboxes. An adopter with such a provider must review
 the policy before importing accounts. [PostgreSQL expression indexes](https://www.postgresql.org/docs/current/indexes-expressional.html)
-can enforce uniqueness on a lowercased comparison value. [OWASP's email
+can enforce uniqueness on a lowercased comparison value. [OWASP email
 comparison guidance](https://cheatsheetseries.owasp.org/cheatsheets/Email_Validation_and_Verification_Cheat_Sheet.html#case-sensitivity)
 calls for an explicit rule and cautions about the collision risk.
 
@@ -188,7 +188,7 @@ verified recovery flow; a suspended account requires an authorized administrator
 to restore it. Account deletion and data retention are product decisions, not
 implicit consequences of deactivation. Public account-lookup responses must not
 disclose whether an identifier exists, and public endpoints need abuse controls.
-[OWASP's authentication guidance](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)
+[OWASP authentication guidance](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)
 covers generic responses and account enumeration; its
 [email guidance](https://cheatsheetseries.owasp.org/cheatsheets/Email_Validation_and_Verification_Cheat_Sheet.html)
 covers verification and identifier consistency.

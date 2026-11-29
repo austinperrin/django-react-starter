@@ -85,13 +85,13 @@ requires a planned upgrade before extended support ends in December 2027.
 
 | Package-manager option | Benefit | Cost or reason not selected |
 | :--- | :--- | :--- |
-| **Python: uv** | One tool manages the project environment and cross-platform lockfile | Adds a separate tool prerequisite and version to maintain. |
+| **Python: `uv`** | One tool manages the project environment and cross-platform lockfile | Adds a separate tool prerequisite and version to maintain. |
 | **Python: pip with compiled requirements** | Familiar Python workflow and supported Dependabot updates | Needs another resolver step and more dependency files for a locked application. |
 | **Frontend: npm** | Comes with Node and supports locked CI installs | Installs can be slower than alternative managers for large workspaces. |
 | **Frontend: pnpm** | Efficient installs and strong workspace features | Adds another tool; [some pnpm 12 lockfiles are not detected by GitHub's dependency graph](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories#pnpm). |
 
-Use `uv` for the backend's `pyproject.toml` and committed `uv.lock`, and
-`npm` for the frontend's `package.json` and committed `package-lock.json`.
+Use `uv` for the backend Python project and commit `uv.lock`. Use `npm` for the
+frontend package and commit `package-lock.json`.
 Use `uv sync --locked` and `npm ci` for reproducible installs. The choice adds
 one explicit Python tool prerequisite; npm arrives with Node. [uv documents
 its project lockfile](https://docs.astral.sh/uv/guides/projects/), and [npm
