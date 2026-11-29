@@ -41,8 +41,8 @@ starter's baseline.
 ## Progress and Changes
 
 Phase 1 is complete. The repository identity, Milestone 0 summary, and future
-adopter's initialization flow are in place. Phase 2 will record decisions before
-packages or runtime configuration are introduced.
+adopter's initialization flow are in place. Phase 2 started on 2026-11-28 and
+will record decisions before packages or runtime configuration are introduced.
 
 ## Milestone Review and Handoff
 

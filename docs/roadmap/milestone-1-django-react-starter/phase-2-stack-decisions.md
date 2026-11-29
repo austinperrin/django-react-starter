@@ -35,7 +35,10 @@ and [dependency standard](../../standards/dependencies.md).
 
 ## Progress and Evidence
 
-Planned. Link decisions and review evidence here.
+In Progress since 2026-11-28. Stack choices are under review; no application
+baseline decision has been accepted. The 2026-12-01 planned end is at risk.
+Review the baseline scope before drafting the decisions, then revise the target
+if the remaining review needs more time. Link reviewed decisions and evidence here.
 
 ## Related Documents
 
