@@ -51,7 +51,46 @@ that changing the model later is difficult. Option B is proposed so this
 project supplies the custom identity integration before another project builds
 on it. `AbstractBaseUser` does not itself improve throughput or make later
 schema changes automatic. The initial unique identifier and required fields
-still need approval before that first migration.
+need approval before that first migration.
+
+### Login Identifier and Account Fields
+
+| Option | Use case | Pros | Cons and responsibilities |
+| :--- | :--- | :--- | :--- |
+| **A. Email as `USERNAME_FIELD`; UUID as the stable account ID; optional username** | Public registration that verifies email and supports local password recovery | One familiar local sign-in identifier, an optional handle, and a stable ID that does not change when either changes | Email comparison and uniqueness need one consistent rule; a provider-only account needs its own authentication backend |
+| **B. Username as `USERNAME_FIELD`; email as a separate contact field** | Products where a stable public handle is central | Login does not depend on a changeable address | Adds another required identifier and conflict policy to registration, recovery, and imports |
+| **C. Opaque login identifier with a custom authentication backend** | Several identity sources with different identifiers from the outset | Can separate all external identifiers from the local account | Requires additional mapping and authentication code before there is an integration to exercise it |
+
+Option A is proposed with the useful part of Option B: keep a distinct,
+optional, unique username field that can serve as a public handle without
+making it a second sign-in credential in the baseline. Use a UUID primary key
+and no required product profile fields. Require an email for local password
+accounts and verification before local sign-in or recovery. Permit a null email
+in the schema for a future provider-only account; such an account needs
+provider authentication and has no local password recovery until it adds a
+verified local address. Provider-only accounts must have unusable local
+passwords; the local sign-in API rejects blank identifiers. Normalize and
+compare non-null emails consistently in registration, sign-in, recovery, and
+address changes. Enforce the chosen uniqueness rule in PostgreSQL as well as
+API validation. Changing an email requires verification of the new address
+before it becomes the login address.
+An adopter can later add username sign-in through an explicit authentication
+backend and ambiguity policy without replacing the UUID account key.
+
+### Account States
+
+Propose explicit `pending_verification`, `active`, `self_deactivated`, and
+`suspended` states, with a separate email-verification timestamp. A local
+password account becomes active only after email verification; a future
+provider-only account may become active after its approved provider flow. Expose
+the account state through Django's `is_active` attribute without a second
+independently writable activation flag. The first privileged account starts
+pending verification; the bootstrap command does not silently bypass contact
+verification. Restoration from suspension returns an unverified local account
+to pending verification and an eligible
+verified account to active. Password recovery does not clear a suspension.
+Account state changes must be checked in the API, including when a session
+already exists.
 
 ### Roles and Attribute Policies
 
@@ -79,9 +118,9 @@ Option B is proposed. The backend defines and enforces management permissions;
 the frontend shows eligible actions but never grants authority by hiding or
 showing controls. A user can view and edit their own permitted profile fields,
 change their password, deactivate their account, and request reactivation through
-an identity-verifying flow. Public registration creates an unprivileged account
-that cannot sign in until its email address is verified. Authorized administrators
-can view and manage accounts, suspend and restore accounts, and manage groups and
+an identity-verifying flow. Public local registration creates an unprivileged
+account that cannot sign in until its email address is verified. Authorized
+administrators can view and manage accounts, suspend and restore accounts, and manage groups and
 permission assignments. A user cannot undo an administrator suspension. Neither
 the public nor self-service API can assign roles, permissions, or protected
 account-state fields. ABAC rules remain in reviewed backend code; management
@@ -102,15 +141,32 @@ covers generic responses and account enumeration; its
 [email guidance](https://cheatsheetseries.owasp.org/cheatsheets/Email_Validation_and_Verification_Cheat_Sheet.html)
 covers verification and identifier consistency.
 
-Keep a stable local account identity and put authentication, account
-provisioning, and authorization behind separate backend boundaries. A future
-project can connect an external provider, directory, or scheduled import to the
-local account while retaining backend RBAC/ABAC checks. Such an integration may
-need account-mapping tables and a migration. Decide how external subjects map to
-local accounts, which system owns each field and account state, and how
-conflicting or removed records are handled. Google, LDAP, SAML, Entra, and CSV
-imports are extension examples, not Milestone 1 integrations. Django documents
-support for
+Keep the local account's UUID independent of any sign-in address, username, or
+provider identity. A future SSO integration can add an `ExternalIdentity` table
+linking its issuer and stable subject to that UUID. Link a provider to an
+existing account only after the user proves control of both accounts, or through
+an explicitly authorized administrator process. An email supplied by a provider
+may differ from the local login or contact email; do not overwrite the local
+address or link accounts solely because their emails match. The provider's
+subject, not its email claim, identifies the external account; see the
+[OpenID Connect identity rules](https://openid.net/specs/openid-connect-core-1_0.html#ClaimStability).
+
+For example, one local account can keep UUID `account-uuid`, login email
+`personal@example.test`, and optional username `alex`. A linked provider may
+report `work@example.test` and identify that person through its issuer and
+subject. A successful provider sign-in resolves the link to `account-uuid`, then
+applies the local account state and RBAC/ABAC policy. The local login email and
+username do not change merely because the provider reports different values.
+
+Keep authentication, account provisioning, and authorization behind separate
+backend boundaries. A future project can connect Google, LDAP, SAML, Entra, or
+scheduled CSV imports while retaining backend RBAC/ABAC checks. A directory or
+import may need a source-specific stable key instead of an OIDC subject. Decide
+which system owns each field, whether an externally managed account has a local
+password, and how conflicting or removed records affect access. External
+authentication does not clear an administrator suspension or assign local
+permissions by itself. These integrations and their mapping tables are outside
+Milestone 1. Django documents support for
 [other authentication sources](https://docs.djangoproject.com/en/6.0/topics/auth/customizing/#other-authentication-sources).
 
 ### Browser Authentication
@@ -128,13 +184,15 @@ can add an approved authentication scheme later.
 ## 4. Decision Outcome
 
 **Pending approval.** Propose a project-owned `AbstractBaseUser` model with
-`PermissionsMixin`, created in its app's first migration. Supply its manager,
-unique `USERNAME_FIELD`, required fields, and explicit account states as part of
-the baseline. Provide a one-time command to create the first privileged account
-without a seeded password. Provide public registration with email verification,
-password recovery for local accounts, self-service account management, and
-administrator management without Django admin. Use Django Groups and permissions
-for RBAC, a small deny-by-default server-side attribute policy for ABAC, and
+`PermissionsMixin`, created in its app's first migration. Propose a UUID primary
+key, email as `USERNAME_FIELD` with uniqueness for non-null values, an optional
+unique username handle, no required product profile fields, and explicit account
+states. Supply a custom manager and a one-time command to create the first
+privileged account without a seeded password or bypassing email verification.
+Provide public registration with email verification, password recovery for
+local accounts, self-service account management, and administrator management
+without Django admin. Use Django Groups and permissions for RBAC, a small
+deny-by-default server-side attribute policy for ABAC, and
 same-origin browser sessions with CSRF protection. Provide protected API
 endpoints and a React interface for managing users, groups, and permission
 assignments. Keep ABAC policy rules in backend code. Use a local development
@@ -142,10 +200,10 @@ mail backend and a configurable delivery boundary; do not select a production
 mail provider in this decision.
 
 No fixed product roles, tenant schema, organization model, SSO provider, or
-browser-only authorization rule is selected. Review the exact account actions,
-grant boundaries, login identifier, required fields, and account-state model
-before accepting this record. The identifier, fields, and states are part of the
-initial schema and cannot be left to implementation.
+browser-only authorization rule is selected. Review the proposed identifier and
+account-state model, exact grant boundaries, and email comparison rule before
+accepting this record. The identifier and states are part of the initial schema
+and cannot be left to implementation.
 
 ## 5. Consequences and Trade-offs
 
