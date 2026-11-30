@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     # THIRD-PARTY APPLICATIONS
 
     # PROJECT APPLICATIONS
+    'apps.identity.apps.IdentityConfig',
 ]
 
 # ======================================================================
@@ -102,6 +103,8 @@ DATABASES = {
 # ======================================================================
 # AUTHENTICATION AND PASSWORD VALIDATION
 # ======================================================================
+
+AUTH_USER_MODEL = 'identity.User'
 
 AUTH_PASSWORD_VALIDATORS = [
     {

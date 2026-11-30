@@ -20,6 +20,15 @@ The explicit environment path prevents `uv` from creating a second `.venv`
 under `services/backend/`. The `--inexact` option preserves unrelated tools in
 the shared root environment.
 
+## Service Layout
+
+- `config/` contains Django entry points, routing, runtime secret loading, and
+  settings shared by deployments.
+- `apps/identity/` owns the custom user model and its first migration. Follow
+  the [backend domain boundaries](../../docs/standards/backend-domains.md)
+  when adding other apps.
+- `tests/` holds backend-wide checks; app behavior can have tests beside its app.
+
 Backend startup also requires a private runtime secrets file and PostgreSQL.
 Follow [Configure OpenBao](../../docs/runbooks/configure-openbao.md) for secret
 delivery. Local database setup and backend checks are tracked in
@@ -28,5 +37,6 @@ delivery. Local database setup and backend checks are tracked in
 ## Related Documents
 
 - [Application baseline](../../docs/adr/0005-django-react-application-baseline.md) - Selected stack and dependency tools.
+- [Backend domain boundaries](../../docs/standards/backend-domains.md) - App ownership and layout.
 - [Configure OpenBao](../../docs/runbooks/configure-openbao.md) - Local secret delivery.
 - [Phase 3](../../docs/roadmap/milestone-1-django-react-starter/phase-3-backend.md) - Backend implementation progress.

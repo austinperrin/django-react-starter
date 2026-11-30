@@ -47,7 +47,11 @@ dependency, database, user-model, and local configuration choices.
 
 ## Progress and Evidence
 
-Planned. Link reviewed pull requests and checks here.
+In Progress. Backend scaffolding and locked dependencies are committed. The
+custom account model and its first migration are in review. PostgreSQL
+migration execution, live OpenBao delivery, the API endpoint, and backend CI
+checks remain to be verified. Link the reviewed pull request here when it is
+available.
 
 ## Related Documents
 
