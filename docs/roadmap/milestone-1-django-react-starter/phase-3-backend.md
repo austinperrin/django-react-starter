@@ -20,11 +20,11 @@ dependency, database, user-model, and local configuration choices.
   the first privileged account without a seeded credential.
 - [ ] Add PostgreSQL-backed local setup, migration commands, and CI tests without
   product models or a production database service.
-- [ ] Use the [secrets decision](../../adr/0002-secret-management.md) to
-  compare OpenBao agent delivery and direct retrieval, then implement and
-  document one working local path for the signing key and PostgreSQL
-  credentials. Keep provider-specific setup at the runtime boundary, use
-  isolated CI test values, and fail clearly when access or delivery fails.
+- [ ] Implement the [secrets decision](../../adr/0002-secret-management.md)
+  with OpenBao Agent delivery for the signing key and PostgreSQL credentials.
+  Keep provider-specific setup at the runtime boundary, use isolated CI test
+  values, and fail clearly when access or delivery fails. Verify a live local
+  agent and backend startup before checking this item.
 - [ ] Add backend tests and quality checks for the delivered endpoint and setup.
 - [ ] Document backend structure and local operations in their canonical pages.
 

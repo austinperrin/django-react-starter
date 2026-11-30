@@ -92,7 +92,8 @@ documentation after setup.
 ### Continue the Project's Decisions and Roadmap
 
 8. Review the working OpenBao integration in
-   [ADR-0002](../adr/0002-secret-management.md). Keep it if it meets the
+   [ADR-0002](../adr/0002-secret-management.md) and follow the
+   [local OpenBao runbook](configure-openbao.md). Keep it if it meets the
    project's needs. If you replace it, record the manager, runtime delivery,
    access controls, and operational procedure in a project decision and verify
    the new local and deployment paths. Review

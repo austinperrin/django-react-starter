@@ -74,12 +74,12 @@ development and deployed secrets in OpenBao, authenticate each developer or
 workload with appropriately scoped access, and supply the required values to
 the backend at runtime. Keep live values out of the repository, project-local
 dotenv files, images, and command arguments. Do not prescribe direct
-application retrieval as the only acceptable delivery method. Choose between
-an OpenBao agent using a restricted ephemeral file (memory-backed where
-supported) and application retrieval through an OpenBao client during Phase 3.
-Test local startup and credential lifecycle. Document the selected boundary
-and keep it separate from domain code. No baseline fallback to a static
-credential file or default password is permitted.
+application retrieval as the only acceptable delivery method. For the local
+reference, use OpenBao Agent to render a private runtime file outside the
+repository. Django reads and validates that file when settings load. Prefer
+memory-backed storage where available and remove the file when the service
+stops. Keep the delivery boundary separate from domain code. No baseline
+fallback to a default password or project-local credential file is permitted.
 
 | Environment | Identity and source | Delivery and verification |
 | :--- | :--- | :--- |
@@ -109,14 +109,15 @@ credentials before expiry. Fetching them once at startup is insufficient.
   maintainers for their deployment identity and any replacement provider.
 - **Provider selection**: OpenBao for the starter's working reference. A
   project-specific replacement is permitted after review and verification.
-- **Delivery selection**: Compare agent delivery through a restricted ephemeral
-  file with direct retrieval during Phase 3; record the working implementation
-  and its rationale before declaring the backend complete.
+- **Delivery selection**: Use OpenBao Agent with a restricted ephemeral file
+  for the local reference. This keeps manager authentication outside Django
+  and avoids a provider SDK in the backend. The application still reads a
+  local representation, so file permissions, location, and cleanup matter.
 - **Alternatives declined**: Project-local dotenv files and default passwords
   do not meet the managed-access goal. Environment injection is common but
   broadens exposure to child processes and diagnostics; it is not the planned
-  baseline delivery path. Direct retrieval is not inherently safer than a
-  correctly configured agent and must earn its added application complexity.
+  baseline delivery path. Direct retrieval remains an option for a project
+  that needs it, but adds authentication and lifecycle code to the backend.
 
 ## 5. Consequences and Trade-offs
 
@@ -143,14 +144,16 @@ its platform, support needs, or operating costs justify the change.
 
 ## 6. Implementation and Verification
 
-Implement this contract before claiming the backend runs locally. Choose
-and test the simplest supported OpenBao delivery path for local
-development. Keep manager-specific setup at the runtime boundary, with
+Implement this contract before claiming the backend runs locally. Test the
+OpenBao Agent delivery path for local development. Keep manager-specific setup
+at the runtime boundary, with
 configuration validation and isolated CI test values. Document OpenBao
 installation and recovery, developer authentication, secret provisioning,
 access removal, and a repeatable PostgreSQL startup path. Keep the manager's
 root or recovery credentials out of the application. Select the deployment
-identity and hosting integration when a deployment target is known.
+identity and hosting integration when a deployment target is known. The
+[local OpenBao runbook](../runbooks/configure-openbao.md) owns the developer
+procedure.
 
 Verify successful delivery with scoped access, denied access, a missing
 secret, manager outage, restart with the same signing key, and credential
