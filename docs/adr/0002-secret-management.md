@@ -17,138 +17,154 @@ PostgreSQL, and the [identity design](0006-identity-and-authorization.md)
 uses sessions. Local development, CI, and deployed environments have different
 credential needs.
 
-This ADR selects an external secrets manager for development and production,
-with isolated test values for baseline CI. It defines how the application
-receives secrets while leaving the manager and deployment integration to the
-project using this baseline.
+Use [OpenBao](https://openbao.org/) as the working secrets manager for local
+development and as the reference integration for deployed workloads. Baseline
+CI uses isolated test values. The starter must provide a working local path;
+projects may replace OpenBao with a manager that meets the same security and
+runtime requirements. The application needs a narrow boundary so a provider
+change does not spread through Django settings and domain code.
 
-The signing key must remain stable across process restarts for sessions to
-remain valid. PostgreSQL also needs a local database connection. This decision
-defines how both values reach the application. Production workload identity and
-delivery details depend on the deployment target.
-
-The repository's [ignore rules](../../.gitignore) exclude common local credential
-files. They do not determine how the project must store or deliver secrets.
-Security reporting follows the [security policy](../../SECURITY.md). Detailed
-rotation and recovery follow the
-[credential-exposure procedure](../runbooks/secret-rotation.md), independently of
-the storage approach selected here.
+This is a risk reduction goal, not a claim that a running process leaves no
+trace. Django and its database client must hold secret values in memory, and
+operating-system diagnostics, swap, crash dumps, or accidental logging can
+expose them. The repository's [ignore rules](../../.gitignore) exclude common
+local credential files but do not determine how secrets are delivered. The
+[security policy](../../SECURITY.md) and
+[credential-exposure procedure](../runbooks/secret-rotation.md) still apply.
 
 ## 2. Decision Drivers
 
-Evaluate the options against the project's actual needs:
-
-- Environments and workloads that need secrets, including developer machines and CI.
-- Who may read, change, or revoke credentials, and how that access is removed.
-- Required audit history, rotation frequency, and credential lifetime.
-- Availability requirements and behavior when the secret source cannot be reached.
-- Integration effort, ongoing maintenance, and cost, including self-hosting.
-- How contributors obtain authorized development credentials without sharing production access.
+- Keep live secrets out of Git, project-local dotenv files, images, command
+  arguments, and routine process-environment configuration.
+- Authenticate developers and workloads without a long-lived bootstrap token
+  committed to the repository or installed as a shared application credential.
+- Scope access by service and environment, audit retrieval, and support
+  revocation and rotation.
+- Keep the Django signing key stable across restarts; plan key rotation without
+  abruptly invalidating legitimate sessions.
+- Support PostgreSQL credentials with a defined lifetime and renewal or
+  restart behavior, including future short-lived credentials.
+- Fail clearly when identity, authorization, or the manager is unavailable.
+- Keep fork-safe CI independent of manager access and provider accounts.
+- Provide a self-hosted reference without a software license fee. Account for
+  the infrastructure and operating work needed to keep it secure and available.
+- Allow a project to replace OpenBao without changing domain code or the
+  application-facing secret contract.
 
 ## 3. Considered Options
 
-| Option | Typical use case | Pros | Cons and responsibilities |
+| Option | Use case | Pros | Cons and responsibilities |
 | :--- | :--- | :--- | :--- |
-| **A. Local configuration files**, such as an ignored `.env` | Local development, offline work, or a tool running on a developer's machine | Simple to inspect and use; works offline; little supporting infrastructure | Files need protection on each machine; distributing and rotating copies requires coordination; the application needs a loading mechanism. An ignore rule does not protect a file outside Git. |
-| **B. Runtime injection** through CI or hosting configuration | Automated jobs and applications running on a platform with secret configuration | Separates credentials from tracked configuration; can use the execution platform's access controls | Configuration may be spread across platforms; auditing and rotation depend on platform capabilities; environment variables can be exposed through logs, diagnostics, or child processes. |
-| **C. External secrets manager** | Development and deployed workloads needing managed access, auditing, and coordinated rotation | Central management; access policies; audit and rotation capabilities, depending on the service | Adds integration and an operational dependency; may add cost; developers and workloads need identities to retrieve secrets and a plan for service failures. |
+| **A. Manager-supplied environment variables** | A platform that injects values before starting a process | Simple framework integration; little application code | Values are inherited by child processes and can appear in diagnostics or logs; rotation usually requires a restart; the launch platform remains part of the secret-delivery boundary. |
+| **B. Manager-supplied ephemeral files or a sidecar** | A host that supports restricted ephemeral storage or a local agent | Keeps values out of ordinary environment variables; a sidecar may handle authentication and renewal | The application still reads a local secret representation; permissions, file lifecycle, and refresh need careful design; memory-backed storage depends on the platform. |
+| **C. Application retrieval through a manager adapter** | A service with a supported manager API and workload identity | One explicit retrieval boundary; no application-created secret files or secret-bearing environment variables; provider choice can live in an adapter | Requires application integration, identity bootstrap, failure handling, testing, and a provider adapter that actually works in each intended environment. |
 
-These options describe different parts of secret handling and can be combined.
-For example, a managed store can supply credentials through runtime injection.
-Choose the storage source and delivery mechanism for each environment rather
-than assuming one option must serve the whole project.
-
-For supporting guidance, see [OWASP Secrets Management](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html).
-[GitHub Actions secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)
-illustrates platform storage and delivery for CI; it is an example, not a selected provider.
-
-The project using this baseline selects its provider. Evaluate hosted and
-self-hosted managers against access control, developer onboarding, workload
-identity, audit history, rotation, availability, and operating cost. Record the
-choice and its setup in a project decision before connecting a deployment.
-The baseline does not require the same provider in every environment.
+All three can use OpenBao as the source. This decision separates the manager
+choice from delivery into the application. [OWASP Secrets Management](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html)
+describes these delivery options and the controls around them. OpenBao's
+[authentication methods](https://openbao.org/docs/concepts/auth/) and
+[PostgreSQL support](https://openbao.org/docs/secrets/databases/) provide a path
+from local development to scoped workload access and, later, dynamic database
+credentials. Those later features require separate implementation and testing.
 
 ## 4. Decision Outcome
 
-**Selected approach: external secrets manager with runtime delivery.** Use an
-external secrets manager as the source for development and production
-credentials. Keep secrets out of the repository and project-local dotenv files.
-The backend reads required values from its
-process environment. The project selects a manager and supplies the values
-through its supported launch or deployment integration. Baseline CI uses
-isolated test values without access to a manager.
+**Selected approach: OpenBao as the starter's working reference.** Store
+development and deployed secrets in OpenBao, authenticate each developer or
+workload with appropriately scoped access, and supply the required values to
+the backend at runtime. Keep live values out of the repository, project-local
+dotenv files, images, and command arguments. Do not prescribe direct
+application retrieval as the only acceptable delivery method. Choose between
+an OpenBao agent using a restricted ephemeral file (memory-backed where
+supported) and application retrieval through an OpenBao client during Phase 3.
+Test local startup and credential lifecycle. Document the selected boundary
+and keep it separate from domain code. No baseline fallback to a static
+credential file or default password is permitted.
 
-| Environment | Secret source and storage | Delivery mechanism | Reason for selection |
-| :--- | :--- | :--- | :--- |
-| Local development | A unique Django signing key and PostgreSQL credentials per developer, stored in the selected external manager | Authenticate the developer to the manager and supply only the needed values to the API and local PostgreSQL processes at launch | Keep sessions valid across restarts and permit access removal without project-local dotenv files. |
-| CI | Isolated test signing key and PostgreSQL service credentials for each job | Supply test-only values inside the job without repository or organization secrets | Keep fork PR checks reproducible without granting untrusted code external credential access. |
-| Production, if applicable | Separate production values in an external manager | Use a workload identity and inject only required values through the deployment platform | Limit service access and support rotation without embedding credentials in an image or repository. |
-| Future CI integrations | Separate, scoped credentials in the manager if a workflow needs external access | Authenticate the authorized job with a short-lived identity where supported | Do not introduce manager access to baseline or fork PR checks. |
+| Environment | Identity and source | Delivery and verification |
+| :--- | :--- | :--- |
+| Local development | A developer signs in to OpenBao using their own identity and limited development access. | The starter documents and tests one working path that supplies its stable signing key and PostgreSQL credential. It must not require a shared static manager token. |
+| Baseline CI | Disposable values generated inside each job. | Tests exercise configuration validation and missing-access behavior without OpenBao or organization secrets, including on fork PRs. Test values are never a production fallback. |
+| Deployment | A workload identity is scoped to that service and environment. | An OpenBao integration supplies only its authorized values. The project configures its deployment identity and availability policy before claiming production readiness. |
 
-- **Decision owner**: @austinperrin for the baseline contract; project
-  maintainers for their manager and deployment integration.
-- **Selected tools or providers**: External manager for development and
-  production, with process-environment delivery to the backend. No provider is
-  selected by this baseline.
-- **Alternatives declined and reasons**: Project-local credential files do not
-  meet the desired managed-access model. A fixed provider would force every
-  project to adopt its accounts, costs, and deployment integration. Direct
-  manager or GitHub secret use for baseline CI tests would block or weaken fork
-  PR verification because
-  [GitHub withholds Actions secrets from fork PR runs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets).
+The starter selects OpenBao but does not select the adopting project's hosting
+platform, production identity provider, or deployment layout. An adopter may
+keep OpenBao or replace it. A replacement must provide scoped identities,
+auditable access, rotation and revocation, protected transport and storage,
+and a tested local and deployment path. Record the change and its operational
+procedure before removing the OpenBao integration. A generic interface and
+test values alone do not satisfy local startup or deployment verification.
+
+The Django signing key is a stable manager value, shared by instances of the
+same environment. Do not generate a replacement on every startup. Plan
+signing-key rotation using Django's
+[`SECRET_KEY_FALLBACKS`](https://docs.djangoproject.com/en/6.1/ref/settings/#secret-key-fallbacks)
+for a limited transition period, with access to old keys restricted and an
+explicit removal date. Database credentials may initially be scoped, rotated
+static values. If a provider issues short-lived credentials, the integration
+must renew them and refresh connections, or restart workloads with fresh
+credentials before expiry. Fetching them once at startup is insufficient.
+
+- **Decision owner**: @austinperrin for the OpenBao reference; project
+  maintainers for their deployment identity and any replacement provider.
+- **Provider selection**: OpenBao for the starter's working reference. A
+  project-specific replacement is permitted after review and verification.
+- **Delivery selection**: Compare agent delivery through a restricted ephemeral
+  file with direct retrieval during Phase 3; record the working implementation
+  and its rationale before declaring the backend complete.
+- **Alternatives declined**: Project-local dotenv files and default passwords
+  do not meet the managed-access goal. Environment injection is common but
+  broadens exposure to child processes and diagnostics; it is not the planned
+  baseline delivery path. Direct retrieval is not inherently safer than a
+  correctly configured agent and must earn its added application complexity.
 
 ## 5. Consequences and Trade-offs
 
-Under this approach, local sessions can survive process restarts and database
-tests can use PostgreSQL without shared project credentials. Developers and
-deployed workloads need access to the manager; unavailable access must fail
-clearly. The project must select and operate a manager before local development
-or production startup. A self-hosted manager also needs hosting, backups, and
-availability planning. Protect values while in process environments and logs.
-Keep baseline CI independent of external access. Choose the production
-integration when a deployment target is selected. Django's
-[deployment checklist](https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/)
-requires a private signing key and treats database passwords as sensitive.
+OpenBao supplies a working reference for access control, audit, and rotation
+without requiring an adopter to buy a hosted service. It also adds a runtime
+and operational dependency. Required secrets must be available before Django
+serves requests; if authentication, delivery, or validation fails, startup
+stops with a safe diagnostic and no default credential. A running instance
+may continue with an already delivered value during a brief manager outage,
+subject to credential expiry and the project's documented outage policy.
+There is no silent fallback to an unmanaged local secret.
+
+Secret values remain in process memory while needed by Django or PostgreSQL.
+The application must keep them out of logs, exceptions, command output, traces,
+and diagnostic endpoints. Operators need manager access policies, audit
+records, rotation procedures, TLS configuration, backups, recovery planning,
+and availability monitoring. Self-hosting avoids a license fee but does not
+remove infrastructure or maintenance costs. The starter's local setup cannot
+be considered complete until a real OpenBao integration can be exercised.
+
+Revisit the delivery method if a different mechanism better meets the
+project's security and reliability needs. An adopter may replace OpenBao when
+its platform, support needs, or operating costs justify the change.
 
 ## 6. Implementation and Verification
 
-The starter's setup must not create `.env` files or choose the project's
-provider. Implement one documented runtime contract for the Django signing key
-and PostgreSQL credentials. Read required values from the process environment,
-fail startup when they are missing, and avoid
-provider-specific application code. CI must exercise that contract with
-isolated test values and no external secret access.
+Implement this contract before claiming the backend runs locally. Choose
+and test the simplest supported OpenBao delivery path for local
+development. Keep manager-specific setup at the runtime boundary, with
+configuration validation and isolated CI test values. Document OpenBao
+installation and recovery, developer authentication, secret provisioning,
+access removal, and a repeatable PostgreSQL startup path. Keep the manager's
+root or recovery credentials out of the application. Select the deployment
+identity and hosting integration when a deployment target is known.
 
-Before a project runs locally, its maintainers select a manager and document
-developer authentication, secret names, access removal, and a launch path that
-supplies values to the API and local PostgreSQL processes without printing or
-committing them. Before production deployment, define workload identity and
-injection for the selected host; do not embed a long-lived shared token in the
-application. Verify that local sessions survive restarts and that loss of
-manager access fails clearly. Record the provider choice in a project ADR.
-
-Record the work needed to implement and verify the decision. This is a decision
-checklist; put operational commands in the project's canonical runbooks
-and link to them here.
-
-| Item to resolve | Project plan or evidence |
-| :--- | :--- |
-| Workload authentication and authorization | Keep local and CI database access isolated; define deployment identity with its host. |
-| Developer access, onboarding, and access removal | Select a manager during project setup, provision development values, and document account removal. |
-| Separation of development, CI, and production credentials | Use distinct values in every environment; select production controls before deployment. |
-| Rotation, revocation, and handling existing credentials during migration | Preserve session continuity during planned key rotation; follow the exposure procedure for compromised values. |
-| Safe logging and failure behavior when secrets are missing or unavailable | Never print keys or passwords; fail startup when a required stable value is absent. |
-| Verification that authorized workloads can access only their intended secrets | Test development and CI isolation; verify production access after deployment decisions. |
-| Documentation and checks needed to maintain the selected approach | Add local setup and recovery instructions with the approved implementation. |
-
-Track remaining implementation work using the
-[Architecture Decision Record (ADR) standards](../standards/architecture-decisions.md).
+Verify successful delivery with scoped access, denied access, a missing
+secret, manager outage, restart with the same signing key, and credential
+rotation. If short-lived database credentials are introduced, test renewal
+or connection replacement before relying on them. Confirm fork CI needs no
+OpenBao access. Do not log secret values in tests or error messages. Use the
+[credential-exposure procedure](../runbooks/secret-rotation.md) for incident
+response, and keep operational commands in the selected provider's runbook.
 
 ## Related Documents
 
-- [Architecture Decision Records (ADRs) index](README.md) - Decision history.
-- [Architecture Decision Record (ADR) standards](../standards/architecture-decisions.md) - Decision structure and status lifecycle.
-- [Security policy](../../SECURITY.md) - Private reporting and immediate guidance for exposed credentials.
-- [Git ignore rules](../../.gitignore) - Version-control exclusions for local credential files.
+- [Architecture Decision Records (ADRs) index](README.md) - Decision status.
+- [Architecture Decision Record (ADR) standards](../standards/architecture-decisions.md) - Decision structure and lifecycle.
+- [Security policy](../../SECURITY.md) - Private reporting and exposed credentials.
+- [Git ignore rules](../../.gitignore) - Version-control exclusions for local files.
 - [Application baseline](0005-django-react-application-baseline.md) - PostgreSQL and service choices.
 - [Identity and authorization](0006-identity-and-authorization.md) - Session-signing requirements.

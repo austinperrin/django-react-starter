@@ -20,11 +20,11 @@ dependency, database, user-model, and local configuration choices.
   the first privileged account without a seeded credential.
 - [ ] Add PostgreSQL-backed local setup, migration commands, and CI tests without
   product models or a production database service.
-- [ ] Implement the approved process-environment contract for the signing key
-  and PostgreSQL credentials from the
-  [secrets decision](../../adr/0002-secret-management.md). Document the required
-  values and launch boundary, keep the application provider-neutral, and use
-  isolated CI test values. Fail clearly when required values are missing.
+- [ ] Use the [secrets decision](../../adr/0002-secret-management.md) to
+  compare OpenBao agent delivery and direct retrieval, then implement and
+  document one working local path for the signing key and PostgreSQL
+  credentials. Keep provider-specific setup at the runtime boundary, use
+  isolated CI test values, and fail clearly when access or delivery fails.
 - [ ] Add backend tests and quality checks for the delivered endpoint and setup.
 - [ ] Document backend structure and local operations in their canonical pages.
 
@@ -35,6 +35,8 @@ dependency, database, user-model, and local configuration choices.
 - [ ] Verify normal user creation and first privileged-account bootstrap against
   the selected user model; confirm group permissions work without Django admin.
 - [ ] Check that runtime configuration matches the approved secrets decision.
+- [ ] Verify OpenBao access is scoped, local restart preserves the signing
+  key, and an unavailable manager or missing secret fails safely.
 - [ ] Review package update coverage and license/security findings.
 
 ## Exit Criteria
