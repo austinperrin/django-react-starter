@@ -25,7 +25,7 @@ SECRET_KEY = runtime_secrets['django_secret_key']
 
 DEBUG = os.environ.get('BACKEND_DEBUG') == '1'
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS: list[str] = []
 
 
 # ======================================================================

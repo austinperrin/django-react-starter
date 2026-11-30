@@ -35,11 +35,12 @@ def load_backend_secrets():
     if hasattr(os, 'O_NOFOLLOW'):
         flags |= os.O_NOFOLLOW
     try:
-        descriptor = os.open(path, flags)
+        descriptor: int | None = os.open(path, flags)
     except OSError:
         raise ImproperlyConfigured('The runtime secret file is unavailable.') from None
 
     try:
+        assert descriptor is not None
         details = os.fstat(descriptor)
         if not stat.S_ISREG(details.st_mode):
             raise ImproperlyConfigured('The runtime secret path must be a regular file.')

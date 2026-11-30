@@ -20,6 +20,16 @@ The explicit environment path prevents `uv` from creating a second `.venv`
 under `services/backend/`. The `--inexact` option preserves unrelated tools in
 the shared root environment.
 
+Run the backend type check from the repository root after installing the
+development dependencies:
+
+```sh
+python3 scripts/ci/check-backend-types.py
+```
+
+The check supplies disposable test values outside the repository so the Django
+typing plugin can load settings. It does not connect to PostgreSQL or OpenBao.
+
 ## Service Layout
 
 - `config/` contains Django entry points, routing, runtime secret loading, and
@@ -32,11 +42,11 @@ the shared root environment.
 Backend startup also requires a private runtime secrets file and PostgreSQL.
 Follow [Configure OpenBao](../../docs/runbooks/configure-openbao.md) for secret
 delivery. Local database setup and backend checks are tracked in
-[Phase 3](../../docs/roadmap/milestone-1-django-react-starter/phase-3-backend.md).
+the [roadmap](../../docs/roadmap/README.md).
 
 ## Related Documents
 
 - [Application baseline](../../docs/adr/0005-django-react-application-baseline.md) - Selected stack and dependency tools.
 - [Backend domain boundaries](../../docs/standards/backend-domains.md) - App ownership and layout.
 - [Configure OpenBao](../../docs/runbooks/configure-openbao.md) - Local secret delivery.
-- [Phase 3](../../docs/roadmap/milestone-1-django-react-starter/phase-3-backend.md) - Backend implementation progress.
+- [Roadmap](../../docs/roadmap/README.md) - Backend implementation progress.

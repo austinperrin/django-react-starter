@@ -1,6 +1,9 @@
 """Define the project-owned user and its email-based account manager."""
 
+from __future__ import annotations
+
 import uuid
+from typing import Any
 
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.contrib.auth.models import PermissionsMixin
@@ -9,10 +12,10 @@ from django.db.models import Value
 from django.db.models.functions import Lower
 
 
-class UserManager(BaseUserManager):
+class UserManager(BaseUserManager['User']):
     """Create users and resolve email sign-in without bypassing verification."""
 
-    def get_by_natural_key(self, email):
+    def get_by_natural_key(self, email: str | None) -> User:
         """Look up a local login address without regard to letter case."""
         if not email or not email.strip():
             raise self.model.DoesNotExist
@@ -21,7 +24,14 @@ class UserManager(BaseUserManager):
             email_key=Lower(Value(email.strip())),
         )
 
-    def _create_account(self, email, password, *, is_superuser, **extra_fields):
+    def _create_account(
+        self,
+        email: str,
+        password: str | None,
+        *,
+        is_superuser: bool,
+        **extra_fields: Any,
+    ) -> User:
         if not email or not email.strip():
             raise ValueError('A local account requires an email address.')
 
@@ -41,14 +51,19 @@ class UserManager(BaseUserManager):
 
         return account
 
-    def create_user(self, email, password=None, **extra_fields):
+    def create_user(self, email: str, password: str | None = None, **extra_fields: Any) -> User:
         """Create an unprivileged account pending email verification."""
         if extra_fields.pop('is_superuser', False):
             raise ValueError('Use create_superuser for a privileged account.')
 
         return self._create_account(email, password, is_superuser=False, **extra_fields)
 
-    def create_superuser(self, email, password=None, **extra_fields):
+    def create_superuser(
+        self,
+        email: str,
+        password: str | None = None,
+        **extra_fields: Any,
+    ) -> User:
         """Create a privileged account that still needs email verification."""
         if extra_fields.pop('is_superuser', True) is False:
             raise ValueError('A system administrator must be a superuser.')
@@ -109,11 +124,11 @@ class User(AbstractBaseUser, PermissionsMixin):
         ]
 
     @property
-    def is_active(self):
+    def is_active(self) -> bool:  # type: ignore[override]
         """Permit authentication only for active accounts."""
         return self.state == self.State.ACTIVE
 
-    def clean(self):
+    def clean(self) -> None:
         """Normalize optional identifiers while preserving email case."""
         super().clean()
         self.email = self.email.strip() if self.email else None

@@ -1,3 +1,6 @@
 """Collect backend routes as API endpoints are added."""
 
-urlpatterns = []
+from django.urls import URLPattern, URLResolver
+
+
+urlpatterns: list[URLPattern | URLResolver] = []
