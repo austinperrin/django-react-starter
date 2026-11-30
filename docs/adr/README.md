@@ -17,7 +17,7 @@ define their structure, numbering, review, and status lifecycle.
 | ID | Title | Status | Date | Summary |
 | :--- | :--- | :--- | :--- | :--- |
 | [ADR-0001](0001-adopt-google-documentation-style.md) | Adopt Google Developer Documentation Style | Accepted | 2026-11-07 | Use Google's guide as the editorial baseline. |
-| [ADR-0002](0002-secret-management.md) | Secret Management | Accepted | 2026-11-07 | Require a provider-neutral external-manager contract for development and production. |
+| [ADR-0002](0002-secret-management.md) | Secret Management | Accepted | 2026-11-07 | Use OpenBao as the working reference for managed secrets; permit a reviewed replacement. |
 | [ADR-0003](0003-enforce-repository-quality-checks.md) | Enforce Repository Quality Checks | Accepted | 2026-11-08 | Use shared repository checks with focused linters. |
 | [ADR-0004](0004-release-versioning.md) | Release Versioning | Proposed | 2026-11-09 | Compare release identifiers and leave the policy and implementation to the project. |
 | [ADR-0005](0005-django-react-application-baseline.md) | Django and React Application Baseline | Accepted | 2026-11-28 | Use separate services, PostgreSQL, same-origin API routing, and locked dependencies. |

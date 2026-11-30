@@ -91,10 +91,12 @@ documentation after setup.
 
 ### Continue the Project's Decisions and Roadmap
 
-8. Follow the provider-neutral contract in
-   [ADR-0002](../adr/0002-secret-management.md): select an external manager for
-   development and production, then record the provider and integration in a
-   project decision. Review [ADR-0004](../adr/0004-release-versioning.md) when
+8. Review the working OpenBao integration in
+   [ADR-0002](../adr/0002-secret-management.md). Keep it if it meets the
+   project's needs. If you replace it, record the manager, runtime delivery,
+   access controls, and operational procedure in a project decision and verify
+   the new local and deployment paths. Review
+   [ADR-0004](../adr/0004-release-versioning.md) when
    the project has release requirements; its outcome remains Proposed. Update
    that ADR and its index when the decision is approved. Do not add sample
    secret files merely to complete setup.
