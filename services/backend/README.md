@@ -44,9 +44,30 @@ Follow [Configure OpenBao](../../docs/runbooks/configure-openbao.md) for secret
 delivery. Local database setup and backend checks are tracked in
 the [roadmap](../../docs/roadmap/README.md).
 
+## First Administrator
+
+After configuring runtime secrets and applying database migrations, run the
+one-time command from `services/backend/`:
+
+```sh
+../../.venv/bin/python manage.py bootstrap_admin
+```
+
+The command prompts for an email and password, then creates the first system
+administrator pending email verification. It refuses to create another when a
+system administrator already exists. Email verification and sign-in are planned
+in the [identity phase](../../docs/roadmap/milestone-1-django-react-starter/phase-4-identity-authorization.md).
+
+For a disposable local development account, enable backend debug mode and pass
+`--skip-email-verification`. This activates the account without marking its
+email as verified. The flag is rejected when debug mode is off; never enable
+debug mode in a deployed environment. Django's `createsuperuser` remains
+available and always creates an account pending verification.
+
 ## Related Documents
 
 - [Application baseline](../../docs/adr/0005-django-react-application-baseline.md) - Selected stack and dependency tools.
 - [Backend domain boundaries](../../docs/standards/backend-domains.md) - App ownership and layout.
 - [Configure OpenBao](../../docs/runbooks/configure-openbao.md) - Local secret delivery.
 - [Roadmap](../../docs/roadmap/README.md) - Backend implementation progress.
+- [Identity phase](../../docs/roadmap/milestone-1-django-react-starter/phase-4-identity-authorization.md) - Planned account verification and sign-in.
