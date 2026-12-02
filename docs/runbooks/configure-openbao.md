@@ -18,8 +18,9 @@ settings load. The agent, not Django, authenticates to OpenBao.
   grant the developer identity read access only to `app/data/backend`, not a
   root token or production secrets.
 - A local PostgreSQL database and role whose credentials match the OpenBao
-  record. Follow the [project roadmap](../roadmap/README.md) for the current
-  status of database installation and backend dependency setup.
+  record. Follow [Set Up Local PostgreSQL](setup-postgresql.md) to prepare the
+  database and [backend README](../../services/backend/README.md) to install
+  dependencies.
 
 ## Procedure
 
@@ -105,5 +106,7 @@ settings load. The agent, not Django, authenticates to OpenBao.
 ## Related Documents
 
 - [Secret management](../adr/0002-secret-management.md) - Selected source and delivery boundary.
+- [Set Up Local PostgreSQL](setup-postgresql.md) - Local database and role preparation.
+- [Backend](../../services/backend/README.md) - Dependency installation.
 - [Roadmap](../roadmap/README.md) - Backend implementation and verification status.
 - [Credential exposure response](secret-rotation.md) - Rotation and recovery after exposure.

@@ -45,8 +45,9 @@ serve requests. It does not check PostgreSQL or OpenBao readiness.
 
 Backend startup also requires a private runtime secrets file and PostgreSQL.
 Follow [Configure OpenBao](../../docs/runbooks/configure-openbao.md) for secret
-delivery. Local database setup and backend checks are tracked in
-the [roadmap](../../docs/roadmap/README.md).
+delivery and [Set Up Local PostgreSQL](../../docs/runbooks/setup-postgresql.md)
+for the database, migrations, and backend tests. Implementation progress is
+tracked in the [roadmap](../../docs/roadmap/README.md).
 
 ## First Administrator
 
@@ -73,5 +74,6 @@ available and always creates an account pending verification.
 - [Application baseline](../../docs/adr/0005-django-react-application-baseline.md) - Selected stack and dependency tools.
 - [Backend domain boundaries](../../docs/standards/backend-domains.md) - App ownership and layout.
 - [Configure OpenBao](../../docs/runbooks/configure-openbao.md) - Local secret delivery.
+- [Set Up Local PostgreSQL](../../docs/runbooks/setup-postgresql.md) - Local database setup and checks.
 - [Roadmap](../../docs/roadmap/README.md) - Backend implementation progress.
 - [Identity phase](../../docs/roadmap/milestone-1-django-react-starter/phase-4-identity-authorization.md) - Planned account verification and sign-in.

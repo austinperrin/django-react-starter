@@ -49,9 +49,10 @@ dependency, database, user-model, and local configuration choices.
 
 In Progress. Backend scaffolding, locked dependencies, the custom user model,
 its first migration, typed backend checks, and the first administrator bootstrap
-command are committed. The API liveness endpoint is in review. PostgreSQL
-migration execution, live OpenBao delivery, and backend CI checks remain to be
-verified. Link the reviewed pull request here when it is available.
+command and API liveness endpoint are committed. Local PostgreSQL setup
+instructions are in review. PostgreSQL migration execution, live OpenBao
+delivery, and backend CI checks remain to be verified. Link the reviewed pull
+request here when it is available.
 
 ## Related Documents
 
@@ -59,3 +60,4 @@ verified. Link the reviewed pull request here when it is available.
 - [Stack decisions](phase-2-stack-decisions.md) - Prerequisites.
 - [Dependency management](../../standards/dependencies.md) - Package rules.
 - [Secret management](../../adr/0002-secret-management.md) - Local and CI credential supply.
+- [Set Up Local PostgreSQL](../../runbooks/setup-postgresql.md) - Local database procedure.
