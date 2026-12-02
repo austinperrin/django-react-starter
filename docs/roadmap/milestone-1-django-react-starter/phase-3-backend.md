@@ -48,9 +48,9 @@ dependency, database, user-model, and local configuration choices.
 ## Progress and Evidence
 
 In Progress. Backend scaffolding, locked dependencies, the custom user model,
-its first migration, and typed backend checks are committed. The first
-administrator bootstrap command is in review. PostgreSQL migration execution,
-live OpenBao delivery, the API endpoint, and backend CI checks remain to be
+its first migration, typed backend checks, and the first administrator bootstrap
+command are committed. The API liveness endpoint is in review. PostgreSQL
+migration execution, live OpenBao delivery, and backend CI checks remain to be
 verified. Link the reviewed pull request here when it is available.
 
 ## Related Documents

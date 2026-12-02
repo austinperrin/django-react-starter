@@ -11,6 +11,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "djangorestframework-stubs>=3.18.2,<3.19",
     "django-stubs[compatible-mypy]>=6.1.2,<6.2",
     "mypy>=2.4.1,<2.5",
 ]
@@ -20,7 +21,7 @@ package = false
 
 [tool.mypy]
 python_version = "3.14"
-plugins = ["mypy_django_plugin.main"]
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
 files = ["apps", "config", "manage.py"]
 check_untyped_defs = true
 

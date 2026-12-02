@@ -1,6 +1,9 @@
-"""Collect backend routes as API endpoints are added."""
+"""Route backend HTTP endpoints."""
 
 from django.urls import URLPattern, URLResolver
+from django.urls import include, path
 
 
-urlpatterns: list[URLPattern | URLResolver] = []
+urlpatterns: list[URLPattern | URLResolver] = [
+    path('api/health/', include('apps.system.api.urls')),
+]

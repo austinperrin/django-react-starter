@@ -41,9 +41,11 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
 
     # THIRD-PARTY APPLICATIONS
+    'rest_framework',
 
     # PROJECT APPLICATIONS
     'apps.identity.apps.IdentityConfig',
+    'apps.system.apps.SystemConfig',
 ]
 
 # ======================================================================

@@ -17,6 +17,8 @@ first domain's account and authorization responsibilities.
 - Keep identity responsible for accounts, authentication, account lifecycle,
   and access grants. Other apps reference an account through
   `settings.AUTH_USER_MODEL` or its stable key; they own their own domain data.
+- Keep service-level operational endpoints in `apps/system/`, separate from
+  product domains and their client-facing API contracts.
 - Add a shared `common` app only for a proven cross-domain primitive with a
   clear owner. Do not use it as a default home for uncertain behavior.
 

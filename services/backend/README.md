@@ -30,6 +30,9 @@ python3 scripts/ci/check-backend-types.py
 The check supplies disposable test values outside the repository so the Django
 typing plugin can load settings. It does not connect to PostgreSQL or OpenBao.
 
+`GET /api/health/live/` returns `{"status":"ok"}` when the Django process can
+serve requests. It does not check PostgreSQL or OpenBao readiness.
+
 ## Service Layout
 
 - `config/` contains Django entry points, routing, runtime secret loading, and
@@ -37,6 +40,7 @@ typing plugin can load settings. It does not connect to PostgreSQL or OpenBao.
 - `apps/identity/` owns the custom user model and its first migration. Follow
   the [backend domain boundaries](../../docs/standards/backend-domains.md)
   when adding other apps.
+- `apps/system/` owns service-level operational endpoints, including liveness.
 - `tests/` holds backend-wide checks; app behavior can have tests beside its app.
 
 Backend startup also requires a private runtime secrets file and PostgreSQL.
