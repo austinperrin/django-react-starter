@@ -72,6 +72,21 @@ The [repository settings checklist](repository-settings.md#required-pull-request
 owns required check names and live setup. A YAML definition alone does not make
 these checks mandatory.
 
+## Backend CI Workflow
+
+The [Backend Checks workflow](../../.github/workflows/backend.yml) runs on
+`ubuntu-24.04` for pull requests, `main` pushes, and manual dispatch. It starts
+an isolated PostgreSQL 18 service, installs the locked Python dependencies,
+creates disposable Django settings outside the checkout, then checks migrations,
+runs backend tests, and checks types. It does not need OpenBao access or GitHub
+secrets. It uses a read-only checkout and checks for source changes afterward.
+
+The PostgreSQL service and disposable credential exercise database behavior in
+CI. They do not verify local OpenBao Agent delivery or a deployed database.
+Review the PostgreSQL image tag and pinned setup action under the
+[dependency standard](../standards/dependencies.md). Verify this job on a live
+pull request before making its check required.
+
 ## Pull Request Titles
 
 The [Pull Request Title workflow](../../.github/workflows/pr-title.yml) validates

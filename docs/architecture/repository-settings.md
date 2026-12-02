@@ -52,6 +52,7 @@ restriction. Keep this list aligned when job names or runner labels change.
 | :--- | :--- | :--- |
 | `Repository checks (ubuntu-24.04)` | [Repository Checks](../../.github/workflows/repo-lint.yml) | Core checks and regression tests on Linux |
 | `External checks (Linux)` | [Repository Checks](../../.github/workflows/repo-lint.yml) | Pinned tools, real-tool fixtures, and external checks |
+| `Backend checks (Linux)` | [Backend Checks](../../.github/workflows/backend.yml) | PostgreSQL migrations, backend tests, and type checking |
 | `Validate Conventional Commit PR title` | [Pull Request Title](../../.github/workflows/pr-title.yml) | Conventional PR title validation |
 
 - [ ] Make the verified PR checks required for the protected default branch.
