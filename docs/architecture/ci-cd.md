@@ -80,11 +80,12 @@ opened, edited, synchronized, reopened, and ready-for-review pull requests. It
 checks the complete title, including the optional scope and breaking marker, and
 rejects empty descriptions and control characters.
 
-This workflow uses `pull_request_target` only to process event metadata. It checks
-out no repository code, invokes no external action, grants no token permissions,
-and reads the title from `GITHUB_EVENT_PATH` as JSON data rather than inserting it
-into a shell script. It prints generic results instead of echoing untrusted titles.
-A per-PR concurrency group cancels stale runs after later title updates.
+This workflow uses `pull_request` to process event metadata without the
+privileged `pull_request_target` event. It checks out no repository code,
+invokes no external action, grants no token permissions, and reads the title
+from `GITHUB_EVENT_PATH` as JSON data rather than inserting it into a shell
+script. It prints generic results instead of echoing untrusted titles. A
+per-PR concurrency group cancels stale runs after later title updates.
 
 The inline Python uses the hosted runner's standard library so validation needs
 neither contribution code nor a package installation. Its exact code is exercised
@@ -92,10 +93,10 @@ by regression fixtures, including hostile-looking shell text and agreement with
 the local hook on representative subjects. Human review still assesses whether
 the title describes the change accurately.
 
-Activation requires GitHub to use a base-branch workflow containing this definition; initial
-phase PRs may precede that availability. Verify title edits, fork PR behavior, and
-the attached check on GitHub before making it required. See GitHub's
-[event guidance](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request_target)
+`pull_request` runs the workflow definition from the PR's merge commit, so
+review changes to this workflow before merging them. Verify title edits, fork
+PR behavior, and the attached check on GitHub before making it required. See
+GitHub's [event guidance](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request)
 and [script-injection guidance](https://docs.github.com/en/actions/reference/security/secure-use#good-practices-for-mitigating-script-injection-attacks).
 
 ## Scheduled Credential Scanning
