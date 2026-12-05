@@ -15,6 +15,11 @@ WORKFLOW = ROOT / '.github/workflows/pr-title.yml'
 
 
 class PrTitleTests(unittest.TestCase):
+  def test_workflow_uses_unprivileged_pull_request_event(self):
+    source = WORKFLOW.read_text()
+    self.assertIn('  pull_request:\n', source)
+    self.assertNotIn('  pull_request_target:\n', source)
+
   def setUp(self):
     self.workspace = tempfile.TemporaryDirectory(prefix='repository-pr-title-')
     self.addCleanup(self.workspace.cleanup)
