@@ -42,7 +42,7 @@ jobs:
           persist-credentials: false
       - name: Install verified tool artifacts
         run: |
-          python3 scripts/ci/install-tools.py --platform linux-amd64 --destination "$RUNNER_TEMP/repository-tools"
+          python3 scripts/ci/install-tools.py --platform linux-amd64 --tool shellcheck --tool actionlint --tool vale --tool gitleaks --tool google --destination "$RUNNER_TEMP/repository-tools"
           echo "$RUNNER_TEMP/repository-tools" >> "$GITHUB_PATH"
       - name: Exercise the suite with pinned tools
         run: ./scripts/ci/test.sh

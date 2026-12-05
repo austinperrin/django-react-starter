@@ -61,9 +61,9 @@ selects PostgreSQL for both local development and CI.
 ## Verification and Evidence
 
 - Confirm `psql` connects as the local role, migrations complete, and backend
-  tests pass against PostgreSQL. Record the result in the
-  [Phase 3 roadmap](../roadmap/milestone-1-django-react-starter/phase-3-backend.md)
-  without recording credentials.
+  tests pass against PostgreSQL. Record the result in the relevant project work
+  item linked from the [roadmap](../roadmap/README.md), without recording
+  credentials.
 - Run `../../.venv/bin/python manage.py showmigrations` from
   `services/backend/` to confirm the identity migration is applied.
 
@@ -83,4 +83,4 @@ selects PostgreSQL for both local development and CI.
 - [Application baseline](../adr/0005-django-react-application-baseline.md) - Database selection.
 - [Configure OpenBao](configure-openbao.md) - Private runtime credential delivery.
 - [Backend](../../services/backend/README.md) - Dependency installation and service layout.
-- [Phase 3 roadmap](../roadmap/milestone-1-django-react-starter/phase-3-backend.md) - Implementation and verification status.
+- [Roadmap](../roadmap/README.md) - Project progress and verification work.

@@ -60,8 +60,8 @@ one-time command from `services/backend/`:
 
 The command prompts for an email and password, then creates the first system
 administrator pending email verification. It refuses to create another when a
-system administrator already exists. Email verification and sign-in are planned
-in the [identity phase](../../docs/roadmap/milestone-1-django-react-starter/phase-4-identity-authorization.md).
+system administrator already exists. Email verification and sign-in follow the
+[identity decision](../../docs/adr/0006-identity-and-authorization.md).
 
 For a disposable local development account, enable backend debug mode and pass
 `--skip-email-verification`. This activates the account without marking its
@@ -76,4 +76,4 @@ available and always creates an account pending verification.
 - [Configure OpenBao](../../docs/runbooks/configure-openbao.md) - Local secret delivery.
 - [Set Up Local PostgreSQL](../../docs/runbooks/setup-postgresql.md) - Local database setup and checks.
 - [Roadmap](../../docs/roadmap/README.md) - Backend implementation progress.
-- [Identity phase](../../docs/roadmap/milestone-1-django-react-starter/phase-4-identity-authorization.md) - Planned account verification and sign-in.
+- [Identity and authorization](../../docs/adr/0006-identity-and-authorization.md) - Account verification and sign-in requirements.
