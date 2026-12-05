@@ -48,12 +48,14 @@ dependency, database, user-model, and local configuration choices.
 ## Progress and Evidence
 
 In Progress. Backend scaffolding, locked dependencies, the custom user model,
-its first migration, typed backend checks, and the first administrator bootstrap
-command and API liveness endpoint are committed. Local PostgreSQL setup
-instructions are committed. PostgreSQL-backed identity tests and a Linux CI
-job are in review. PostgreSQL migration execution, live OpenBao delivery, and
-hosted backend CI remain to be verified. Link the reviewed pull request here
-when it is available.
+its first migration, typed backend checks, the first administrator bootstrap
+command, and the API liveness endpoint are committed. Local PostgreSQL setup,
+PostgreSQL-backed identity tests, and the Linux backend job are in
+[PR #9](https://github.com/austinperrin/django-react-starter/pull/9). The
+[hosted backend checks](https://github.com/austinperrin/django-react-starter/actions/runs/47547025720)
+passed migration, test, and type checks against the CI PostgreSQL service.
+Local PostgreSQL migration execution and live OpenBao delivery remain to be
+verified.
 
 ## Related Documents
 

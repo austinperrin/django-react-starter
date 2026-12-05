@@ -108,17 +108,17 @@ installation alone is insufficient evidence that an update is safe to merge.
 
 ## Automated Updates and Auditing
 
-**Status: GitHub Actions update configuration implemented.**
+**Status: GitHub Actions and backend Python update configuration implemented.**
 [`.github/dependabot.yml`](../../.github/dependabot.yml) configures weekly version
-updates for GitHub Actions, a bounded open-PR count, and Conventional Commits
-prefixes. It assigns labels from the
+updates for GitHub Actions and the backend `uv` project, with bounded open-PR
+counts and Conventional Commits prefixes. It assigns labels from the
 [triage conventions](issue-triage.md#label-conventions), but no project-specific
 reviewers, and does not enable auto-merge. Its schedule and other values are owned
 by the configuration file. Provision the configured labels before relying on
 them; Dependabot ignores custom labels that do not exist in the target repository.
 
 Dependabot activation requires the configuration on the default branch and
-compatible repository settings. Verify its update job and a resulting PR through
+compatible repository settings. Verify both update jobs and resulting PRs through
 the [repository settings checklist](../architecture/repository-settings.md).
 See the [official options reference](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference)
 when extending its supported ecosystems.
@@ -129,7 +129,7 @@ releases and update their related pins, configuration, and regression evidence
 together using the [verified installation reference](../architecture/external-checks.md#verified-tool-installation).
 It also does not establish automated vulnerability coverage for every dependency;
 review feature availability and the project's actual ecosystems before making
-that claim. Add application package ecosystems when their manifests are introduced.
+that claim. Add other application package ecosystems with their owning manifests.
 
 Use the [dependency-maintenance procedure](../runbooks/dependency-maintenance.md)
 to review automated and manual updates and verify the related pins. This policy
