@@ -20,11 +20,11 @@ dependency, database, user-model, and local configuration choices.
   the first privileged account without a seeded credential.
 - [ ] Add PostgreSQL-backed local setup, migration commands, and CI tests without
   product models or a production database service.
-- [ ] Use the [secrets decision](../../adr/0002-secret-management.md) to
-  compare OpenBao agent delivery and direct retrieval, then implement and
-  document one working local path for the signing key and PostgreSQL
-  credentials. Keep provider-specific setup at the runtime boundary, use
-  isolated CI test values, and fail clearly when access or delivery fails.
+- [ ] Implement the [secrets decision](../../adr/0002-secret-management.md)
+  with OpenBao Agent delivery for the signing key and PostgreSQL credentials.
+  Keep provider-specific setup at the runtime boundary, use isolated CI test
+  values, and fail clearly when access or delivery fails. Verify a live local
+  agent and backend startup before checking this item.
 - [ ] Add backend tests and quality checks for the delivered endpoint and setup.
 - [ ] Document backend structure and local operations in their canonical pages.
 
@@ -47,7 +47,15 @@ dependency, database, user-model, and local configuration choices.
 
 ## Progress and Evidence
 
-Planned. Link reviewed pull requests and checks here.
+In Progress. Backend scaffolding, locked dependencies, the custom user model,
+its first migration, typed backend checks, the first administrator bootstrap
+command, and the API liveness endpoint are committed. Local PostgreSQL setup,
+PostgreSQL-backed identity tests, and the Linux backend job are in
+[PR #9](https://github.com/austinperrin/django-react-starter/pull/9). The
+[hosted backend checks](https://github.com/austinperrin/django-react-starter/actions/runs/47547025720)
+passed migration, test, and type checks against the CI PostgreSQL service.
+Local PostgreSQL migration execution and live OpenBao delivery remain to be
+verified.
 
 ## Related Documents
 
@@ -55,3 +63,4 @@ Planned. Link reviewed pull requests and checks here.
 - [Stack decisions](phase-2-stack-decisions.md) - Prerequisites.
 - [Dependency management](../../standards/dependencies.md) - Package rules.
 - [Secret management](../../adr/0002-secret-management.md) - Local and CI credential supply.
+- [Set Up Local PostgreSQL](../../runbooks/setup-postgresql.md) - Local database procedure.

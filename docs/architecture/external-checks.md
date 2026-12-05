@@ -243,15 +243,16 @@ macOS and Windows contributors can continue to use the individual installation
 instructions above. For Linux tools, run:
 
 ```bash
-python3 scripts/ci/install-tools.py --platform linux-amd64 --destination /tmp/repository-tools
+python3 scripts/ci/install-tools.py --platform linux-amd64 --tool shellcheck --tool actionlint --tool vale --tool gitleaks --tool google --destination /tmp/repository-tools
 export PATH="/tmp/repository-tools:$PATH"
 ```
 
 Choose a destination for your environment; CI uses its job-local runner temporary
-directory. By default, all four executables are installed there and Google rules
-replace only the ignored `.github/styles/Google/` cache. Project vocabulary under
-`config/` is preserved. Use repeatable `--tool` options to select individual tools,
-and `--styles-path` to prepare a style cache elsewhere.
+directory. The command installs the four check executables and Google rules,
+which replace only the ignored `.github/styles/Google/` cache. Project vocabulary
+under `config/` is preserved. The manifest also pins `uv` for the backend CI job;
+that job selects it with `--tool uv`. Use repeatable `--tool` options to select
+individual tools, and `--styles-path` to prepare a style cache elsewhere.
 
 The installer checks each complete archive before publishing its contents. It
 extracts only the expected executable from tar archives, rejects unexpected ZIP

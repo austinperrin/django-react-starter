@@ -52,6 +52,7 @@ restriction. Keep this list aligned when job names or runner labels change.
 | :--- | :--- | :--- |
 | `Repository checks (ubuntu-24.04)` | [Repository Checks](../../.github/workflows/repo-lint.yml) | Core checks and regression tests on Linux |
 | `External checks (Linux)` | [Repository Checks](../../.github/workflows/repo-lint.yml) | Pinned tools, real-tool fixtures, and external checks |
+| `Backend checks (Linux)` | [Backend Checks](../../.github/workflows/backend.yml) | PostgreSQL migrations, backend tests, and type checking |
 | `Validate Conventional Commit PR title` | [Pull Request Title](../../.github/workflows/pr-title.yml) | Conventional PR title validation |
 
 - [ ] Make the verified PR checks required for the protected default branch.
@@ -88,11 +89,12 @@ controls in the target repository:
 ## Dependency and Security Features
 
 - [ ] Confirm [Dependabot configuration](../../.github/dependabot.yml) is on the
-  default branch and its update job can inspect GitHub Actions. Verify an update
-  PR has the intended title and passes the same checks and review as other changes.
+  default branch and its update jobs can inspect GitHub Actions and the backend
+  `uv` project. Verify an update PR has the intended title and passes the same
+  checks and review as other changes.
 - [ ] Evaluate dependency graph, advisory alerts, and security updates for the
-  project's actual supported ecosystems. The Actions version-update configuration
-  does not establish coverage for every dependency or downloaded tool.
+  project's actual supported ecosystems. The configured version updates do not
+  establish coverage for every dependency or downloaded tool.
 - [ ] Verify the reporting channels documented in the [security policy](../../SECURITY.md).
   Enable private vulnerability reporting if the project intends to use it and the
   feature is available; otherwise confirm the documented private contact works.

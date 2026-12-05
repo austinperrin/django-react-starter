@@ -1,0 +1,1 @@
+{{ with secret "app/data/backend" }}{{ .Data.data | toJSON }}{{ end }}

@@ -105,14 +105,17 @@ calls for an explicit rule and cautions about the collision risk.
 
 Use explicit `pending_verification`, `active`, `self_deactivated`, and
 `suspended` states, with a separate email-verification timestamp. A local
-password account becomes active only after email verification; a future
+password account becomes active only after email verification, except for the
+explicit first-administrator development override; a future
 provider-only account may become active after its approved provider flow. Expose
 the account state through Django's `is_active` attribute without a second
 independently writable activation flag. The first privileged account starts
-pending verification; the bootstrap command does not silently bypass contact
-verification. Restoration from suspension returns an unverified local account
-to pending verification and an eligible
-verified account to active. Password recovery does not clear a suspension.
+pending verification. An explicit bootstrap flag may activate that account
+without email verification only when backend debug mode is enabled. The
+verification timestamp remains unset. Do not enable backend debug mode in a
+deployed environment. Restoration from suspension returns an unverified local
+account to pending verification and an eligible verified account to active.
+Password recovery does not clear a suspension.
 Account state changes must be checked in the API, including when a session
 already exists.
 
@@ -163,7 +166,8 @@ site is part of the baseline.
 
 No product-specific group is created by default. The one-time bootstrap creates
 the initial system administrator in a pending state; it can sign in only after
-email verification. That administrator may delegate routine account management
+email verification unless the explicit development bootstrap override is used.
+That administrator may delegate routine account management
 by assigning the dedicated permission
 through a group. Public registration grants neither that permission nor
 `is_superuser`. Only an active superuser may change group membership, direct
@@ -241,8 +245,10 @@ key, email as `USERNAME_FIELD` with uniqueness for non-null values, an optional
 unique username handle, no required product profile fields, and explicit account
 states. Compare the entire email address without regard to case, with one
 database-enforced uniqueness rule. Supply a custom manager
-and a one-time command to create the first
-privileged account without a seeded password or bypassing email verification.
+and a one-time command to create the first privileged account without a seeded
+password. Require email verification by default. Allow an explicit bootstrap
+override only with backend debug mode enabled, without marking the email as
+verified.
 Provide public registration with email verification, password recovery for
 local accounts, self-service account management, and administrator management
 without Django admin. Use Django Groups and permissions for RBAC, a small

@@ -1,0 +1,77 @@
+name: Backend Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend checks (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_DB: ci_backend
+          POSTGRES_USER: ci_backend
+          POSTGRES_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci_backend -d ci_backend"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    defaults:
+      run:
+        shell: bash
+    env:
+      POSTGRES_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv
+        run: |
+          python3 scripts/ci/install-tools.py --platform linux-amd64 --tool uv --destination "$RUNNER_TEMP/backend-tools"
+          echo "$RUNNER_TEMP/backend-tools" >> "$GITHUB_PATH"
+      - name: Install Python and locked backend dependencies
+        run: |
+          uv python install 3.14
+          UV_PROJECT_ENVIRONMENT="$GITHUB_WORKSPACE/.venv" uv sync --project services/backend --locked --inexact
+      - name: Create disposable backend settings outside the checkout
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import secrets
+
+          path = Path(os.environ['RUNNER_TEMP']) / 'backend-secrets.json'
+          path.write_text(json.dumps({
+              'django_secret_key': secrets.token_urlsafe(64),
+              'postgres_db': 'ci_backend',
+              'postgres_user': 'ci_backend',
+              'postgres_password': os.environ['POSTGRES_PASSWORD'],
+          }))
+          path.chmod(0o600)
+          with open(os.environ['GITHUB_ENV'], 'a') as environment:
+              environment.write(f'BACKEND_SECRETS_FILE={path}\n')
+          PY
+      - name: Check migrations and run backend tests on PostgreSQL
+        working-directory: services/backend
+        run: |
+          ../../.venv/bin/python manage.py makemigrations --check --dry-run
+          ../../.venv/bin/python manage.py migrate --noinput
+          ../../.venv/bin/python manage.py test --noinput
+      - name: Check backend types
+        run: python3 scripts/ci/check-backend-types.py
+      - name: Verify the checkout is unchanged
+        run: test -z "$(git status --porcelain --untracked-files=all)"

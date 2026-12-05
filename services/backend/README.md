@@ -1,0 +1,79 @@
+# Backend
+
+[Repository Home](../../README.md) > Backend
+
+This Django service owns the API and its PostgreSQL data. The dependency
+manifest and lockfile live here; local development uses the repository's root
+`.venv`.
+
+## Install Dependencies
+
+Install [Python 3.14](../../docs/adr/0005-django-react-application-baseline.md)
+and [`uv`](https://docs.astral.sh/uv/getting-started/installation/). From the
+repository root, run:
+
+```sh
+UV_PROJECT_ENVIRONMENT="$PWD/.venv" uv sync --project services/backend --locked --inexact
+```
+
+The explicit environment path prevents `uv` from creating a second `.venv`
+under `services/backend/`. The `--inexact` option preserves unrelated tools in
+the shared root environment.
+
+Run the backend type check from the repository root after installing the
+development dependencies:
+
+```sh
+python3 scripts/ci/check-backend-types.py
+```
+
+The check supplies disposable test values outside the repository so the Django
+typing plugin can load settings. It does not connect to PostgreSQL or OpenBao.
+
+`GET /api/health/live/` returns `{"status":"ok"}` when the Django process can
+serve requests. It does not check PostgreSQL or OpenBao readiness.
+
+## Service Layout
+
+- `config/` contains Django entry points, routing, runtime secret loading, and
+  settings shared by deployments.
+- `apps/identity/` owns the custom user model and its first migration. Follow
+  the [backend domain boundaries](../../docs/standards/backend-domains.md)
+  when adding other apps.
+- `apps/system/` owns service-level operational endpoints, including liveness.
+- `tests/` holds backend-wide checks; app behavior can have tests beside its app.
+
+Backend startup also requires a private runtime secrets file and PostgreSQL.
+Follow [Configure OpenBao](../../docs/runbooks/configure-openbao.md) for secret
+delivery and [Set Up Local PostgreSQL](../../docs/runbooks/setup-postgresql.md)
+for the database, migrations, and backend tests. Implementation progress is
+tracked in the [roadmap](../../docs/roadmap/README.md).
+
+## First Administrator
+
+After configuring runtime secrets and applying database migrations, run the
+one-time command from `services/backend/`:
+
+```sh
+../../.venv/bin/python manage.py bootstrap_admin
+```
+
+The command prompts for an email and password, then creates the first system
+administrator pending email verification. It refuses to create another when a
+system administrator already exists. Email verification and sign-in follow the
+[identity decision](../../docs/adr/0006-identity-and-authorization.md).
+
+For a disposable local development account, enable backend debug mode and pass
+`--skip-email-verification`. This activates the account without marking its
+email as verified. The flag is rejected when debug mode is off; never enable
+debug mode in a deployed environment. Django's `createsuperuser` remains
+available and always creates an account pending verification.
+
+## Related Documents
+
+- [Application baseline](../../docs/adr/0005-django-react-application-baseline.md) - Selected stack and dependency tools.
+- [Backend domain boundaries](../../docs/standards/backend-domains.md) - App ownership and layout.
+- [Configure OpenBao](../../docs/runbooks/configure-openbao.md) - Local secret delivery.
+- [Set Up Local PostgreSQL](../../docs/runbooks/setup-postgresql.md) - Local database setup and checks.
+- [Roadmap](../../docs/roadmap/README.md) - Backend implementation progress.
+- [Identity and authorization](../../docs/adr/0006-identity-and-authorization.md) - Account verification and sign-in requirements.
