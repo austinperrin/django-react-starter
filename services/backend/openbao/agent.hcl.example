@@ -2,6 +2,8 @@
 # token_file auto-auth is not suitable for production workloads.
 vault {
   address = "https://REPLACE_WITH_OPENBAO_ADDRESS"
+  # Set ca_cert to a trusted public CA or server certificate for a private CA.
+  # ca_cert = "/absolute/path/to/openbao-ca.crt"
 }
 
 auto_auth {

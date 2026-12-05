@@ -4,8 +4,9 @@
 # wiring, security, database access, and runtime settings.
 # ======================================================================
 
-from pathlib import Path
 import os
+from ipaddress import ip_address
+from pathlib import Path
 
 from .runtime_secrets import load_backend_secrets
 
@@ -90,14 +91,25 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # DATABASE
 # ======================================================================
 
+postgres_host = os.environ.get('POSTGRES_HOST', '127.0.0.1')
+try:
+    postgres_is_local = ip_address(postgres_host).is_loopback
+except ValueError:
+    postgres_is_local = (
+        not postgres_host
+        or postgres_host.lower() == 'localhost'
+        or postgres_host.startswith('/')
+    )
+
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
         'NAME': runtime_secrets['postgres_db'],
         'USER': runtime_secrets['postgres_user'],
         'PASSWORD': runtime_secrets['postgres_password'],
-        'HOST': os.environ.get('POSTGRES_HOST', '127.0.0.1'),
+        'HOST': postgres_host,
         'PORT': os.environ.get('POSTGRES_PORT', '5432'),
+        'OPTIONS': {} if postgres_is_local else {'sslmode': 'verify-full'},
     }
 }
 

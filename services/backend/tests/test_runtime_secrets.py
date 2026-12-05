@@ -45,6 +45,7 @@ class RuntimeSecretsTests(unittest.TestCase):
                          self.values['postgres_password'])
         self.assertEqual(settings.DATABASES['default']['HOST'], 'db.internal')
         self.assertEqual(settings.DATABASES['default']['PORT'], '5433')
+        self.assertEqual(settings.DATABASES['default']['OPTIONS']['sslmode'], 'verify-full')
         self.assertFalse(settings.DEBUG)
 
     def test_missing_file_location_fails_closed(self):

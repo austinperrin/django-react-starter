@@ -12,8 +12,8 @@ selects PostgreSQL for both local development and CI.
 
 - Install and start PostgreSQL 18 using the [package or installer for your
   platform](https://www.postgresql.org/download/). Confirm that `psql` can
-  connect to the local server. Installation and service commands depend on the
-  selected package.
+  connect to the development server. Installation and service commands depend
+  on the selected package.
 - Have a PostgreSQL cluster administrator create the local role and database.
   Use separate credentials for each developer; do not use production credentials.
 - Install the backend dependencies as described in the [backend README](../../services/backend/README.md).
@@ -41,8 +41,27 @@ selects PostgreSQL for both local development and CI.
    psql -h 127.0.0.1 -U project_backend_dev -d project_backend_dev -W -c 'SELECT current_database();'
    ```
 
-   If your server uses a different host or port, use those connection values
-   consistently in PostgreSQL and Django.
+   If PostgreSQL runs on another host, set `POSTGRES_HOST` and, if needed,
+   `POSTGRES_PORT` before starting Django. Supply a trusted public CA or server
+   certificate outside the repository through `PGSSLROOTCERT`. The hostname or
+   IP address in `POSTGRES_HOST` must match the certificate. Django requires
+   `verify-full` TLS for non-local hosts; it will fail rather than fall back to
+   an unverified connection. Set `PGSSLMODE=verify-full` for `psql` checks too.
+   For example, replace the placeholders and then verify the connection:
+
+   ```sh
+   export POSTGRES_HOST=YOUR_DATABASE_HOST
+   export PGSSLROOTCERT=/ABSOLUTE/PATH/TO/TRUSTED_CA_OR_CERT.crt
+   export PGSSLMODE=verify-full
+   psql -h "$POSTGRES_HOST" -U project_backend_dev -d project_backend_dev -W -c 'SELECT current_database();'
+   ```
+
+   Allow the developer's exact client address through the firewall and a
+   `hostssl` rule in `pg_hba.conf` for the development database, the `postgres`
+   maintenance database, and Django's `test_project_backend_dev` database.
+   Limit the rule to the development role and use `scram-sha-256`; do not
+   broaden access for a deployed application role. Allowing the maintenance
+   database avoids Django's fallback warning when creating test databases.
 3. Put the role name, database name, and password into the local OpenBao record
    through its protected interface. Follow [Configure OpenBao](configure-openbao.md)
    to start Agent and set `BACKEND_SECRETS_FILE`. Do not copy the password into a

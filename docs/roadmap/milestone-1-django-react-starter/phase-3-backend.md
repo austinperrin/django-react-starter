@@ -54,8 +54,14 @@ PostgreSQL-backed identity tests, and the Linux backend job are in
 [PR #9](https://github.com/austinperrin/django-react-starter/pull/9). The
 [hosted backend checks](https://github.com/austinperrin/django-react-starter/actions/runs/47547025720)
 passed migration, test, and type checks against the CI PostgreSQL service.
-Local PostgreSQL migration execution and live OpenBao delivery remain to be
-verified.
+On 2026-12-05, local OpenBao Agent rendered the backend settings with a scoped
+read-only token and owner-only file permissions. The token could not read an
+unrelated path; an Agent restart rendered identical settings; a missing runtime
+file stopped Django startup. Using verified TLS to the local PostgreSQL server,
+`manage.py check` and migrations passed, `identity.0001_initial` was applied,
+and all 13 backend tests passed. The running API returned a successful liveness
+response. The temporary Agent token was revoked and its rendered file removed
+after verification. Final Phase 3 review and the closing pull request remain.
 
 ## Related Documents
 

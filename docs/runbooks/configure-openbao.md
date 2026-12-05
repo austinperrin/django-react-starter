@@ -16,7 +16,13 @@ settings load. The agent, not Django, authenticates to OpenBao.
   development server for credentials that must survive restarts.
 - OpenBao CLI and Agent installed on the developer machine. An operator must
   grant the developer identity read access only to `app/data/backend`, not a
-  root token or production secrets.
+  root token or production secrets. A token-file Agent also needs permission
+  to inspect and renew its own token at `auth/token/lookup-self` and
+  `auth/token/renew-self`; these permissions do not grant access to other
+  records.
+- For a private CA or self-signed OpenBao endpoint, its trusted public CA or
+  server certificate. Keep the certificate outside the repository; do not copy
+  the server's private key.
 - A local PostgreSQL database and role whose credentials match the OpenBao
   record. Follow [Set Up Local PostgreSQL](setup-postgresql.md) to prepare the
   database and [backend README](../../services/backend/README.md) to install
@@ -39,7 +45,9 @@ settings load. The agent, not Django, authenticates to OpenBao.
    them in shell arguments, chat, issues, or tracked files. Give each developer
    separate development access. Keep the same signing key across backend
    restarts so existing sessions continue to validate.
-2. Authenticate with your individual OpenBao identity. For a server with the
+2. Authenticate with your individual OpenBao identity. If OpenBao uses a
+   private CA or self-signed certificate, set `BAO_CACERT` to the absolute
+   path of its trusted public certificate first. For a server with the
    `userpass` method enabled, the CLI prompts for the password:
 
    ```bash
@@ -62,7 +70,9 @@ settings load. The agent, not Django, authenticates to OpenBao.
    ```
 
    Replace the address, token-file path, and destination placeholders in the
-   copied file with absolute paths. Point the destination into the new private
+   copied file with absolute paths. For a private CA or self-signed endpoint,
+   uncomment `ca_cert` and point it to the trusted public certificate. Keep
+   TLS verification enabled. Point the destination into the new private
    directory. The source template path assumes you start Agent from the
    repository root. Do not reuse a directory with an older rendered secret.
 4. From the repository root, start Agent in one terminal:
