@@ -25,6 +25,12 @@
       "sha256": "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb",
       "member": "gitleaks"
     },
+    "uv": {
+      "version": "0.13.10",
+      "url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-unknown-linux-gnu.tar.gz",
+      "sha256": "bf65ac1a0af10f92c522d91ac096c7c0a39657647b155577e7836c2cbbb4526c",
+      "member": "uv-x86_64-unknown-linux-gnu/uv"
+    },
     "google": {
       "version": "0.7.1",
       "url": "https://github.com/vale-cli/Google/releases/download/v0.7.1/Google.zip",

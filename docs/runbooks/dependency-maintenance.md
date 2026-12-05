@@ -37,12 +37,13 @@ the [local checks reference](../architecture/repository-checks.md#commands-and-p
 ### Review All Relevant Pins
 
 Use this map to identify the files requiring review. It describes the current
-implementation; introduce application dependency manifests only with their owning
+implementation; add further application dependency manifests with their owning
 components.
 
 | Dependency | Review locations |
 | :--- | :--- |
 | GitHub Actions | References and version comments in `.github/workflows/`; changes proposed by the [Dependabot configuration](../../.github/dependabot.yml) |
+| Backend Python packages | `services/backend/pyproject.toml` and `services/backend/uv.lock`; changes proposed by the [Dependabot configuration](../../.github/dependabot.yml) |
 | Downloaded checking tools | Versions, URLs, hashes, and archive members in the [artifact manifest](../../scripts/ci/tools.json); wrapper version requirements in `scripts/ci/`; affected regression fixtures and versioned CI documentation |
 | Google prose rules | Package URL in [Vale configuration](../../.vale.ini), the artifact manifest, affected fixtures and vocabulary, and the corresponding CI documentation |
 

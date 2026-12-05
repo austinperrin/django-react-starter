@@ -103,6 +103,12 @@ remain separate from local hook activation.
 
 ## Repository Checks
 
+The [backend type check](ci/check-backend-types.py) uses the locked backend
+development dependencies and a disposable runtime settings file. Install the
+backend dependencies first, then run `python3 scripts/ci/check-backend-types.py`
+from the repository root. This check runs locally; CI integration is planned
+with the application checks.
+
 The local suite entry point is [`scripts/ci/test.sh`](ci/test.sh). It runs the
 available documentation, credential-filename, and repository-configuration checks,
 Bash syntax and permission checks, and developer, CI, and operational regression suites. The separate
