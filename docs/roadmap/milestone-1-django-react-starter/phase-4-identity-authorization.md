@@ -68,4 +68,4 @@ Planned. Link approved decisions, reviewed pull requests, and checks here.
 - [Stack decisions](phase-2-stack-decisions.md) - Identity and API prerequisites.
 - [Backend baseline](phase-3-backend.md) - Database and API foundation.
 - [Architecture Decision Records (ADRs) index](../../adr/README.md) - Decision status.
-- [Identity and authorization](../../adr/0006-identity-and-authorization.md) - Proposed account and access boundaries.
+- [Identity and authorization](../../adr/0006-identity-and-authorization.md) - Approved account and access boundaries.

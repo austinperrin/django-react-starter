@@ -47,15 +47,16 @@ dependency, database, user-model, and local configuration choices.
 
 ## Progress and Evidence
 
-In Progress. Backend scaffolding, locked dependencies, the custom user model,
+Completed. Backend scaffolding, locked dependencies, the custom user model,
 its first migration, typed backend checks, the first administrator bootstrap
-command, and the API liveness endpoint are committed. Local PostgreSQL setup,
-PostgreSQL-backed identity tests, and the Linux backend job are in
-[PR #9](https://github.com/austinperrin/django-react-starter/pull/9). The
-[hosted backend checks](https://github.com/austinperrin/django-react-starter/actions/runs/47581162886)
+command, and the API liveness endpoint were delivered in
+[PR #9](https://github.com/austinperrin/django-react-starter/pull/9), which
+merged on 2026-12-05. Local PostgreSQL setup, PostgreSQL-backed identity tests,
+and the Linux backend job were included. The
+[hosted backend checks](https://github.com/austinperrin/django-react-starter/actions/runs/47584465387)
 passed a locked install, migration, tests, and type checks against the CI
 PostgreSQL service; the matching
-[repository checks](https://github.com/austinperrin/django-react-starter/actions/runs/47581162932)
+[repository checks](https://github.com/austinperrin/django-react-starter/actions/runs/47584465321)
 also passed.
 On 2026-12-05, local OpenBao Agent rendered the backend settings with a scoped
 read-only token and owner-only file permissions. The token could not read an
@@ -64,7 +65,7 @@ file stopped Django startup. Using verified TLS to the local PostgreSQL server,
 `manage.py check` and migrations passed, `identity.0001_initial` was applied,
 and all 13 backend tests passed. The running API returned a successful liveness
 response. The temporary Agent token was revoked and its rendered file removed
-after verification. Final Phase 3 review and the closing pull request remain.
+after verification.
 
 The backend `uv` project is covered by weekly Dependabot updates. On
 2026-12-05, `uv audit --project services/backend --locked` found no known

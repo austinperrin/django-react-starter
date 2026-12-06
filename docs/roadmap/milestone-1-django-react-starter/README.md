@@ -10,7 +10,7 @@
   access, manage their account, exercise role and attribute authorization, and
   administer accounts and access grants through the application.
 - **Owner and schedule:** [Roadmap schedule](../README.md#schedule).
-- **Last review:** 2026-11-29.
+- **Last review:** 2026-12-05.
 - **Dependencies:** The completed [repository baseline](../milestone-0-repository-scaffolding.md),
   the [decision log](../../adr/README.md), and the
   [initialization runbook](../../runbooks/initialize-repository.md).
@@ -47,9 +47,10 @@ together or separately after deployment decisions are made.
 
 ## Progress and Changes
 
-Phases 1 and 2 are complete. The repository identity, Milestone 0 summary, and
+Phases 1–3 are complete. The repository identity, Milestone 0 summary, and
 future adopter's initialization flow are in place. The required application
 decisions were approved before packages or runtime configuration were introduced.
+The backend baseline now passes local PostgreSQL and hosted Linux checks.
 Earlier planning raised the milestone estimate from 3–5 to 4–6 and then 7–10
 weeks as PostgreSQL, registration, recovery, and authorization entered scope.
 Reviewing the remaining phase checklists raises the Phase 3 estimate to 5–8
