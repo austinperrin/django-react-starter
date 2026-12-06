@@ -299,4 +299,5 @@ when a project adds domain resources or another identity scheme.
 - [Architecture Decision Records (ADRs) index](README.md) - Decision status.
 - [Application baseline](0005-django-react-application-baseline.md) - Database and service boundaries.
 - [Secret management](0002-secret-management.md) - Signing-key supply.
+- [High-assurance account security](0007-high-assurance-account-security.md) - MFA and account security policy.
 - [Roadmap](../roadmap/README.md) - Implementation progress and verification.

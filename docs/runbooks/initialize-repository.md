@@ -99,7 +99,11 @@ documentation after setup.
    the new local and deployment paths. Review
    [ADR-0004](../adr/0004-release-versioning.md) when
    the project has release requirements; its outcome remains Proposed. Update
-   that ADR and its index when the decision is approved. Do not add sample
+   that ADR and its index when the decision is approved. Review the included
+   MFA defaults and the per-type requirement settings in
+   [ADR-0007](../adr/0007-high-assurance-account-security.md). Keep the default
+   values or adjust them based on this project's risks, then record the
+   decision and update its Proposed status before deployment. Do not add sample
    secret files merely to complete setup.
 9. The cleanup step retains the completed [Milestone 0](../roadmap/milestone-0-repository-scaffolding.md)
    record and turns the Milestone 1 planning pages into a concise completed
