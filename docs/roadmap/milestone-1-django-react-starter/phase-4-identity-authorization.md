@@ -135,7 +135,10 @@ records the evidence and limits. No Phase 4 application routes or factor models
 have been committed. The role foundation now seeds four permission-free example
 roles, assigns the default role to new accounts, and requires an enabled role
 for sign-in and group permissions. Its migrations and session revocation hash
-passed a disposable PostgreSQL schema check; that schema was removed.
+passed a disposable PostgreSQL schema check; that schema was removed. The
+selected django-allauth headless and MFA extras now resolve in the backend
+lockfile. A locked local install and audit of the pinned runtime dependencies
+passed. Account routes remain closed while their adapters and controls are built.
 
 The decision owner accepted the security policy and implementation boundary
 on 2026-12-08. Next, implement and verify the full account journeys, shared
