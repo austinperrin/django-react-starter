@@ -12,10 +12,10 @@ attribute policy.
 **Prerequisites:** [Phase 3](phase-3-backend.md) provides the PostgreSQL-backed
 API and initial user model. The accepted
 [identity decision](../../adr/0006-identity-and-authorization.md) defines the
-account and authorization boundaries. Review the proposed
+account and authorization boundaries. Follow the accepted
 [account security](../../adr/0007-high-assurance-account-security.md) and
 [authentication implementation](../../adr/0008-account-authentication-implementation.md)
-decisions before implementing the account flows.
+decisions when implementing the account flows.
 
 ## Delivery Order
 
@@ -24,7 +24,7 @@ Complete public account journeys before marking their checklist items done.
 
 | Order | Result | Depends on |
 | :--- | :--- | :--- |
-| 1. Decide and prove | Prove MFA storage and account-level failure limits, then approve the security and implementation decisions | Phase 3 and ADR-0006 |
+| 1. Decide and prove | Evaluate MFA storage and account-level failure limits, then approve the security and implementation decisions | Phase 3 and ADR-0006 |
 | 2. Establish access foundations | Roles, account eligibility, sessions, CSRF, limits, and revocation work against PostgreSQL | Approved decisions |
 | 3. Complete local account lifecycle | One public registration, verification, sign-in, recovery, and account-claim path with shared abuse controls | Access foundations |
 | 4. Complete authentication assurance | Passkeys, TOTP, recovery codes, restricted enrollment, recent reauthentication, and security events protect the account flow | Lifecycle and MFA proof |
@@ -35,11 +35,10 @@ Complete public account journeys before marking their checklist items done.
 
 ### 1. Decide and prove
 
-- [ ] Prove that the proposed MFA integration encrypts TOTP secrets, stores only
-  hashes of single-use recovery codes, and enforces factors across every account
-  completion path. Prove the consecutive-failure limit across time windows.
-  Revise the choices if either proof fails.
-- [ ] Review and accept the account security and authentication implementation
+- [x] Run isolated feasibility probes for TOTP encryption, hash-only recovery,
+  headless MFA completion, and persistent PostgreSQL attempt limits. Record
+  their limits in the authentication decision.
+- [x] Review and accept the account security and authentication implementation
   outcomes. Record the decision owner and approval dates.
 
 ### 2. Establish access foundations
@@ -68,6 +67,9 @@ Complete public account journeys before marking their checklist items done.
 
 ### 4. Complete authentication assurance
 
+- [ ] Prove the selected factor integration with the custom user, every account
+  completion path, and the consecutive-failure policy. Revise the decisions if
+  the implementation cannot meet them.
 - [ ] Offer passkeys, TOTP, and single-use recovery codes. Require MFA for
   superusers by default, honor role requirements, and allow optional enrollment
   where no role requires MFA.
@@ -122,19 +124,20 @@ Complete public account journeys before marking their checklist items done.
 
 ## Progress and Evidence
 
-In Progress. Work began on 2026-12-08 with the proposed security and
-authentication decisions. Isolated tests of django-allauth 65.23.1 found that
-the default MFA adapter stores secrets unchanged; a custom adapter can transform
-the TOTP secret but does not change recovery codes derived from a stored seed.
-The default rolling account limit permits more than 100 consecutive failures
-across successive windows. The
+In Progress. Work began on 2026-12-08 with drafts of the security and
+authentication decisions. Isolated tests showed that stock django-allauth
+65.23.1 recovery codes and rolling limits do not meet the accepted storage and
+consecutive-failure requirements. A real encryption adapter, a project-owned
+hash-only recovery route, and PostgreSQL atomic attempt reservations passed
+focused feasibility probes. The
 [authentication implementation evaluation](../../adr/0008-account-authentication-implementation.md#initial-integration-evaluation)
-records the evidence and test limits.
+records the evidence and limits. No Phase 4 application routes or factor models
+have been committed.
 
-The decision gate remains open. Evaluate a bounded implementation for hash-only
-recovery codes and a durable account failure bound, or revise the proposed
-implementation before exposing account routes. Reassess the Phase 4 schedule
-after selecting an approach; its current target is at risk.
+The decision owner accepted the security policy and implementation boundary
+on 2026-12-08. Next, implement and verify the full account journeys, shared
+cache, proxy trust, key rotation, factor checks, and bypass prevention.
+The current Phase 4 target remains at risk until that work is delivered.
 
 ## Related Documents
 

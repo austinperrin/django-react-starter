@@ -2,16 +2,17 @@
 
 [Docs](../README.md) > [ADR](README.md) > ADR-0008
 
-* **Status**: Proposed
+* **Status**: Accepted
 * **Date**: 2026-12-08
 * **Authors**: Repository maintainers
 * **Deciders**: @austinperrin
+* **Approval Date**: 2026-12-08
 
 ## 1. Context and Problem Statement
 
 The accepted [identity decision](0006-identity-and-authorization.md) supplies
 the custom user, account states, role assignments, and browser-session boundary.
-The proposed [security baseline](0007-high-assurance-account-security.md)
+The accepted [security baseline](0007-high-assurance-account-security.md)
 defines the factor, recovery, and abuse-control requirements. This record
 chooses one owner for local account flows and the controls that protect their
 public routes. External single sign-on and automatic account linking remain
@@ -57,29 +58,38 @@ and [shared-cache requirements](https://docs.allauth.org/en/dev/common/rate_limi
 
 ## 4. Decision Outcome
 
-**Pending review. Proposed choices: B for account flows and B for abuse
-controls.** Use django-allauth headless for local registration, email
+**Decision: B for account flows and B for abuse controls.** Use django-allauth headless for local registration, email
 verification, password sign-in, password recovery, and reauthentication. Keep
 the user model, roles, account states, authorization, management APIs, and
 session limits in the identity domain. Adapt account events to the canonical
 user and verified-email state; package email records do not grant access.
-Expose one password sign-in path. Disable social-account and automatic
-email-based account-linking paths.
+Expose only the headless browser client and one password sign-in path. Disable
+social-account, passwordless passkey sign-in, browser-trust, and automatic
+email-based account-linking paths in this baseline.
 
 Use django-allauth's action limits with a self-hostable cache shared across
 workers. Trust a forwarded client address only from a configured gateway that
-overwrites the header. The default rolling limits alone do not prove the
-consecutive-failure requirement in ADR-0007. Before accepting this choice,
-prove the bound across time windows or define the account-level control that
-provides it. Option B does not include django-axes. A gateway may add address
+overwrites the header. Add a PostgreSQL-backed account-authenticator failure
+ceiling through the account adapter and MFA request checks; the rolling limits
+do not preserve a consecutive count across windows. Disable the affected
+authenticator at the ceiling and require the recovery or rebinding procedure in
+ADR-0007. Option B does not include django-axes. A gateway may add address
 limits without replacing account-key protection.
 
-Use django-allauth's MFA flow only after proving that factor storage and
-recovery satisfy ADR-0007, including encrypted TOTP secrets and hash-only
-single-use recovery codes. Review a bounded identity-domain extension for the
-storage gap. If the account flow, limit, or MFA integration cannot meet the
-requirements, revise this decision before exposing the affected routes. Do not
-weaken the security baseline or create a competing public account flow.
+Use django-allauth MFA for TOTP and WebAuthn, with an MFA adapter that encrypts
+TOTP seeds using a distinct key delivered through the approved secret boundary.
+Require WebAuthn user verification for a passkey to satisfy MFA. Passkeys
+serve as a second factor in this baseline.
+Exclude `recovery_codes` from `MFA_SUPPORTED_TYPES` so the package does not
+publish or automatically generate its seed-based codes. The identity domain
+owns a hash-only recovery-code table and the matching management, authentication,
+and reauthentication routes. Place those routes before the package's headless
+URLs; use subclasses of its headless views to finish the same pending login and
+record the MFA step. Do not expose a second login path. This narrow integration
+currently calls the package's internal `record_authentication` function.
+Pin django-allauth and rerun route, session, recovery, and bypass regression
+tests when it changes. If that contract stops working, revise this choice
+before release.
 
 Project-owned self-service and management endpoints may use the selected flow
 for credential checks; the API enforces role and attribute authorization.
@@ -93,18 +103,22 @@ remain exposed and how the provider's controls interact with them.
   dependency.
 - **Costs and risks:** The integration needs adapters, email synchronization,
   a reliable shared cache, correct proxy trust, and tests for every completion
-  path. The proposed MFA storage and consecutive-failure controls need proof.
+  path. The project owns a recovery-code table and headless route overrides;
+  the internal `record_authentication` call creates upgrade risk. Key delivery
+  and rotation, failure-counter integration, and factor-route bypass checks
+  remain implementation work.
 - **Reconsideration triggers:** An account path bypasses state or role checks,
   storage or limit requirements cannot be met, or a future client needs a
   different authentication boundary.
 
 ## 6. Implementation and Verification
 
-Before accepting the proposed choices, review package compatibility under the
-[dependency standard](../standards/dependencies.md), prove the MFA storage
-extension, and verify the consecutive-failure bound. Then implement default-role
-signup, verification and resend, case-insensitive duplicate handling, generic
-recovery, sign-in, sign-out, and recent reauthentication against PostgreSQL.
+Before implementing the accepted choices, complete the package and lockfile
+review under the [dependency standard](../standards/dependencies.md). The
+feasibility probes below support the direction but do not replace product tests.
+Implement default-role signup, verification and resend, case-insensitive
+duplicate handling, generic recovery, sign-in, sign-out, and recent
+reauthentication against PostgreSQL.
 Test accounts that are pending, suspended, passwordless, verified, or without
 roles. Confirm CSRF, session limits, revocation, and MFA gating on every account
 completion path. Confirm password reset does not remove or satisfy an enrolled
@@ -120,31 +134,60 @@ frontend API. Record approval and delivery evidence in the
 
 ### Initial Integration Evaluation
 
-On 2026-12-08, isolated checks against the installed django-allauth 65.23.1
-showed that its default MFA adapter returns secrets unchanged. A test adapter
-using a reversible placeholder transformation confirmed the documented hook
-can transform the stored TOTP secret and recovery-code seed. The placeholder
-was not encryption. Recovery codes still came from the stored seed, with no
-stored code hashes. The default codes were eight decimal digits. Configuration
-can change their length, but cannot make this seed-based storage hash-only.
-The tested package also has no documented adapter hook for changing its recovery
-code storage model. Its authenticator wrapper selects the built-in recovery-code
-class directly, so the MFA adapter alone cannot supply hash-only codes.
+On 2026-12-08, isolated checks against django-allauth 65.23.1 found that its
+default MFA adapter stores TOTP secrets unchanged and its recovery codes are
+derived from a stored seed. The default codes are eight decimal digits. Its
+documented `MFA_FORMS` override does not replace the headless request inputs;
+the headless recovery endpoint calls the package's seed-based flow directly.
+The package's default rolling account limit denied a sixth attempt within one
+five-minute window but permitted 110 attempts across successive windows.
 
-A separate test of django-allauth's default five-attempt, five-minute account
-limit denied a sixth attempt within one window, then permitted 110 attempts
-across successive windows without a successful sign-in. The rolling history
-therefore cannot establish the consecutive-failure bound on its own.
-The account adapter has `pre_authenticate` and `authentication_failed` hooks
-that may support a durable account counter, but no counter has been implemented
-or tested against concurrent PostgreSQL requests.
+A real AES-GCM test adapter encrypted a TOTP seed in an in-memory database,
+validated the correct code after decryption, and rejected its replay. The test
+used a disposable key; production key delivery, versioning, and rotation remain
+unimplemented. With `recovery_codes` omitted from `MFA_SUPPORTED_TYPES`, the
+native headless management route was absent while the TOTP route remained.
+Application routes before the package URLs consumed project-owned recovery
+codes, finished a pending headless MFA login and a later reauthentication, and
+recorded both MFA steps in the session. The login route returned an error on
+replay. These isolated probes used an in-memory database and the internal
+`record_authentication` function. Full account-completion routes remain
+production work.
 
-These findings leave the MFA recovery storage and durable account failure bound
-unproved. Keep this ADR Proposed while evaluating a bounded implementation
-that meets both requirements or a different account authentication choice.
-The checks used an in-memory database and the package's rate-limit function;
-they did not verify the full API, PostgreSQL cache concurrency, or deployed
-proxy behavior.
+Separate probes against the development PostgreSQL 18 server over verified TLS
+used uniquely named schemas that were removed after testing. An atomic update
+allowed exactly 100 of 120 concurrent account-attempt reservations and denied
+the other 20; a new connection observed the disabled state. A 128-bit random
+recovery code stored only as a SHA-256 digest was accepted once across 20
+concurrent redemption attempts. The account adapter invoked both
+`pre_authenticate` and `authentication_failed` for an invalid password and
+`pre_authenticate` for a valid password. The probes establish feasible storage
+and synchronization primitives, not finished adapter behavior or a complete
+account-authenticator failure policy.
+
+The candidate django-allauth release installed with the selected Python
+3.14 and Django 6.1 runtime. Package metadata lists MIT for django-allauth,
+permissive licenses for FIDO2 and QR-code support, and Apache-2.0 or BSD-3-Clause
+for `cryptography`. The MFA extras initially installed locally with
+`cryptography` 48.0.1. An exact-version advisory audit reported findings for
+that version, so it is not a candidate for the manifest. Version 51.0.1 had no
+findings in the audit of the four candidate direct packages. It has no macOS x86-64 wheel, but built
+successfully on this Intel Mac against the OpenSSL headers already installed
+with local PostgreSQL. The headless and AES-GCM probes also passed with 51.0.1.
+The upstream [cryptography changelog](https://cryptography.io/en/stable/changelog/)
+records the removal of macOS x86-64 wheels. Document the source-build
+prerequisites and review the complete locked dependency tree when adding the
+packages. No tracked dependency or application files were changed by the
+probes.
+
+Before enabling account routes, test the selected counter and factor paths
+against the custom user model, PostgreSQL, a shared cache, CSRF protection,
+concurrent workers, and the configured proxy. Prove that package routes cannot
+bypass the project recovery-code store or the failure ceiling, including if a
+legacy package recovery-code row exists. Confirm password reset cannot clear an
+enrolled factor. Review the internal `record_authentication` call on each
+django-allauth update. The decision owner approved this direction with those implementation checks
+tracked in Phase 4.
 
 ## Related Documents
 
