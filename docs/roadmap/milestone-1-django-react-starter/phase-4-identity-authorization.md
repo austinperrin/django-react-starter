@@ -122,9 +122,19 @@ Complete public account journeys before marking their checklist items done.
 
 ## Progress and Evidence
 
-Planned. Phase 3 supplies the initial user model and PostgreSQL-backed API.
-Phase 4 begins with the decision and MFA storage proof above. Record reviewed
-changes, checks, and remaining gaps here as each delivery group finishes.
+In Progress. Work began on 2026-12-08 with the proposed security and
+authentication decisions. Isolated tests of django-allauth 65.23.1 found that
+the default MFA adapter stores secrets unchanged; a custom adapter can transform
+the TOTP secret but does not change recovery codes derived from a stored seed.
+The default rolling account limit permits more than 100 consecutive failures
+across successive windows. The
+[authentication implementation evaluation](../../adr/0008-account-authentication-implementation.md#initial-integration-evaluation)
+records the evidence and test limits.
+
+The decision gate remains open. Evaluate a bounded implementation for hash-only
+recovery codes and a durable account failure bound, or revise the proposed
+implementation before exposing account routes. Reassess the Phase 4 schedule
+after selecting an approach; its current target is at risk.
 
 ## Related Documents
 

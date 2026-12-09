@@ -118,6 +118,34 @@ deployment assumptions. Keep mail templates replaceable without changing the
 frontend API. Record approval and delivery evidence in the
 [Phase 4 roadmap](../roadmap/milestone-1-django-react-starter/phase-4-identity-authorization.md).
 
+### Initial Integration Evaluation
+
+On 2026-12-08, isolated checks against the installed django-allauth 65.23.1
+showed that its default MFA adapter returns secrets unchanged. A test adapter
+using a reversible placeholder transformation confirmed the documented hook
+can transform the stored TOTP secret and recovery-code seed. The placeholder
+was not encryption. Recovery codes still came from the stored seed, with no
+stored code hashes. The default codes were eight decimal digits. Configuration
+can change their length, but cannot make this seed-based storage hash-only.
+The tested package also has no documented adapter hook for changing its recovery
+code storage model. Its authenticator wrapper selects the built-in recovery-code
+class directly, so the MFA adapter alone cannot supply hash-only codes.
+
+A separate test of django-allauth's default five-attempt, five-minute account
+limit denied a sixth attempt within one window, then permitted 110 attempts
+across successive windows without a successful sign-in. The rolling history
+therefore cannot establish the consecutive-failure bound on its own.
+The account adapter has `pre_authenticate` and `authentication_failed` hooks
+that may support a durable account counter, but no counter has been implemented
+or tested against concurrent PostgreSQL requests.
+
+These findings leave the MFA recovery storage and durable account failure bound
+unproved. Keep this ADR Proposed while evaluating a bounded implementation
+that meets both requirements or a different account authentication choice.
+The checks used an in-memory database and the package's rate-limit function;
+they did not verify the full API, PostgreSQL cache concurrency, or deployed
+proxy behavior.
+
 ## Related Documents
 
 - [Identity and authorization](0006-identity-and-authorization.md) - Custom user and access boundaries.
