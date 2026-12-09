@@ -27,6 +27,7 @@ def activate_verified_local_account(sender, request, email_address, **kwargs):
         and user.email
         and user.email.casefold() == email_address.email.casefold()
         and user.state == user.State.PENDING_VERIFICATION
+        and user.has_usable_password()
     ):
         user.email_verified_at = timezone.now()
         user.state = user.State.ACTIVE

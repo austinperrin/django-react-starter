@@ -6,6 +6,9 @@ from django.http import JsonResponse
 from django.middleware.csrf import get_token
 from django.urls import path
 
+from .claim import ClaimCompleteView, ClaimRequestView
+from .recovery import ExistingPasswordRequestView, ExistingPasswordResetView
+
 
 def csrf_token(request):
     """Give a same-origin browser the token kept in its server-side session."""
@@ -19,6 +22,8 @@ urlpatterns = [
     path('auth/signup/', views.SignupView.as_api_view(client=Client.BROWSER), name='identity_signup'),
     path('auth/email/verify/', views.VerifyEmailView.as_api_view(client=Client.BROWSER), name='identity_verify_email'),
     path('auth/email/resend/', views.ResendEmailVerificationCodeView.as_api_view(client=Client.BROWSER), name='identity_resend_email'),
-    path('auth/password/request/', views.RequestPasswordResetView.as_api_view(client=Client.BROWSER), name='identity_request_password_reset'),
-    path('auth/password/reset/', views.ResetPasswordView.as_api_view(client=Client.BROWSER), name='identity_reset_password'),
+    path('auth/password/request/', ExistingPasswordRequestView.as_api_view(client=Client.BROWSER), name='identity_request_password_reset'),
+    path('auth/password/reset/', ExistingPasswordResetView.as_api_view(client=Client.BROWSER), name='identity_reset_password'),
+    path('auth/claim/request/', ClaimRequestView.as_api_view(client=Client.BROWSER), name='identity_request_claim'),
+    path('auth/claim/complete/', ClaimCompleteView.as_api_view(client=Client.BROWSER), name='identity_complete_claim'),
 ]

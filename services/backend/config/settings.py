@@ -135,6 +135,10 @@ ACCOUNT_EMAIL_VERIFICATION = 'mandatory'
 ACCOUNT_EMAIL_VERIFICATION_BY_CODE_ENABLED = True
 ACCOUNT_EMAIL_VERIFICATION_SUPPORTS_RESEND = True
 ACCOUNT_PREVENT_ENUMERATION = True
+ACCOUNT_RATE_LIMITS = {
+    'claim_request': '10/h/ip,3/h/key',
+    'claim_complete': '20/m/ip',
+}
 HEADLESS_ONLY = True
 HEADLESS_ADAPTER = 'apps.identity.headless.HeadlessAdapter'
 HEADLESS_CLIENTS = ('browser',)

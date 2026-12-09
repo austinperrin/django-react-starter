@@ -8,8 +8,10 @@ from unittest.mock import patch
 from urllib.parse import unquote, urlsplit
 
 from allauth.account.models import EmailAddress
+from allauth.account.utils import user_pk_to_url_str
 from django.core import mail
 from django.core.cache import caches
+from django.contrib.auth.tokens import default_token_generator
 from django.test import Client, TestCase, override_settings
 
 from apps.identity.models import User
@@ -194,6 +196,33 @@ class AccountLifecycleTests(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(self.client.get('/auth/session/').status_code, 401)
 
+    def test_passwordless_account_cannot_use_ordinary_recovery(self):
+        user = User.objects.create_user('passwordless@example.test', None)
+        user.state = User.State.ACTIVE
+        user.save(update_fields=['state'])
+        EmailAddress.objects.create(
+            user=user, email=user.email, verified=True, primary=True
+        )
+
+        response = self.post_json('/auth/password/request/', {'email': user.email})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(any(
+            '/account/password/reset/key/' in str(message.body)
+            for message in mail.outbox
+        ))
+
+        key = f'{user_pk_to_url_str(user)}-{default_token_generator.make_token(user)}'
+        inspected = self.client.get(
+            '/auth/password/reset/', HTTP_X_PASSWORD_RESET_KEY=key
+        )
+        self.assertEqual(inspected.status_code, 400)
+        completed = self.post_json('/auth/password/reset/', {
+            'key': key, 'password': TEST_PASSWORD,
+        })
+        self.assertEqual(completed.status_code, 400)
+        user.refresh_from_db()
+        self.assertFalse(user.has_usable_password())
+
     def test_account_mutations_require_csrf(self):
         response = self.client.post(
             '/auth/signup/',
@@ -208,6 +237,7 @@ class AccountLifecycleTests(TestCase):
         for path in (
             '/auth/signup/', '/auth/login/', '/auth/email/verify/',
             '/auth/email/resend/', '/auth/password/request/',
+            '/auth/password/reset/', '/auth/claim/request/', '/auth/claim/complete/',
         ):
             with self.subTest(path=path):
                 self.assertEqual(self.client.get(path).status_code, 404)

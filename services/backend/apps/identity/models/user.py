@@ -41,6 +41,8 @@ class UserManager(BaseUserManager['User']):
 
         if 'state' in extra_fields or 'email_verified_at' in extra_fields:
             raise ValueError('Account verification state cannot be set on creation.')
+        if extra_fields.get('claimable') and (password is not None or is_superuser):
+            raise ValueError('Only an unprivileged account without a password can be claimable.')
 
         extra_fields['is_superuser'] = is_superuser
         extra_fields['state'] = self.model.State.PENDING_VERIFICATION
@@ -105,6 +107,7 @@ class User(AbstractBaseUser, PermissionsMixin):
         default=State.PENDING_VERIFICATION,
     )
     email_verified_at = models.DateTimeField(blank=True, null=True)
+    claimable = models.BooleanField(default=False)
 
     # Account lifecycle
     date_joined = models.DateTimeField(auto_now_add=True)
@@ -176,17 +179,19 @@ class User(AbstractBaseUser, PermissionsMixin):
         self.save(update_fields=['session_version'])
 
     def save(self, *args, **kwargs):
-        """Invalidate old sessions when an account changes state."""
+        """Invalidate old sessions and claim links when account eligibility changes."""
         update_fields = kwargs.get('update_fields')
-        should_check_state = not self._state.adding and (
-            update_fields is None or 'state' in update_fields
+        should_check_eligibility = not self._state.adding and (
+            update_fields is None or bool({'state', 'claimable'} & set(update_fields))
         )
-        if should_check_state:
+        if should_check_eligibility:
             database = kwargs.get('using') or self._state.db
-            previous_state = type(self).objects.using(database).filter(pk=self.pk).values_list(
-                'state', flat=True
+            previous = type(self).objects.using(database).filter(pk=self.pk).values(
+                'state', 'claimable'
             ).first()
-            if previous_state is not None and previous_state != self.state:
+            if previous is not None and (
+                previous['state'] != self.state or previous['claimable'] != self.claimable
+            ):
                 self.session_version = uuid.uuid4()
                 if update_fields is not None:
                     kwargs['update_fields'] = set(update_fields) | {'session_version'}

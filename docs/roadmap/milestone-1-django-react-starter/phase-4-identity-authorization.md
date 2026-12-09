@@ -148,7 +148,14 @@ sequence cannot restore access before the next request. New passwords use
 Argon2id and the 15-character minimum; signup and reset reject known breached
 choices through a padded partial-hash query. Tests confirm legacy PBKDF2
 verification, long passphrases, and fail-closed behavior when the lookup is
-unavailable. A live lookup rejected the public test word `password`. The
+unavailable. A live lookup rejected the public test word `password`. A
+draft claim route now handles only explicitly claimable passwordless
+accounts: a one-hour link proves email control, sets the first password,
+activates the account, and does not sign it in. Ordinary password recovery
+rejects passwordless accounts, including direct reset-token completion.
+Focused tests cover generic request responses, expiry, replay, claimability
+changes, rate limits, CSRF, and the recovery boundary. The route remains
+unmounted until the remaining public-route controls are ready. The
 selected django-allauth headless and MFA extras now resolve in the backend
 lockfile. A dry run matched the updated lockfile to the root `.venv`, and an
 OSV audit found no known vulnerabilities in the locked dependency set. Account

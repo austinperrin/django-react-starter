@@ -91,6 +91,14 @@ Pin django-allauth and rerun route, session, recovery, and bypass regression
 tests when it changes. If that contract stops working, revise this choice
 before release.
 
+Accounts provisioned without a password remain outside ordinary password recovery.
+Only an account explicitly marked claimable can receive a separate, time-limited
+claim link at its email address. The identity domain owns that narrow claim path:
+it verifies the address, sets the first password, clears claimability, and leaves
+the user signed out. A passwordless account without the claim flag has no local
+credential-attachment route. The claim request uses generic responses and
+action limits alongside the other public account routes.
+
 Project-owned self-service and management endpoints may use the selected flow
 for credential checks; the API enforces role and attribute authorization.
 Projects that later add an identity provider must review which local routes

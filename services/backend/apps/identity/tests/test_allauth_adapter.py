@@ -62,6 +62,18 @@ class AccountAdapterTests(TestCase):
         self.assertTrue(user.is_active)
         self.assertEqual(authenticate(username='OWNER@example.TEST', password=TEST_PASSWORD), user)
 
+    def test_email_confirmation_does_not_activate_passwordless_account(self):
+        user = User.objects.create_user('pending@example.test', None)
+        email_address = EmailAddress.objects.create(
+            user=user, email=user.email, primary=True, verified=True
+        )
+        email_confirmed.send(
+            sender=EmailAddress, request=self.request, email_address=email_address
+        )
+        user.refresh_from_db()
+        self.assertEqual(user.state, User.State.PENDING_VERIFICATION)
+        self.assertFalse(user.has_usable_password())
+
     def test_other_address_cannot_activate_or_restore_suspended_account(self):
         user = User.objects.create_user('owner@example.test', TEST_PASSWORD)
         other_address = EmailAddress.objects.create(
