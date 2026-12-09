@@ -6,66 +6,129 @@
 
 **Goal:** Users can register, verify their email, sign in, recover access, manage
 their own account, and request reactivation. Authorized administrators can manage
-accounts and access grants through APIs that enforce role permissions and a small
+accounts and grants through APIs that enforce role permissions and a small
 attribute policy.
 
 **Prerequisites:** [Phase 3](phase-3-backend.md) provides the PostgreSQL-backed
-API and the initial user model. [Phase 2](phase-2-stack-decisions.md) approves
-the identity and authorization decision before this phase implements it.
+API and initial user model. The accepted
+[identity decision](../../adr/0006-identity-and-authorization.md) defines the
+account and authorization boundaries. Review the proposed
+[account security](../../adr/0007-high-assurance-account-security.md) and
+[authentication implementation](../../adr/0008-account-authentication-implementation.md)
+decisions before implementing the account flows.
+
+## Delivery Order
+
+Each group should leave a testable result and a clear handoff to the next group.
+Complete public account journeys before marking their checklist items done.
+
+| Order | Result | Depends on |
+| :--- | :--- | :--- |
+| 1. Decide and prove | Prove MFA storage and account-level failure limits, then approve the security and implementation decisions | Phase 3 and ADR-0006 |
+| 2. Establish access foundations | Roles, account eligibility, sessions, CSRF, limits, and revocation work against PostgreSQL | Approved decisions |
+| 3. Complete local account lifecycle | One public registration, verification, sign-in, recovery, and account-claim path with shared abuse controls | Access foundations |
+| 4. Complete authentication assurance | Passkeys, TOTP, recovery codes, restricted enrollment, recent reauthentication, and security events protect the account flow | Lifecycle and MFA proof |
+| 5. Complete account management | Self-service, role and attribute authorization, and protected account and grant APIs use the same assurance rules | Authentication assurance |
+| 6. Verify Phase 4 | Full user and administrator journeys pass against PostgreSQL, including denied and recovery paths | All preceding groups |
 
 ## Development Checklist
 
-- [ ] Implement session-based sign-in, sign-out, and current-user API behavior
-  using the model established in Phase 3.
-- [ ] Add public registration, email verification, and password recovery with
-  time-limited single-use credentials, generic public responses, and abuse
-  controls. Keep delivery configurable and verify the local mail path.
-- [ ] Add self-service profile and password changes, voluntary deactivation, and
-  verified reactivation. Keep administrator suspension separate so users cannot
-  reverse it themselves.
-- [ ] Use the user model's `PermissionsMixin` and Django groups and permissions
-  for role-based access without defining product-specific roles in the starter.
-- [ ] Add a small server-side attribute policy with an account-level example;
-  keep future domain rules in the adopting project's own modules.
-- [ ] Provide protected API endpoints for managing users, groups, and permission
-  assignments, including administrator suspension and restoration. Keep ABAC
-  rules in code and apply the access boundaries in the
-  [identity decision](../../adr/0006-identity-and-authorization.md). Prevent
-  privilege escalation through grant changes.
-- [ ] Enforce access in detail, list, create, update, and delete paths where
-  applicable. Keep frontend visibility checks separate from API enforcement.
-- [ ] Add tests for anonymous, permitted, and denied requests, including CSRF,
-  registration, verification, recovery, state transitions, permission changes,
-  delegated-manager target limits, reauthentication for grant changes,
-  self-lockout, and last-superuser safeguards.
+### 1. Decide and prove
+
+- [ ] Prove that the proposed MFA integration encrypts TOTP secrets, stores only
+  hashes of single-use recovery codes, and enforces factors across every account
+  completion path. Prove the consecutive-failure limit across time windows.
+  Revise the choices if either proof fails.
+- [ ] Review and accept the account security and authentication implementation
+  outcomes. Record the decision owner and approval dates.
+
+### 2. Establish access foundations
+
+- [ ] Use Django groups and permissions with explicit role assignments as the
+  source of grants. Add four permission-free example roles without selecting
+  product roles; require an enabled assignment for account eligibility.
+- [ ] Implement one same-origin browser session boundary with CSRF, server-side
+  idle and overall limits, account-wide revocation, and account-state checks on
+  existing sessions.
+
+### 3. Complete local account lifecycle
+
+- [ ] Expose one tested path each for registration, email verification and
+  resend, sign-in and sign-out, password recovery, and current-user access.
+  Preserve the accepted email, account-state, and default-role rules.
+- [ ] Add a distinct claim flow for explicitly claimable accounts created without
+  a password. Do not make every passwordless account claimable.
+- [ ] Apply the selected shared abuse controls and generic public responses to
+  sign-in, signup, verification, recovery, and claim requests. Verify the
+  consecutive-failure bound for account authenticators and local mail
+  delivery and keep production delivery configurable.
+- [ ] Apply the selected password baseline: long passphrases, common and
+  compromised-choice screening, Argon2id for new hashes, and verification of
+  earlier supported hashes.
+
+### 4. Complete authentication assurance
+
+- [ ] Offer passkeys, TOTP, and single-use recovery codes. Require MFA for
+  superusers by default, honor role requirements, and allow optional enrollment
+  where no role requires MFA.
+- [ ] Restrict accounts that require MFA but have no enrolled factor to enrollment
+  and sign-out. Check current grants and factor state on protected requests.
+- [ ] Require recent reauthentication for sensitive account and grant changes.
+  Ensure password reset and email ownership alone cannot remove or satisfy MFA.
+- [ ] Record redacted authentication, recovery, account-state, and grant-change
+  events without credentials, tokens, or recovery codes.
+
+### 5. Complete account management
+
+- [ ] Add self-service profile, email and password changes, voluntary
+  deactivation, and verified reactivation. Keep administrator suspension separate.
+- [ ] Add an account-level attribute-policy example. Enforce role and attribute
+  checks in detail, list, create, update, and delete paths where applicable.
+- [ ] Add protected user, group, and grant-management APIs with delegated-manager
+  target limits, superuser-only grant control, self-lockout prevention, and
+  last-superuser safeguards. Keep authorization in the API.
+
+### 6. Verify Phase 4
+
+- [ ] Test complete registration, verification, sign-in, recovery, self-service,
+  and administrator journeys against PostgreSQL.
+- [ ] Test anonymous, permitted, and denied requests, including CSRF, account
+  enumeration, session restart and revocation, MFA recovery and role changes,
+  list filtering, and unauthorized grant attempts. Deny sessions for suspended
+  accounts and accounts without roles.
+- [ ] Confirm each public account action has one implementation and no alternate
+  route bypasses its limits, session checks, or MFA gate.
 
 ## Review Checklist
 
-- [ ] Verify sessions survive process restarts with the approved local key supply.
-- [ ] Confirm object checks, list filtering, and creation checks are each applied
-  where needed; none follows automatically from the others.
-- [ ] Confirm management endpoints enforce the same RBAC and ABAC decisions as
-  other account endpoints and reject unauthorized grants.
-- [ ] Confirm suspended users cannot sign in or self-reactivate, and that
-  public responses do not reveal whether an account exists.
-- [ ] Review access defaults, user-model migrations, and test isolation.
+- [ ] Confirm the decision log and dependency manifest match the implementation.
+- [ ] Review cache capacity and concurrency, trusted proxy settings, mail
+  delivery, factor storage, and security-event redaction.
+- [ ] Verify changes to an account, role, or factor take effect in existing
+  sessions and cannot elevate a password-only session.
+- [ ] Review user-model migrations, test isolation, and behavior from a clean
+  checkout with PostgreSQL.
 
 ## Exit Criteria
 
-- [ ] A developer can register, verify, sign in, manage and deactivate their
-  account, and use a verified reactivation path. Administrators can suspend and
-  restore accounts through the API against PostgreSQL.
-- [ ] Tests prove that unauthorized data and actions are denied without relying
-  on frontend controls or product-specific models.
+- [ ] A developer can register, verify, sign in, manage and deactivate an
+  account, and use a verified reactivation path. Authorized administrators can
+  suspend and restore accounts and manage grants through the API.
+- [ ] Tests show unauthorized data and actions are denied by the API without
+  relying on frontend controls or product-specific models.
+- [ ] The approved account and security decisions describe the delivered
+  behavior, with one public implementation for each account action and no
+  redundant authentication dependency.
 
 ## Progress and Evidence
 
-Planned. Link approved decisions, reviewed pull requests, and checks here.
+Planned. Phase 3 supplies the initial user model and PostgreSQL-backed API.
+Phase 4 begins with the decision and MFA storage proof above. Record reviewed
+changes, checks, and remaining gaps here as each delivery group finishes.
 
 ## Related Documents
 
 - [Milestone 1](README.md) - Outcome and phase order.
-- [Stack decisions](phase-2-stack-decisions.md) - Identity and API prerequisites.
-- [Backend baseline](phase-3-backend.md) - Database and API foundation.
+- [Backend baseline](phase-3-backend.md) - PostgreSQL and API prerequisites.
 - [Architecture Decision Records (ADRs) index](../../adr/README.md) - Decision status.
-- [Identity and authorization](../../adr/0006-identity-and-authorization.md) - Approved account and access boundaries.
+- [Identity and authorization](../../adr/0006-identity-and-authorization.md) - Accepted account and access boundaries.
