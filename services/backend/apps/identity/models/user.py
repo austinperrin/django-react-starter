@@ -5,9 +5,11 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
+from asgiref.sync import sync_to_async
+
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.contrib.auth.models import PermissionsMixin
-from django.db import models
+from django.db import models, transaction
 from django.db.models import Value
 from django.db.models.functions import Lower
 
@@ -47,7 +49,15 @@ class UserManager(BaseUserManager['User']):
 
         account = self.model(email=email.strip(), **extra_fields)
         account.set_password(password)
-        account.save(using=self._db)
+        from .role import Role
+        from .role_assignment import RoleAssignment
+
+        with transaction.atomic(using=self._db):
+            account.save(using=self._db)
+            default_role = Role.objects.using(self._db).get(is_default=True)
+            RoleAssignment.objects.using(self._db).create(
+                user=account, role=default_role, enabled=True
+            )
 
         return account
 
@@ -126,7 +136,27 @@ class User(AbstractBaseUser, PermissionsMixin):
     @property
     def is_active(self) -> bool:  # type: ignore[override]
         """Permit authentication only for active accounts."""
-        return self.state == self.State.ACTIVE
+        return (
+            self.state == self.State.ACTIVE
+            and self.pk is not None
+            and self.role_assignments.filter(enabled=True).exists()
+        )
+
+    async def ais_active(self) -> bool:
+        """Check current account state and enabled role grants for async auth."""
+        return (
+            self.state == self.State.ACTIVE
+            and self.pk is not None
+            and await self.role_assignments.filter(enabled=True).aexists()
+        )
+
+    async def ahas_perm(self, perm, obj=None):
+        """Evaluate live grants safely from an async request."""
+        return await sync_to_async(self.has_perm)(perm, obj=obj)
+
+    async def ahas_module_perms(self, app_label):
+        """Evaluate live module grants safely from an async request."""
+        return await sync_to_async(self.has_module_perms)(app_label)
 
     def clean(self) -> None:
         """Normalize optional identifiers while preserving email case."""

@@ -119,6 +119,7 @@ DATABASES = {
 # ======================================================================
 
 AUTH_USER_MODEL = 'identity.User'
+AUTHENTICATION_BACKENDS = ['apps.identity.backends.RoleBackend']
 
 AUTH_PASSWORD_VALIDATORS = [
     {
