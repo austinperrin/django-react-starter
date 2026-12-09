@@ -85,8 +85,10 @@ Password validation uses a 15-character minimum, supports long passphrases,
 rejects common and compromised choices, and uses Argon2id for new hashes while
 verifying earlier supported hashes. Use the Pwned Passwords
 partial-hash API for compromised-choice screening without sending the full
-password. A project may replace that check with a maintained local corpus if
-its availability requirements differ.
+password. If the range lookup is unavailable, refuse new password enrollment
+and reset with a retry response; existing password sign-in remains available.
+A project may replace that check with a maintained local corpus if its
+availability requirements differ.
 
 The accepted baseline uses these defaults. Project maintainers may tighten or
 change the MFA policy, factor selection, recovery procedure, and assurance target

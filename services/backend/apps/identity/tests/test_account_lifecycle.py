@@ -1,7 +1,10 @@
 """Exercise selected browser account journeys before publishing their routes."""
 
+import hashlib
 import json
 import re
+from io import BytesIO
+from unittest.mock import patch
 from urllib.parse import unquote, urlsplit
 
 from allauth.account.models import EmailAddress
@@ -20,6 +23,12 @@ TEST_MAILERS = {'default': {'BACKEND': 'django.core.mail.backends.locmem.EmailBa
 class AccountLifecycleTests(TestCase):
     def setUp(self):
         caches['default'].clear()
+        breach_lookup = patch(
+            'apps.identity.password_policy.urlopen',
+            side_effect=lambda *args, **kwargs: BytesIO(b'0' * 35 + b':0\n'),
+        )
+        self.breach_lookup = breach_lookup.start()
+        self.addCleanup(breach_lookup.stop)
         self.client = Client(enforce_csrf_checks=True)
         self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
 
@@ -46,13 +55,25 @@ class AccountLifecycleTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, ['New.User@Example.test'])
 
+    def test_compromised_password_is_rejected_before_account_creation(self):
+        digest = hashlib.sha1(TEST_PASSWORD.encode(), usedforsecurity=False).hexdigest().upper()
+        self.breach_lookup.side_effect = lambda *args, **kwargs: BytesIO(
+            f'{digest[5:]}:5\n'.encode()
+        )
+        response = self.post_json('/auth/signup/', {
+            'email': 'new@example.test', 'password': TEST_PASSWORD,
+        })
+
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertFalse(User.objects.exists())
+
     def test_verification_then_case_insensitive_sign_in_and_sign_out(self):
         self.post_json('/auth/signup/', {
             'email': 'New.User@Example.test',
             'password': TEST_PASSWORD,
         })
         user = User.objects.get()
-        match = re.search(r'\b([A-Z]{4}-[A-Z]{4})\b', mail.outbox[0].body)
+        match = re.search(r'\b([A-Z]{4}-[A-Z]{4})\b', str(mail.outbox[0].body))
         self.assertIsNotNone(match)
         assert match is not None
         key = match.group(1)
@@ -88,7 +109,7 @@ class AccountLifecycleTests(TestCase):
             'email': 'New.User@Example.test',
             'password': TEST_PASSWORD,
         })
-        first = re.search(r'\b([A-Z]{4}-[A-Z]{4})\b', mail.outbox[0].body)
+        first = re.search(r'\b([A-Z]{4}-[A-Z]{4})\b', str(mail.outbox[0].body))
         self.assertIsNotNone(first)
         response = self.post_json('/auth/email/resend/', {})
         self.assertEqual(response.status_code, 429)
@@ -97,7 +118,7 @@ class AccountLifecycleTests(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(len(mail.outbox), 2)
         self.assertEqual(mail.outbox[-1].to, ['New.User@Example.test'])
-        latest = re.search(r'\b([A-Z]{4}-[A-Z]{4})\b', mail.outbox[-1].body)
+        latest = re.search(r'\b([A-Z]{4}-[A-Z]{4})\b', str(mail.outbox[-1].body))
         self.assertIsNotNone(latest)
         assert latest is not None
         self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
@@ -109,7 +130,7 @@ class AccountLifecycleTests(TestCase):
             'email': 'New.User@Example.test',
             'password': TEST_PASSWORD,
         })
-        code = re.search(r'\b([A-Z]{4}-[A-Z]{4})\b', mail.outbox[0].body)
+        code = re.search(r'\b([A-Z]{4}-[A-Z]{4})\b', str(mail.outbox[0].body))
         assert code is not None
         self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
         self.post_json('/auth/email/verify/', {'key': code.group(1)})
@@ -124,11 +145,23 @@ class AccountLifecycleTests(TestCase):
         self.assertEqual(unknown.content, known.content)
         self.assertEqual(len(mail.outbox), 3)
         self.assertEqual(mail.outbox[-1].to, ['New.User@Example.test'])
-        url = re.search(r'https?://[^\s<>]+', mail.outbox[-1].body)
+        url = re.search(r'https?://[^\s<>]+', str(mail.outbox[-1].body))
         self.assertIsNotNone(url)
         assert url is not None
         key = unquote(urlsplit(url.group(0)).path.rsplit('/', 1)[-1])
         new_password = 'Rd7!wP4#kM2sV8qT6@zN9bL3'
+        digest = hashlib.sha1(new_password.encode(), usedforsecurity=False).hexdigest().upper()
+        self.breach_lookup.side_effect = lambda *args, **kwargs: BytesIO(
+            f'{digest[5:]}:2\n'.encode()
+        )
+        rejected = self.post_json('/auth/password/reset/', {
+            'key': key, 'password': new_password,
+        })
+        self.assertEqual(rejected.status_code, 400, rejected.content)
+        self.assertTrue(User.objects.get().check_password(TEST_PASSWORD))
+        self.breach_lookup.side_effect = lambda *args, **kwargs: BytesIO(
+            b'0' * 35 + b':0\n'
+        )
         response = self.post_json('/auth/password/reset/', {
             'key': key, 'password': new_password,
         })

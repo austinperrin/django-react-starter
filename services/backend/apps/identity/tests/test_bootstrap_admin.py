@@ -1,7 +1,7 @@
 """Check first-administrator bootstrap without accessing a database."""
 
 from contextlib import ExitStack, nullcontext
-from io import StringIO
+from io import BytesIO, StringIO
 from unittest.mock import patch
 
 from django.core.management.base import CommandError
@@ -14,6 +14,14 @@ TEST_PASSWORD = 'Hg8@wpD9q!Rm2sT4z#Lv6nB1'
 
 
 class BootstrapAdminTests(SimpleTestCase):
+    def setUp(self):
+        breach_lookup = patch(
+            'apps.identity.password_policy.urlopen',
+            side_effect=lambda *args, **kwargs: BytesIO(b'0' * 35 + b':0\n'),
+        )
+        breach_lookup.start()
+        self.addCleanup(breach_lookup.stop)
+
     @override_settings(DEBUG=False)
     def test_verification_bypass_requires_debug_mode(self):
         with patch('builtins.input') as email_prompt:

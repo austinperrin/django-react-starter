@@ -1,6 +1,7 @@
 """Verify authenticated browser session limits and revocation."""
 
-from django.contrib.auth import SESSION_KEY
+from django.contrib.auth import HASH_SESSION_KEY, SESSION_KEY
+from django.contrib.auth.models import Group
 from django.http import JsonResponse
 from django.middleware.csrf import get_token
 from django.test import Client, TestCase, override_settings
@@ -13,7 +14,7 @@ from apps.identity.middleware.sessions import (
     SESSION_LAST_ACTIVITY_KEY,
     SESSION_STARTED_KEY,
 )
-from apps.identity.models import User
+from apps.identity.models import Role, RoleAssignment, User
 
 
 TEST_PASSWORD = 'Hg8@wpD9q!Rm2sT4z#Lv6nB1'
@@ -93,6 +94,31 @@ class SessionSecurityTests(TestCase):
 
         assignment.enabled = True
         assignment.save(update_fields=['enabled'])
+        self.assertEqual(self.client.get('/protected/').status_code, 401)
+
+    def test_role_reenable_without_intervening_request_cannot_restore_session(self):
+        session = self.client.session
+        original_hash = session[HASH_SESSION_KEY]
+        assignment = self.user.role_assignments.get()
+        assignment.enabled = False
+        assignment.save(update_fields=['enabled'])
+        assignment.enabled = True
+        assignment.save(update_fields=['enabled'])
+
+        self.user.refresh_from_db()
+        self.assertNotEqual(original_hash, self.user.get_session_auth_hash())
+        self.assertEqual(self.client.get('/protected/').status_code, 401)
+        self.assertNotIn(SESSION_KEY, self.client.session)
+
+    def test_new_role_assignment_revokes_existing_session(self):
+        role = Role.objects.create(group=Group.objects.create(name='Additional role'))
+        RoleAssignment.objects.create(user=self.user, role=role)
+
+        self.assertEqual(self.client.get('/protected/').status_code, 401)
+
+    def test_removed_role_assignment_revokes_existing_session(self):
+        self.user.role_assignments.get().delete()
+
         self.assertEqual(self.client.get('/protected/').status_code, 401)
 
     def test_post_requires_csrf_token(self):

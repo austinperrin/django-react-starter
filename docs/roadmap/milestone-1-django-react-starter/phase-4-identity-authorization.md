@@ -46,7 +46,7 @@ Complete public account journeys before marking their checklist items done.
 - [x] Use Django groups and permissions with explicit role assignments as the
   source of grants. Add four permission-free example roles without selecting
   product roles; require an enabled assignment for account eligibility.
-- [ ] Implement one same-origin browser session boundary with CSRF, server-side
+- [x] Implement one same-origin browser session boundary with CSRF, server-side
   idle and overall limits, account-wide revocation, and account-state checks on
   existing sessions.
 
@@ -61,7 +61,7 @@ Complete public account journeys before marking their checklist items done.
   sign-in, signup, verification, recovery, and claim requests. Verify the
   consecutive-failure bound for account authenticators and local mail
   delivery and keep production delivery configurable.
-- [ ] Apply the selected password baseline: long passphrases, common and
+- [x] Apply the selected password baseline: long passphrases, common and
   compromised-choice screening, Argon2id for new hashes, and verification of
   earlier supported hashes.
 
@@ -139,11 +139,20 @@ CSRF, and account-state tests. It is not mounted in the production URL
 configuration; factor models and shared abuse controls remain pending. The
 role foundation now seeds four permission-free example roles, assigns the
 default role to new accounts, and requires an enabled role for sign-in and
-group permissions. Its migrations and session revocation hash
-passed a disposable PostgreSQL schema check; that schema was removed. The
+group permissions. Its migrations and session revocation hash passed a
+disposable PostgreSQL schema check; that schema was removed. An
+isolated PostgreSQL run also confirmed idle and overall expiry, role-change
+revocation, suspension, and CSRF behavior; its schema was removed. Role
+assignment changes now revoke existing sessions so a disable and reenable
+sequence cannot restore access before the next request. New passwords use
+Argon2id and the 15-character minimum; signup and reset reject known breached
+choices through a padded partial-hash query. Tests confirm legacy PBKDF2
+verification, long passphrases, and fail-closed behavior when the lookup is
+unavailable. A live lookup rejected the public test word `password`. The
 selected django-allauth headless and MFA extras now resolve in the backend
-lockfile. A locked local install and audit of the pinned runtime dependencies
-passed. Account routes remain closed while their adapters and controls are built.
+lockfile. A dry run matched the updated lockfile to the root `.venv`, and an
+OSV audit found no known vulnerabilities in the locked dependency set. Account
+routes remain closed while their adapters and controls are built.
 
 The decision owner accepted the security policy and implementation boundary
 on 2026-12-08. Next, implement and verify the full account journeys, shared

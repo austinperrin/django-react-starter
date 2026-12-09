@@ -1,6 +1,7 @@
 """Verify identity invariants against the configured PostgreSQL database."""
 
 import uuid
+from io import BytesIO
 from typing import cast
 
 from asgiref.sync import async_to_sync
@@ -104,6 +105,14 @@ class UserDatabaseTests(TestCase):
 
 
 class BootstrapDatabaseTests(TestCase):
+    def setUp(self):
+        breach_lookup = patch(
+            'apps.identity.password_policy.urlopen',
+            side_effect=lambda *args, **kwargs: BytesIO(b'0' * 35 + b':0\n'),
+        )
+        breach_lookup.start()
+        self.addCleanup(breach_lookup.stop)
+
     def test_bootstrap_creates_only_first_superuser(self):
         with patch('builtins.input', return_value='admin@example.test'):
             with patch('getpass.getpass', side_effect=[TEST_PASSWORD] * 2):
