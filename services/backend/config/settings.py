@@ -127,6 +127,7 @@ DATABASES = {
 AUTH_USER_MODEL = 'identity.User'
 AUTHENTICATION_BACKENDS = ['apps.identity.backends.RoleBackend']
 
+ACCOUNT_ADAPTER = 'apps.identity.adapters.AccountAdapter'
 ACCOUNT_LOGIN_METHODS = {'email'}
 ACCOUNT_SIGNUP_FIELDS = ['email*', 'password1*', 'password2*']
 ACCOUNT_USER_MODEL_USERNAME_FIELD = None

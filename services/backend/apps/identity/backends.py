@@ -2,13 +2,24 @@
 
 from asgiref.sync import sync_to_async
 
-from django.contrib.auth.backends import BaseBackend, ModelBackend
+from allauth.account.auth_backends import AuthenticationBackend
+from django.contrib.auth.backends import BaseBackend
 from django.contrib.auth.models import Permission
 from django.db.models import Exists, OuterRef, Q
 
 
-class RoleBackend(ModelBackend):
+class RoleBackend(AuthenticationBackend):
     """Resolve Django permissions from active role assignments on every check."""
+
+    def _authenticate_by_email(self, email, password):
+        """Use the user model's case-insensitive PostgreSQL lookup."""
+        from .models import User
+
+        try:
+            user = User.objects.get_by_natural_key(email)
+        except User.DoesNotExist:
+            user = None
+        return self._check_password(user, password)
 
     def _get_group_permissions(self, user_obj):
         return Permission.objects.filter(
