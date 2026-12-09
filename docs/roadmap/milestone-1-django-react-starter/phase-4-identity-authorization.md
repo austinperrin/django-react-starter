@@ -131,10 +131,15 @@ consecutive-failure requirements. A real encryption adapter, a project-owned
 hash-only recovery route, and PostgreSQL atomic attempt reservations passed
 focused feasibility probes. The
 [authentication implementation evaluation](../../adr/0008-account-authentication-implementation.md#initial-integration-evaluation)
-records the evidence and limits. No Phase 4 application routes or factor models
-have been committed. The role foundation now seeds four permission-free example
-roles, assigns the default role to new accounts, and requires an enabled role
-for sign-in and group permissions. Its migrations and session revocation hash
+records the evidence and limits. The identity adapter preserves submitted
+email spelling and enters the mandatory verification stage without activating
+the account. A curated browser account route module now has isolated signup,
+code verification and resend, case-insensitive sign-in, sign-out, recovery,
+CSRF, and account-state tests. It is not mounted in the production URL
+configuration; factor models and shared abuse controls remain pending. The
+role foundation now seeds four permission-free example roles, assigns the
+default role to new accounts, and requires an enabled role for sign-in and
+group permissions. Its migrations and session revocation hash
 passed a disposable PostgreSQL schema check; that schema was removed. The
 selected django-allauth headless and MFA extras now resolve in the backend
 lockfile. A locked local install and audit of the pinned runtime dependencies
