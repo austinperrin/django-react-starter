@@ -9,9 +9,11 @@ from asgiref.sync import sync_to_async
 
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.contrib.auth.models import PermissionsMixin
+from django.conf import settings
 from django.db import models, transaction
 from django.db.models import Value
 from django.db.models.functions import Lower
+from django.utils.crypto import salted_hmac
 
 
 class UserManager(BaseUserManager['User']):
@@ -106,6 +108,7 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     # Account lifecycle
     date_joined = models.DateTimeField(auto_now_add=True)
+    session_version = models.UUIDField(default=uuid.uuid4, editable=False)
 
     # Manager
     objects = UserManager()
@@ -157,6 +160,37 @@ class User(AbstractBaseUser, PermissionsMixin):
     async def ahas_module_perms(self, app_label):
         """Evaluate live module grants safely from an async request."""
         return await sync_to_async(self.has_module_perms)(app_label)
+
+    def _get_session_auth_hash(self, secret=None):
+        """Bind Django sessions to both the password and revocation version."""
+        return salted_hmac(
+            'apps.identity.User.session_auth_hash',
+            f'{self.password}:{self.session_version}',
+            secret=secret or settings.SECRET_KEY,
+            algorithm='sha256',
+        ).hexdigest()
+
+    def revoke_sessions(self) -> None:
+        """Invalidate every existing session for this account."""
+        self.session_version = uuid.uuid4()
+        self.save(update_fields=['session_version'])
+
+    def save(self, *args, **kwargs):
+        """Invalidate old sessions when an account changes state."""
+        update_fields = kwargs.get('update_fields')
+        should_check_state = not self._state.adding and (
+            update_fields is None or 'state' in update_fields
+        )
+        if should_check_state:
+            database = kwargs.get('using') or self._state.db
+            previous_state = type(self).objects.using(database).filter(pk=self.pk).values_list(
+                'state', flat=True
+            ).first()
+            if previous_state is not None and previous_state != self.state:
+                self.session_version = uuid.uuid4()
+                if update_fields is not None:
+                    kwargs['update_fields'] = set(update_fields) | {'session_version'}
+        super().save(*args, **kwargs)
 
     def clean(self) -> None:
         """Normalize optional identifiers while preserving email case."""

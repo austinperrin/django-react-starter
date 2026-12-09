@@ -43,7 +43,7 @@ Complete public account journeys before marking their checklist items done.
 
 ### 2. Establish access foundations
 
-- [ ] Use Django groups and permissions with explicit role assignments as the
+- [x] Use Django groups and permissions with explicit role assignments as the
   source of grants. Add four permission-free example roles without selecting
   product roles; require an enabled assignment for account eligibility.
 - [ ] Implement one same-origin browser session boundary with CSRF, server-side
@@ -132,7 +132,10 @@ hash-only recovery route, and PostgreSQL atomic attempt reservations passed
 focused feasibility probes. The
 [authentication implementation evaluation](../../adr/0008-account-authentication-implementation.md#initial-integration-evaluation)
 records the evidence and limits. No Phase 4 application routes or factor models
-have been committed.
+have been committed. The role foundation now seeds four permission-free example
+roles, assigns the default role to new accounts, and requires an enabled role
+for sign-in and group permissions. Its migrations and session revocation hash
+passed a disposable PostgreSQL schema check; that schema was removed.
 
 The decision owner accepted the security policy and implementation boundary
 on 2026-12-08. Next, implement and verify the full account journeys, shared
