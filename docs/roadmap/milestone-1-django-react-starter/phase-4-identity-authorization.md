@@ -161,6 +161,14 @@ lockfile. A dry run matched the updated lockfile to the root `.venv`, and an
 OSV audit found no known vulnerabilities in the locked dependency set. Account
 routes remain closed while their adapters and controls are built.
 
+A PostgreSQL password failure counter now reserves attempts before password
+checks and disables that authenticator after the 100th consecutive failure.
+The unpublished login route returns the same denial as an unknown account, and a
+completed sign-in clears earlier failures. A disposable PostgreSQL schema
+confirmed that 120 concurrent reservations allow exactly 100; the schema was
+removed. Factor-specific limits, shared request-limit cache, and an independently
+verified unlock path remain pending before the account routes are published.
+
 The decision owner accepted the security policy and implementation boundary
 on 2026-12-08. Next, implement and verify the full account journeys, shared
 cache, proxy trust, key rotation, factor checks, and bypass prevention.

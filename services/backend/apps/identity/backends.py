@@ -11,6 +11,12 @@ from django.db.models import Exists, OuterRef, Q
 class RoleBackend(AuthenticationBackend):
     """Resolve Django permissions from active role assignments on every check."""
 
+    def _authenticate(self, request, **credentials):
+        """Deny a disabled password without exposing the account in the API."""
+        if request is not None and getattr(request, '_identity_password_denied', False):
+            return None
+        return super()._authenticate(request, **credentials)
+
     def _authenticate_by_email(self, email, password):
         """Use the user model's case-insensitive PostgreSQL lookup."""
         from .models import User

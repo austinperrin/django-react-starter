@@ -113,7 +113,7 @@ remain exposed and how the provider's controls interact with them.
   a reliable shared cache, correct proxy trust, and tests for every completion
   path. The project owns a recovery-code table and headless route overrides;
   the internal `record_authentication` call creates upgrade risk. Key delivery
-  and rotation, failure-counter integration, and factor-route bypass checks
+  and rotation, factor-counter integration, and factor-route bypass checks
   remain implementation work.
 - **Reconsideration triggers:** An account path bypasses state or role checks,
   storage or limit requirements cannot be met, or a future client needs a

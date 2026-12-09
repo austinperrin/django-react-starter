@@ -2,7 +2,7 @@
 
 import uuid
 
-from allauth.account.signals import email_confirmed
+from allauth.account.signals import email_confirmed, user_logged_in as account_user_logged_in
 from django.contrib.auth.signals import user_logged_in
 from django.dispatch import receiver
 from django.db.models.signals import post_delete, post_save
@@ -45,3 +45,11 @@ def revoke_sessions_after_role_assignment_change(sender, instance, **kwargs):
     ).update(
         session_version=uuid.uuid4()
     )
+
+
+@receiver(account_user_logged_in, dispatch_uid='identity_reset_completed_password_failures')
+def reset_completed_password_failures(sender, request, user, **kwargs):
+    """Clear old password failures only after a completed sign-in."""
+    from .services.password_failures import reset_password_failures
+
+    reset_password_failures(user.pk)

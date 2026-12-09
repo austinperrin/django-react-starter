@@ -6,6 +6,9 @@ from allauth.account.utils import has_verified_email
 from django.db import transaction
 
 from .models import Role, RoleAssignment, User
+from .services.password_failures import (
+    finish_password_attempt, reserve_password_attempt,
+)
 
 
 class AccountAdapter(DefaultAccountAdapter):
@@ -29,6 +32,42 @@ class AccountAdapter(DefaultAccountAdapter):
             default_role = Role.objects.get(is_default=True)
             RoleAssignment.objects.create(user=user, role=default_role)
         return user
+
+    def pre_authenticate(self, request, **credentials):
+        """Reserve a persistent attempt after the package's rolling limit."""
+        super().pre_authenticate(request, **credentials)
+        request._identity_password_reservation = None
+        request._identity_password_denied = False
+        email = credentials.get('email')
+        if not email:
+            return
+        try:
+            user = User.objects.get_by_natural_key(email)
+        except User.DoesNotExist:
+            return
+        generation = reserve_password_attempt(user)
+        if generation is not None:
+            request._identity_password_reservation = (user.pk, generation)
+        else:
+            request._identity_password_denied = True
+
+    def authenticate(self, request, **credentials):
+        """Settle the reservation without resetting earlier failures."""
+        user = super().authenticate(request, **credentials)
+        reservation = getattr(request, '_identity_password_reservation', None)
+        if reservation is not None and user is not None:
+            user_id, generation = reservation
+            if user.pk != user_id or not finish_password_attempt(
+                user_id, generation, succeeded=True
+            ):
+                return None
+        return user
+
+    def authentication_failed(self, request, **credentials):
+        reservation = getattr(request, '_identity_password_reservation', None)
+        if reservation is not None:
+            user_id, generation = reservation
+            finish_password_attempt(user_id, generation, succeeded=False)
 
     def pre_login(self, request, user, **kwargs):
         """Allow pending accounts to enter mandatory email verification only."""
