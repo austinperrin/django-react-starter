@@ -26,5 +26,9 @@ plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
 files = ["apps", "config", "manage.py"]
 check_untyped_defs = true
 
+[[tool.mypy.overrides]]
+module = ["allauth.*"]
+ignore_missing_imports = true
+
 [tool.django-stubs]
 django_settings_module = "config.settings"

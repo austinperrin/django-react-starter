@@ -43,6 +43,10 @@ INSTALLED_APPS = [
 
     # THIRD-PARTY APPLICATIONS
     'rest_framework',
+    'allauth',
+    'allauth.account',
+    'allauth.headless',
+    'allauth.mfa',
 
     # PROJECT APPLICATIONS
     'apps.identity.apps.IdentityConfig',
@@ -61,6 +65,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'apps.identity.middleware.sessions.SessionLimitMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    'allauth.account.middleware.AccountMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
@@ -121,6 +126,14 @@ DATABASES = {
 
 AUTH_USER_MODEL = 'identity.User'
 AUTHENTICATION_BACKENDS = ['apps.identity.backends.RoleBackend']
+
+ACCOUNT_LOGIN_METHODS = {'email'}
+ACCOUNT_SIGNUP_FIELDS = ['email*', 'password1*', 'password2*']
+ACCOUNT_USER_MODEL_USERNAME_FIELD = None
+ACCOUNT_EMAIL_VERIFICATION = 'mandatory'
+HEADLESS_ONLY = True
+HEADLESS_CLIENTS = ('browser',)
+MFA_SUPPORTED_TYPES = ['totp', 'webauthn']
 
 AUTH_PASSWORD_VALIDATORS = [
     {
