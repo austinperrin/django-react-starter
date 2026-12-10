@@ -20,7 +20,8 @@ decisions when implementing the account flows.
 ## Delivery Order
 
 Each group should leave a testable result and a clear handoff to the next group.
-Complete public account journeys before marking their checklist items done.
+Track tested building blocks separately from published account journeys. Mark a
+public journey complete only after its route and security checks work together.
 
 | Order | Result | Depends on |
 | :--- | :--- | :--- |
@@ -52,29 +53,37 @@ Complete public account journeys before marking their checklist items done.
 
 ### 3. Complete local account lifecycle
 
-- [ ] Expose one tested path each for registration, email verification and
-  resend, sign-in and sign-out, password recovery, and current-user access.
-  Preserve the accepted email, account-state, and default-role rules.
-- [ ] Add a distinct claim flow for explicitly claimable accounts created without
-  a password. Do not make every passwordless account claimable.
-- [ ] Apply the selected shared abuse controls and generic public responses to
-  sign-in, signup, verification, recovery, and claim requests. Verify the
-  consecutive-failure bound for account authenticators and local mail
-  delivery and keep production delivery configurable.
+- [x] Build and test one curated browser route set for registration, email
+  verification and resend, sign-in and sign-out, password recovery, and
+  current-user access. Keep it unmounted until the assurance checks are ready.
+- [x] Build and test a distinct claim flow for explicitly claimable accounts
+  created without a password. Keep ordinary recovery unavailable to other
+  passwordless accounts.
+- [x] Add a shared Valkey cache, trusted client-address selection, generic
+  claim and recovery request responses, and a persistent password-authenticator
+  failure ceiling.
 - [x] Apply the selected password baseline: long passphrases, common and
   compromised-choice screening, Argon2id for new hashes, and verification of
   earlier supported hashes.
+- [ ] Finish shared limits for every public action, factor-specific failure
+  limits, local mail tests, and configurable production mail delivery.
+- [ ] Mount and verify the complete account journeys, including MFA gates and
+  denied paths, against PostgreSQL.
 
 ### 4. Complete authentication assurance
 
-- [ ] Prove the selected factor integration with the custom user, every account
-  completion path, and the consecutive-failure policy. Revise the decisions if
-  the implementation cannot meet them.
-- [ ] Offer passkeys, TOTP, and single-use recovery codes. Require MFA for
-  superusers by default, honor role requirements, and allow optional enrollment
-  where no role requires MFA.
-- [ ] Restrict accounts that require MFA but have no enrolled factor to enrollment
-  and sign-out. Check current grants and factor state on protected requests.
+- [x] Encrypt TOTP seeds with versioned keys and store only hashes of
+  project-owned, single-use recovery codes. Test rotation, tampering, and
+  concurrent redemption against PostgreSQL.
+- [x] Check live superuser and enabled-role MFA requirements. Restrict a
+  required session without a factor to enrollment routes; require a current,
+  account-bound MFA step for protected requests when a factor is enrolled.
+- [ ] Deliver the factor-encryption key through OpenBao and test startup,
+  enrollment, and rotation with the configured runtime secret boundary.
+- [ ] Prove TOTP, passkey, and project-owned recovery routes with the custom
+  user and every account completion path. Exclude legacy package recovery codes.
+- [ ] Enforce the consecutive-failure ceiling for each factor and provide an
+  independently verified recovery or rebinding path.
 - [ ] Require recent reauthentication for sensitive account and grant changes.
   Ensure password reset and email ownership alone cannot remove or satisfy MFA.
 - [ ] Record redacted authentication, recovery, account-state, and grant-change
@@ -124,87 +133,37 @@ Complete public account journeys before marking their checklist items done.
 
 ## Progress and Evidence
 
-In Progress. Work began on 2026-12-08 with drafts of the security and
-authentication decisions. Isolated tests showed that stock django-allauth
-65.23.1 recovery codes and rolling limits do not meet the accepted storage and
-consecutive-failure requirements. A real encryption adapter, a project-owned
-hash-only recovery route, and PostgreSQL atomic attempt reservations passed
-focused feasibility probes. The
-[authentication implementation evaluation](../../adr/0008-account-authentication-implementation.md#initial-integration-evaluation)
-records the evidence and limits. The identity adapter preserves submitted
-email spelling and enters the mandatory verification stage without activating
-the account. A curated browser account route module now has isolated signup,
-code verification and resend, case-insensitive sign-in, sign-out, recovery,
-CSRF, and account-state tests. It is not mounted in the production URL
-configuration; factor models and shared abuse controls remain pending. The
-role foundation now seeds four permission-free example roles, assigns the
-default role to new accounts, and requires an enabled role for sign-in and
-group permissions. Its migrations and session revocation hash passed a
-disposable PostgreSQL schema check; that schema was removed. An
-isolated PostgreSQL run also confirmed idle and overall expiry, role-change
-revocation, suspension, and CSRF behavior; its schema was removed. Role
-assignment changes now revoke existing sessions so a disable and reenable
-sequence cannot restore access before the next request. New passwords use
-Argon2id and the 15-character minimum; signup and reset reject known breached
-choices through a padded partial-hash query. Tests confirm legacy PBKDF2
-verification, long passphrases, and fail-closed behavior when the lookup is
-unavailable. A live lookup rejected the public test word `password`. A
-draft claim route now handles only explicitly claimable passwordless
-accounts: a one-hour link proves email control, sets the first password,
-activates the account, and does not sign it in. Ordinary password recovery
-rejects passwordless accounts, including direct reset-token completion.
-Focused tests cover generic request responses, expiry, replay, claim-flag
-changes, rate limits, CSRF, and the recovery boundary. The route remains
-unmounted until the remaining public-route controls are ready. The
-selected django-allauth headless and MFA extras now resolve in the backend
-lockfile. A dry run matched the updated lockfile to the root `.venv`, and an
-OSV audit found no known vulnerabilities in the locked dependency set. Account
-routes remain closed while their adapters and controls are built.
+**Last review:** 2026-12-09. **Status:** In progress. The decision and access
+foundation groups are complete. The account routes remain unmounted while
+their MFA and abuse controls are finished.
 
-A PostgreSQL password failure counter now reserves attempts before password
-checks and disables that authenticator after 100 consecutive failures.
-The unpublished login route returns the same denial as an unknown account, and a
-completed sign-in clears earlier failures. A disposable PostgreSQL schema
-confirmed that 120 concurrent reservations allow exactly 100; the schema was
-removed. Factor-specific limits and an independently verified unlock path remain
-pending before the account routes are published. A Valkey-backed shared cache
-now reads its connection from the private runtime file, with a Linux CI service
-and cross-process checks. Local validation covers settings and secret handling;
-its cross-process and atomic-add tests passed against a live operator-managed
-service. The Linux CI integration has not yet run. The
-[cache runbook](../../runbooks/configure-authentication-cache.md) records its
-no-eviction and capacity requirements. A draft address selector trusts forwarded
-client addresses only from configured proxy peers. Focused tests cover direct
-header spoofing, proxy chains, and missing or invalid forwarding data; the
-[proxy runbook](../../runbooks/configure-trusted-proxies.md) records its
-deployment requirements.
+**Delivered on this branch:** The accepted security decisions, role assignments,
+session limits, a curated headless account flow, the separate claim flow, password
+policy, Valkey-backed request limits, trusted proxy selection, encrypted TOTP
+storage, hash-only recovery codes, and a live MFA session gate. Isolated account
+journeys and the full 75-test backend suite passed against a disposable
+PostgreSQL test database. The
+[authentication implementation record](../../adr/0008-account-authentication-implementation.md#initial-integration-evaluation)
+owns the package feasibility findings; the
+[MFA key runbook](../../runbooks/configure-mfa-keys.md) owns key delivery and
+rotation steps.
 
-A draft MFA storage group now uses a versioned AES-GCM adapter for TOTP seeds
-and a hash-only table for single-use recovery codes. Tests exercised the real
-django-allauth TOTP storage hook, key rotation, tamper rejection, code
-replacement, and one-time redemption. Twelve concurrent PostgreSQL redemption
-attempts accepted one code exactly once; Django removed the disposable test
-database afterward. The [MFA key runbook](../../runbooks/configure-mfa-keys.md)
-records private delivery and rotation before an old key can be retired. Live
-key delivery, factor routes, factor failure limits, and account notifications
-remain pending.
+**Current blockers:** The encryption key has not been delivered to the live
+OpenBao record. Factor routes, factor-specific consecutive-failure limits, an
+independently verified recovery path, account notifications, and production mail
+configuration remain. Stock django-allauth code validation can still inspect a
+legacy package recovery-code row, so its default factor path cannot be published
+without the project-owned route and bypass checks.
 
-A draft MFA session gate now checks live superuser and enabled-role requirements.
-Superusers require MFA by default; `IDENTITY_SUPERUSER_MFA_REQUIRED` lets a
-project change that setting. A required account without an enrolled factor can
-reach only enrollment, session, CSRF, and liveness routes. An account with an
-enrolled factor cannot reach protected views until its session contains a
-current, account-bound MFA step. A legacy package recovery-code record does
-not satisfy the gate; only a future project-owned recovery route may record
-that step. Eight focused tests and the full 75-test backend suite passed
-against a disposable PostgreSQL test database. The factor routes and recovery
-completion are still unpublished, so the gate is not a completed public MFA
-journey.
+The WebAuthn baseline now explicitly requires user verification and keeps
+passwordless passkey sign-in, passkey signup, and trusted-browser bypasses off.
+Django's system check and the resolved django-allauth settings passed; no passkey
+ceremony is yet exposed.
 
-The decision owner accepted the security policy and implementation boundary
-on 2026-12-08. Next, implement and verify the full account journeys, key
-delivery, factor routes and checks, and bypass prevention.
-The current Phase 4 target remains at risk until that work is delivered.
+**Next handoff:** Complete and test the factor routes and limits as one integrated
+authentication group, then mount the account routes and verify the full lifecycle
+against PostgreSQL and the shared cache. The Phase 4 schedule remains at risk
+until those journeys and account management are delivered.
 
 ## Related Documents
 
