@@ -78,6 +78,9 @@ public journey complete only after its route and security checks work together.
 - [x] Check live superuser and enabled-role MFA requirements. Restrict a
   required session without a factor to enrollment routes; require a current,
   account-bound MFA step for protected requests when a factor is enrolled.
+- [x] Add unpublished TOTP-only login and reauthentication challenges that
+  reject legacy package recovery codes. Enforce a persistent, per-factor
+  failure ceiling and test concurrent reservations against PostgreSQL.
 - [ ] Deliver the factor-encryption key through OpenBao and test startup,
   enrollment, and rotation with the configured runtime secret boundary.
 - [ ] Prove TOTP, passkey, and project-owned recovery routes with the custom
@@ -141,8 +144,9 @@ their MFA and abuse controls are finished.
 session limits, a curated headless account flow, the separate claim flow, password
 policy, Valkey-backed request limits, trusted proxy selection, encrypted TOTP
 storage, hash-only recovery codes, and a live MFA session gate. Isolated account
-journeys and the full 75-test backend suite passed against a disposable
-PostgreSQL test database. The
+journeys and the full 79-test backend suite passed against a disposable
+PostgreSQL test database. A later focused reauthentication assertion passed
+against an isolated SQLite database. The
 [authentication implementation record](../../adr/0008-account-authentication-implementation.md#initial-integration-evaluation)
 owns the package feasibility findings; the
 [MFA key runbook](../../runbooks/configure-mfa-keys.md) owns key delivery and
@@ -151,9 +155,9 @@ rotation steps.
 **Current blockers:** The encryption key has not been delivered to the live
 OpenBao record. Factor routes, factor-specific consecutive-failure limits, an
 independently verified recovery path, account notifications, and production mail
-configuration remain. Stock django-allauth code validation can still inspect a
-legacy package recovery-code row, so its default factor path cannot be published
-without the project-owned route and bypass checks.
+configuration remain. Stock django-allauth code validation can inspect a legacy
+package recovery-code row. The curated TOTP challenge now excludes it, but the
+remaining factor paths and bypass checks must be complete before publication.
 
 The WebAuthn baseline now explicitly requires user verification and keeps
 passwordless passkey sign-in, passkey signup, and trusted-browser bypasses off.
