@@ -1,5 +1,6 @@
 """Verify the backend's private runtime configuration boundary."""
 
+import base64
 import importlib
 import json
 import os
@@ -150,6 +151,19 @@ class RuntimeSecretsTests(unittest.TestCase):
         }):
             with self.assertRaisesRegex(ImproperlyConfigured, 'Production mail delivery'):
                 load_settings_module()
+
+    def test_mfa_key_ring_is_checked_when_runtime_file_loads(self):
+        self.values['mfa_encryption_keys'] = {
+            'first': base64.b64encode(b'a' * 32).decode('ascii'),
+        }
+        self.values['mfa_active_key_id'] = 'first'
+        self.path.write_text(json.dumps(self.values))
+        with patch.dict(os.environ, {'BACKEND_SECRETS_FILE': str(self.path)}):
+            self.assertEqual(load_backend_secrets()['mfa_active_key_id'], 'first')
+            self.values['mfa_active_key_id'] = 'missing'
+            self.path.write_text(json.dumps(self.values))
+            with self.assertRaisesRegex(ImproperlyConfigured, 'active MFA encryption key'):
+                load_backend_secrets()
 
 
 if __name__ == '__main__':

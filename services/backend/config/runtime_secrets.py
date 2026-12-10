@@ -1,8 +1,11 @@
 """Load and validate private backend settings delivered at runtime."""
 
+import base64
+import binascii
 import json
 import os
 from pathlib import Path
+import re
 import stat
 from ipaddress import ip_address
 from urllib.parse import urlsplit
@@ -19,6 +22,31 @@ REQUIRED_KEYS = (
     'cache_url',
 )
 MAX_BYTES = 64 * 1024
+MFA_KEY_ID_PATTERN = re.compile(r'[a-z0-9]{1,16}\Z')
+
+
+def decode_mfa_keys(values):
+    """Validate the optional versioned TOTP key ring without disclosing values."""
+    keys = values.get('mfa_encryption_keys')
+    active = values.get('mfa_active_key_id')
+    if not isinstance(keys, dict) or not keys or not isinstance(active, str):
+        raise ImproperlyConfigured('MFA encryption keys are unavailable.')
+    decoded = {}
+    for key_id, encoded in keys.items():
+        if not isinstance(key_id, str) or not MFA_KEY_ID_PATTERN.fullmatch(key_id):
+            raise ImproperlyConfigured('MFA encryption key configuration is invalid.')
+        if not isinstance(encoded, str):
+            raise ImproperlyConfigured('MFA encryption key configuration is invalid.')
+        try:
+            key = base64.b64decode(encoded, validate=True)
+        except (binascii.Error, ValueError):
+            raise ImproperlyConfigured('MFA encryption key configuration is invalid.') from None
+        if len(key) != 32:
+            raise ImproperlyConfigured('MFA encryption key configuration is invalid.')
+        decoded[key_id] = key
+    if active not in decoded:
+        raise ImproperlyConfigured('The active MFA encryption key is unavailable.')
+    return decoded, active
 
 
 def load_backend_secrets():
@@ -100,6 +128,8 @@ def load_backend_secrets():
             raise ImproperlyConfigured('A remote cache_url must use verified TLS.')
     if values.get('cache_ca_cert') and not os.path.isabs(values['cache_ca_cert']):
         raise ImproperlyConfigured('cache_ca_cert must be an absolute path.')
+    if 'mfa_encryption_keys' in values or 'mfa_active_key_id' in values:
+        decode_mfa_keys(values)
     mail_fields = ('mail_host', 'mail_from_address', 'mail_security', 'mail_port')
     mail_configured = any(field in values for field in mail_fields)
     mail_configured |= 'mail_username' in values or 'mail_password' in values

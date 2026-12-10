@@ -3,40 +3,18 @@
 import base64
 import binascii
 import os
-import re
 
 from allauth.mfa.adapter import DefaultMFAAdapter
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from django.core.exceptions import ImproperlyConfigured
 
+from config.runtime_secrets import decode_mfa_keys
 from config.settings import runtime_secrets
 
 
-KEY_ID_PATTERN = re.compile(r'[a-z0-9]{1,16}\Z')
-
-
 def configured_mfa_keys():
-    keys = runtime_secrets.get('mfa_encryption_keys')
-    active = runtime_secrets.get('mfa_active_key_id')
-    if not isinstance(keys, dict) or not keys or not isinstance(active, str):
-        raise ImproperlyConfigured('MFA encryption keys are unavailable.')
-    decoded = {}
-    for key_id, encoded in keys.items():
-        if not isinstance(key_id, str) or not KEY_ID_PATTERN.fullmatch(key_id):
-            raise ImproperlyConfigured('MFA encryption key configuration is invalid.')
-        if not isinstance(encoded, str):
-            raise ImproperlyConfigured('MFA encryption key configuration is invalid.')
-        try:
-            key = base64.b64decode(encoded, validate=True)
-        except (binascii.Error, ValueError):
-            raise ImproperlyConfigured('MFA encryption key configuration is invalid.') from None
-        if len(key) != 32:
-            raise ImproperlyConfigured('MFA encryption key configuration is invalid.')
-        decoded[key_id] = key
-    if active not in decoded:
-        raise ImproperlyConfigured('The active MFA encryption key is unavailable.')
-    return decoded, active
+    return decode_mfa_keys(runtime_secrets)
 
 
 class MFAAdapter(DefaultMFAAdapter):

@@ -2,6 +2,10 @@
 
 import base64
 from concurrent.futures import ThreadPoolExecutor
+import json
+import os
+from pathlib import Path
+import tempfile
 from unittest.mock import patch
 
 from allauth.mfa.models import Authenticator
@@ -20,6 +24,7 @@ from apps.identity.services.recovery_codes import (
     redeem_recovery_code_with_limit, replace_recovery_codes,
 )
 from config.settings import runtime_secrets
+from config.runtime_secrets import load_backend_secrets
 
 
 SECOND_TEST_KEY = base64.b64encode(b'b' * 32).decode('ascii')
@@ -74,6 +79,41 @@ class MFAEncryptionTests(SimpleTestCase):
 
 
 class TOTPStorageTests(TestCase):
+    def test_runtime_file_supplies_enrollment_and_rotation_keys(self):
+        user = User.objects.create_user('runtime-totp@example.test', 'test-password-only-12345')
+        with tempfile.TemporaryDirectory(prefix='mfa-runtime-test-') as directory:
+            path = Path(directory) / 'backend.json'
+            values = {
+                'django_secret_key': 'test-only-' * 7,
+                'postgres_db': 'test_db',
+                'postgres_user': 'test_user',
+                'postgres_password': 'disposable-test-value',
+                'cache_url': 'redis://127.0.0.1:6379/0',
+                **TEST_KEYS,
+            }
+
+            def render():
+                path.write_text(json.dumps(values))
+                path.chmod(0o600)
+                return load_backend_secrets()
+
+            with patch.dict(os.environ, {'BACKEND_SECRETS_FILE': str(path)}):
+                with patch.dict(runtime_secrets, render(), clear=True):
+                    authenticator = TOTP.activate(user, generate_totp_secret())
+                    first = authenticator.instance.data['secret']
+                    self.assertTrue(first.startswith('v1:first:'))
+
+                    values['mfa_active_key_id'] = 'second'
+                    runtime_secrets.update(render())  # Simulate the next startup.
+                    call_command('rewrap_totp_secrets', verbosity=0)
+                    authenticator.instance.refresh_from_db()
+                    second = authenticator.instance.data['secret']
+                    self.assertTrue(second.startswith('v1:second:'))
+
+                    values['mfa_encryption_keys'] = {'second': SECOND_TEST_KEY}
+                    runtime_secrets.update(render())
+                    self.assertTrue(MFAAdapter().decrypt(second))
+
     @patch.dict(runtime_secrets, TEST_KEYS)
     def test_allauth_totp_uses_encrypted_seed(self):
         user = User.objects.create_user('totp@example.test', 'test-password-only-12345')
