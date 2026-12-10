@@ -153,7 +153,7 @@ draft claim route now handles only explicitly claimable passwordless
 accounts: a one-hour link proves email control, sets the first password,
 activates the account, and does not sign it in. Ordinary password recovery
 rejects passwordless accounts, including direct reset-token completion.
-Focused tests cover generic request responses, expiry, replay, claimability
+Focused tests cover generic request responses, expiry, replay, claim-flag
 changes, rate limits, CSRF, and the recovery boundary. The route remains
 unmounted until the remaining public-route controls are ready. The
 selected django-allauth headless and MFA extras now resolve in the backend
@@ -162,12 +162,17 @@ OSV audit found no known vulnerabilities in the locked dependency set. Account
 routes remain closed while their adapters and controls are built.
 
 A PostgreSQL password failure counter now reserves attempts before password
-checks and disables that authenticator after the 100th consecutive failure.
+checks and disables that authenticator after 100 consecutive failures.
 The unpublished login route returns the same denial as an unknown account, and a
 completed sign-in clears earlier failures. A disposable PostgreSQL schema
 confirmed that 120 concurrent reservations allow exactly 100; the schema was
-removed. Factor-specific limits, shared request-limit cache, and an independently
-verified unlock path remain pending before the account routes are published.
+removed. Factor-specific limits and an independently verified unlock path remain
+pending before the account routes are published. A draft Valkey-backed shared
+cache now reads its connection from the private runtime file, with a Linux CI
+service and cross-process checks. Local validation covers settings and secret
+handling; the Valkey integration has not yet run in CI or against a live
+operator-managed service. The [cache runbook](../../runbooks/configure-authentication-cache.md) records its
+no-eviction and capacity requirements.
 
 The decision owner accepted the security policy and implementation boundary
 on 2026-12-08. Next, implement and verify the full account journeys, shared

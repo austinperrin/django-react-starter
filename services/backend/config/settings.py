@@ -121,6 +121,33 @@ DATABASES = {
 
 
 # ======================================================================
+# SHARED CACHE
+# Rate-limit state is shared across backend workers through a dedicated
+# Valkey or Redis-compatible endpoint; the connection is supplied at runtime.
+# ======================================================================
+
+cache_options = {}
+if runtime_secrets.get('cache_username'):
+    cache_options['username'] = runtime_secrets['cache_username']
+if runtime_secrets.get('cache_password'):
+    cache_options['password'] = runtime_secrets['cache_password']
+if runtime_secrets['cache_url'].startswith('rediss://'):
+    cache_options['ssl_cert_reqs'] = 'required'
+    cache_options['ssl_check_hostname'] = True
+    if runtime_secrets.get('cache_ca_cert'):
+        cache_options['ssl_ca_certs'] = runtime_secrets['cache_ca_cert']
+
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+        'LOCATION': runtime_secrets['cache_url'],
+        'OPTIONS': cache_options,
+        'KEY_PREFIX': 'backend-auth',
+    },
+}
+
+
+# ======================================================================
 # AUTHENTICATION AND PASSWORD VALIDATION
 # ======================================================================
 

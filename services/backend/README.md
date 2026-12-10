@@ -43,10 +43,13 @@ serve requests. It does not check PostgreSQL or OpenBao readiness.
 - `apps/system/` owns service-level operational endpoints, including liveness.
 - `tests/` holds backend-wide checks; app behavior can have tests beside its app.
 
-Backend startup also requires a private runtime secrets file and PostgreSQL.
+Backend startup also requires a private runtime secrets file, PostgreSQL, and
+a shared authentication cache.
 Follow [Configure OpenBao](../../docs/runbooks/configure-openbao.md) for secret
 delivery and [Set Up Local PostgreSQL](../../docs/runbooks/setup-postgresql.md)
-for the database, migrations, and backend tests. Implementation progress is
+for the database, migrations, and backend tests. Follow
+[Configure the authentication cache](../../docs/runbooks/configure-authentication-cache.md)
+for shared request limits. Implementation progress is
 tracked in the [roadmap](../../docs/roadmap/README.md).
 
 ## First Administrator
@@ -75,5 +78,6 @@ available and always creates an account pending verification.
 - [Backend domain boundaries](../../docs/standards/backend-domains.md) - App ownership and layout.
 - [Configure OpenBao](../../docs/runbooks/configure-openbao.md) - Local secret delivery.
 - [Set Up Local PostgreSQL](../../docs/runbooks/setup-postgresql.md) - Local database setup and checks.
+- [Configure the authentication cache](../../docs/runbooks/configure-authentication-cache.md) - Shared rate-limit cache.
 - [Roadmap](../../docs/roadmap/README.md) - Backend implementation progress.
 - [Identity and authorization](../../docs/adr/0006-identity-and-authorization.md) - Account verification and sign-in requirements.

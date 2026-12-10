@@ -68,8 +68,12 @@ social-account, passwordless passkey sign-in, browser-trust, and automatic
 email-based account-linking paths in this baseline.
 
 Use django-allauth's action limits with a self-hostable cache shared across
-workers. Trust a forwarded client address only from a configured gateway that
-overwrites the header. Add a PostgreSQL-backed account-authenticator failure
+workers. Use Valkey through Django's built-in Redis cache backend as the
+self-hostable reference. Supply its connection through the private runtime
+settings file. Keep rate-limit entries until their timeout by using a
+`noeviction` policy and sufficient capacity; other Redis-compatible services
+can replace Valkey without changing the identity domain. Trust a forwarded
+client address only from a configured gateway that overwrites the header. Add a PostgreSQL-backed account-authenticator failure
 ceiling through the account adapter and MFA request checks; the rolling limits
 do not preserve a consecutive count across windows. Disable the affected
 authenticator at the ceiling and require the recovery or rebinding procedure in
@@ -94,7 +98,7 @@ before release.
 Accounts provisioned without a password remain outside ordinary password recovery.
 Only an account explicitly marked claimable can receive a separate, time-limited
 claim link at its email address. The identity domain owns that narrow claim path:
-it verifies the address, sets the first password, clears claimability, and leaves
+it verifies the address, sets the first password, clears the claim flag, and leaves
 the user signed out. A passwordless account without the claim flag has no local
 credential-attachment route. The claim request uses generic responses and
 action limits alongside the other public account routes.
@@ -136,7 +140,7 @@ Test action limits from one account across addresses and one address across
 accounts, unknown accounts, concurrent requests, multiple workers, and a trusted
 gateway. Verify the account failure bound across time windows and restarts, and
 that no alternate route bypasses it. Document cache capacity, retention, and
-deployment assumptions. Keep mail templates replaceable without changing the
+deployment assumptions in the [authentication cache runbook](../runbooks/configure-authentication-cache.md). Keep mail templates replaceable without changing the
 frontend API. Record approval and delivery evidence in the
 [Phase 4 roadmap](../roadmap/milestone-1-django-react-starter/phase-4-identity-authorization.md).
 
@@ -202,4 +206,5 @@ tracked in Phase 4.
 - [Identity and authorization](0006-identity-and-authorization.md) - Custom user and access boundaries.
 - [Account security and MFA baseline](0007-high-assurance-account-security.md) - Security requirements.
 - [Dependency management](../standards/dependencies.md) - Package review.
+- [Configure the authentication cache](../runbooks/configure-authentication-cache.md) - Shared limit-state deployment.
 - [Architecture Decision Record (ADR) standards](../standards/architecture-decisions.md) - Decision lifecycle.

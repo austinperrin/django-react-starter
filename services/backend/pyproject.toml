@@ -9,6 +9,7 @@ dependencies = [
     "django-allauth[headless,mfa]==65.23.1",
     "djangorestframework>=3.18.3,<3.19",
     "psycopg[binary]>=3.3.9,<3.4",
+    "redis>=8.2.0,<9",
 ]
 
 [dependency-groups]

@@ -39,10 +39,16 @@ settings load. The agent, not Django, authenticates to OpenBao.
    | `postgres_db` | Local database name |
    | `postgres_user` | Local database role |
    | `postgres_password` | Matching database password |
+   | `cache_url` | Shared authentication cache address, without credentials |
 
-   Create the signing key and database password with an approved random
-   generator. Enter them through the manager's protected interface; do not put
-   them in shell arguments, chat, issues, or tracked files. Give each developer
+   Add optional `cache_username` and `cache_password` fields when the cache
+   requires an ACL identity. Add `cache_ca_cert` when the endpoint uses a
+   private CA. Follow the
+   [authentication cache procedure](configure-authentication-cache.md) for
+   endpoint and TLS requirements. Create the signing key and database password
+   with an approved random generator. Enter them through the manager's
+   protected interface; do not put them in shell arguments, chat, issues, or
+   tracked files. Give each developer
    separate development access. Keep the same signing key across backend
    restarts so existing sessions continue to validate.
 2. Authenticate with your individual OpenBao identity. If OpenBao uses a
@@ -117,6 +123,7 @@ settings load. The agent, not Django, authenticates to OpenBao.
 
 - [Secret management](../adr/0002-secret-management.md) - Selected source and delivery boundary.
 - [Set Up Local PostgreSQL](setup-postgresql.md) - Local database and role preparation.
+- [Configure the authentication cache](configure-authentication-cache.md) - Shared limit-state setup.
 - [Backend](../../services/backend/README.md) - Dependency installation.
 - [Roadmap](../roadmap/README.md) - Backend implementation and verification status.
 - [Credential exposure response](secret-rotation.md) - Rotation and recovery after exposure.

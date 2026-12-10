@@ -28,6 +28,15 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+      valkey:
+        image: valkey/valkey:9.1.4
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "valkey-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     defaults:
       run:
         shell: bash
@@ -60,6 +69,7 @@ jobs:
               'postgres_db': 'ci_backend',
               'postgres_user': 'ci_backend',
               'postgres_password': os.environ['POSTGRES_PASSWORD'],
+              'cache_url': 'redis://127.0.0.1:6379/0',
           }))
           path.chmod(0o600)
           with open(os.environ['GITHUB_ENV'], 'a') as environment:

@@ -76,15 +76,17 @@ these checks mandatory.
 
 The [Backend Checks workflow](../../.github/workflows/backend.yml) runs on
 `ubuntu-24.04` for pull requests, `main` pushes, and manual dispatch. It starts
-an isolated PostgreSQL 18 service, installs the pinned `uv` executable with the
-verified tool installer, then installs the locked Python dependencies,
-creates disposable Django settings outside the checkout, then checks migrations,
-runs backend tests, and checks types. It does not need OpenBao access or GitHub
-secrets. It uses a read-only checkout and checks for source changes afterward.
+isolated PostgreSQL 18 and Valkey services, installs the pinned `uv`
+executable with the verified tool installer, then installs locked Python
+dependencies and creates disposable Django settings outside the checkout. It
+checks migrations, runs backend tests, and checks types. It does not need
+OpenBao access or GitHub secrets. It uses a read-only checkout and checks for
+source changes afterward.
 
 The PostgreSQL service and disposable credential exercise database behavior in
-CI. They do not verify local OpenBao Agent delivery or a deployed database.
-Review the PostgreSQL image tag and pinned `uv` archive under the
+CI. Valkey exercises cache sharing across processes and atomic insertion. These
+checks do not verify local OpenBao Agent delivery or deployed services.
+Review the PostgreSQL and Valkey image tags and pinned `uv` archive under the
 [dependency standard](../standards/dependencies.md). Verify this job on a live
 pull request before making its check required.
 

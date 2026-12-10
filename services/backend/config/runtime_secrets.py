@@ -4,6 +4,8 @@ import json
 import os
 from pathlib import Path
 import stat
+from ipaddress import ip_address
+from urllib.parse import urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -13,6 +15,7 @@ REQUIRED_KEYS = (
     'postgres_db',
     'postgres_user',
     'postgres_password',
+    'cache_url',
 )
 MAX_BYTES = 64 * 1024
 
@@ -68,4 +71,32 @@ def load_backend_secrets():
             raise ImproperlyConfigured(f'The runtime secret file is missing {key}.')
     if len(values['django_secret_key']) < 50:
         raise ImproperlyConfigured('The Django signing key must be at least 50 characters.')
+    try:
+        cache = urlsplit(values['cache_url'])
+        cache_host = cache.hostname
+    except ValueError:
+        raise ImproperlyConfigured('cache_url must be a valid cache address.') from None
+    if cache.query or cache.fragment:
+        raise ImproperlyConfigured('Keep cache connection options out of cache_url.')
+    if cache.username is not None or cache.password is not None:
+        raise ImproperlyConfigured('Keep cache credentials in separate runtime fields.')
+    for optional_key in ('cache_username', 'cache_password', 'cache_ca_cert'):
+        if optional_key in values and not isinstance(values[optional_key], str):
+            raise ImproperlyConfigured(f'{optional_key} must be a string.')
+    if cache.scheme not in {'redis', 'rediss', 'unix'}:
+        raise ImproperlyConfigured('cache_url must use redis, rediss, or unix.')
+    if cache.scheme == 'unix':
+        if not cache.path:
+            raise ImproperlyConfigured('A unix cache_url needs a socket path.')
+    elif not cache_host:
+        raise ImproperlyConfigured('A network cache_url needs a host.')
+    elif cache.scheme == 'redis':
+        try:
+            local = ip_address(cache_host).is_loopback
+        except ValueError:
+            local = cache_host.lower() == 'localhost'
+        if not local:
+            raise ImproperlyConfigured('A remote cache_url must use verified TLS.')
+    if values.get('cache_ca_cert') and not os.path.isabs(values['cache_ca_cert']):
+        raise ImproperlyConfigured('cache_ca_cert must be an absolute path.')
     return values
