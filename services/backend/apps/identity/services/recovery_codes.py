@@ -6,10 +6,11 @@ import secrets
 from django.db import transaction
 from django.utils import timezone
 
-from apps.identity.models import RecoveryCode, User
+from apps.identity.models import RecoveryCode, RecoveryFailure, User
 
 
 RECOVERY_CODE_COUNT = 10
+RECOVERY_FAILURE_CEILING = 100
 
 
 def _digest(code: str) -> str:
@@ -39,3 +40,22 @@ def redeem_recovery_code(user: User, code: str) -> bool:
     return RecoveryCode.objects.filter(
         user=user, digest=digest, used_at__isnull=True,
     ).update(used_at=timezone.now()) == 1
+
+
+def redeem_recovery_code_with_limit(user: User, code: str) -> bool:
+    """Consume one code or count a failure under the account's database lock."""
+    with transaction.atomic():
+        state, _ = RecoveryFailure.objects.select_for_update().get_or_create(user=user)
+        if state.disabled_at is not None or state.attempts >= RECOVERY_FAILURE_CEILING:
+            return False
+        if redeem_recovery_code(user, code):
+            state.attempts = 0
+            state.save(update_fields=['attempts'])
+            return True
+        state.attempts += 1
+        fields = ['attempts']
+        if state.attempts >= RECOVERY_FAILURE_CEILING:
+            state.disabled_at = timezone.now()
+            fields.append('disabled_at')
+        state.save(update_fields=fields)
+        return False

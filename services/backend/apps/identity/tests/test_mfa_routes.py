@@ -15,8 +15,11 @@ from django.core.cache import caches
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
-from apps.identity.models import FactorFailure, User
+from apps.identity.models import FactorFailure, RecoveryFailure, User
 from apps.identity.services.factor_failures import FACTOR_FAILURE_CEILING
+from apps.identity.services.recovery_codes import (
+    RECOVERY_FAILURE_CEILING, replace_recovery_codes,
+)
 from config.settings import runtime_secrets
 
 
@@ -127,3 +130,75 @@ class MFAChallengeRouteTests(TestCase):
             'code': code,
         }).status_code, 400)
         self.assertEqual(self.client.get('/auth/session/').status_code, 401)
+
+    def test_project_recovery_code_completes_login_once(self):
+        code = replace_recovery_codes(self.user)[0]
+        self.assertEqual(self.post_json('/auth/login/', {
+            'email': self.user.email, 'password': TEST_PASSWORD,
+        }).status_code, 401)
+        self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
+        completed = self.post_json('/auth/mfa/recovery/authenticate/', {'code': code})
+        self.assertEqual(completed.status_code, 200, completed.content)
+        self.assertEqual(self.client.get('/auth/session/').status_code, 200)
+        self.assertTrue(any(
+            record.get('type') == 'recovery_codes'
+            and record.get('source') == 'identity'
+            for record in completed.json()['data']['methods']
+        ))
+        self.assertNotIn(code, completed.content.decode())
+
+        self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
+        self.client.delete('/auth/session/', HTTP_X_CSRFTOKEN=self.csrf)
+        self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
+        self.assertEqual(self.post_json('/auth/login/', {
+            'email': self.user.email, 'password': TEST_PASSWORD,
+        }).status_code, 401)
+        self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
+        self.assertEqual(self.post_json('/auth/mfa/recovery/authenticate/', {
+            'code': code,
+        }).status_code, 400)
+
+    def test_recovery_failure_ceiling_survives_rate_window(self):
+        code = replace_recovery_codes(self.user)[0]
+        state = RecoveryFailure.objects.create(
+            user=self.user, attempts=RECOVERY_FAILURE_CEILING - 1,
+        )
+        self.assertEqual(self.post_json('/auth/login/', {
+            'email': self.user.email, 'password': TEST_PASSWORD,
+        }).status_code, 401)
+        self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
+        self.assertEqual(self.post_json('/auth/mfa/recovery/authenticate/', {
+            'code': 'invalid',
+        }).status_code, 400)
+        state.refresh_from_db()
+        self.assertEqual(state.attempts, RECOVERY_FAILURE_CEILING)
+        self.assertIsNotNone(state.disabled_at)
+        caches['default'].clear()
+        self.assertEqual(self.post_json('/auth/mfa/recovery/authenticate/', {
+            'code': code,
+        }).status_code, 400)
+        self.assertEqual(self.client.get('/auth/session/').status_code, 401)
+
+    def test_recovery_code_provides_fresh_mfa_step(self):
+        code = replace_recovery_codes(self.user)[0]
+        self.assertEqual(self.post_json('/auth/login/', {
+            'email': self.user.email, 'password': TEST_PASSWORD,
+        }).status_code, 401)
+        self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
+        totp_code = format_hotp_value(hotp_value(
+            self.secret, int(time.time()) // 30,
+        ))
+        self.assertEqual(self.post_json('/auth/mfa/authenticate/', {
+            'code': totp_code,
+        }).status_code, 200)
+        self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
+        response = self.post_json('/auth/mfa/recovery/reauthenticate/', {
+            'code': code,
+        })
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertTrue(any(
+            method.get('method') == 'mfa'
+            and method.get('type') == 'recovery_codes'
+            and method.get('reauthenticated')
+            for method in response.json()['data']['methods']
+        ))

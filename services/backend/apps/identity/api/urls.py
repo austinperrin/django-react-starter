@@ -8,6 +8,7 @@ from django.urls import path
 
 from .claim import ClaimCompleteView, ClaimRequestView
 from .mfa import TOTPAuthenticateView, TOTPReauthenticateView
+from .mfa_recovery import RecoveryAuthenticateView, RecoveryReauthenticateView
 from .recovery import ExistingPasswordRequestView, ExistingPasswordResetView
 
 
@@ -22,6 +23,8 @@ urlpatterns = [
     path('auth/login/', views.LoginView.as_api_view(client=Client.BROWSER), name='identity_login'),
     path('auth/mfa/authenticate/', TOTPAuthenticateView.as_api_view(client=Client.BROWSER), name='identity_mfa_authenticate'),
     path('auth/mfa/reauthenticate/', TOTPReauthenticateView.as_api_view(client=Client.BROWSER), name='identity_mfa_reauthenticate'),
+    path('auth/mfa/recovery/authenticate/', RecoveryAuthenticateView.as_api_view(client=Client.BROWSER), name='identity_recovery_authenticate'),
+    path('auth/mfa/recovery/reauthenticate/', RecoveryReauthenticateView.as_api_view(client=Client.BROWSER), name='identity_recovery_reauthenticate'),
     path('auth/signup/', views.SignupView.as_api_view(client=Client.BROWSER), name='identity_signup'),
     path('auth/email/verify/', views.VerifyEmailView.as_api_view(client=Client.BROWSER), name='identity_verify_email'),
     path('auth/email/resend/', views.ResendEmailVerificationCodeView.as_api_view(client=Client.BROWSER), name='identity_resend_email'),

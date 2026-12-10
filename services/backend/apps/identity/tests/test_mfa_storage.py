@@ -14,9 +14,10 @@ from django.db import connection, connections
 from django.test import SimpleTestCase, TestCase, TransactionTestCase
 
 from apps.identity.mfa_adapter import MFAAdapter
-from apps.identity.models import RecoveryCode, User
+from apps.identity.models import RecoveryCode, RecoveryFailure, User
 from apps.identity.services.recovery_codes import (
-    RECOVERY_CODE_COUNT, redeem_recovery_code, replace_recovery_codes,
+    RECOVERY_CODE_COUNT, RECOVERY_FAILURE_CEILING, redeem_recovery_code,
+    redeem_recovery_code_with_limit, replace_recovery_codes,
 )
 from config.settings import runtime_secrets
 
@@ -150,3 +151,45 @@ class RecoveryCodeConcurrencyTests(TransactionTestCase):
         with ThreadPoolExecutor(max_workers=12) as pool:
             results = list(pool.map(redeem, range(12)))
         self.assertEqual(sum(results), 1)
+
+    def test_limited_redemption_accepts_one_code_across_workers(self):
+        if connection.vendor != 'postgresql':
+            self.skipTest('PostgreSQL concurrency check')
+        user = User.objects.create_user(
+            'limited-concurrency@example.test', 'test-password-only-12345'
+        )
+        code = replace_recovery_codes(user)[0]
+
+        def redeem(_):
+            try:
+                return redeem_recovery_code_with_limit(user, code)
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=12) as pool:
+            results = list(pool.map(redeem, range(12)))
+        self.assertEqual(sum(results), 1)
+        self.assertLessEqual(
+            RecoveryFailure.objects.get(user=user).attempts, 11,
+        )
+
+    def test_limited_redemption_stops_at_ceiling_across_workers(self):
+        if connection.vendor != 'postgresql':
+            self.skipTest('PostgreSQL concurrency check')
+        user = User.objects.create_user(
+            'recovery-ceiling@example.test', 'test-password-only-12345'
+        )
+        RecoveryFailure.objects.create(user=user)
+
+        def attempt(_):
+            try:
+                return redeem_recovery_code_with_limit(user, 'invalid')
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=12) as pool:
+            results = list(pool.map(attempt, range(120)))
+        state = RecoveryFailure.objects.get(user=user)
+        self.assertFalse(any(results))
+        self.assertEqual(state.attempts, RECOVERY_FAILURE_CEILING)
+        self.assertIsNotNone(state.disabled_at)

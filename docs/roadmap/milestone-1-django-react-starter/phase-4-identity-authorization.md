@@ -81,10 +81,14 @@ public journey complete only after its route and security checks work together.
 - [x] Add unpublished TOTP-only login and reauthentication challenges that
   reject legacy package recovery codes. Enforce a persistent, per-factor
   failure ceiling and test concurrent reservations against PostgreSQL.
+- [x] Add unpublished project-owned recovery-code login and reauthentication
+  routes. Consume only hash-only codes once and enforce a persistent account
+  failure ceiling under concurrent PostgreSQL requests.
 - [ ] Deliver the factor-encryption key through OpenBao and test startup,
   enrollment, and rotation with the configured runtime secret boundary.
 - [ ] Prove TOTP, passkey, and project-owned recovery routes with the custom
-  user and every account completion path. Exclude legacy package recovery codes.
+  user and every account completion path. Add secure code issuance and
+  replacement, and exclude legacy package recovery codes.
 - [ ] Enforce the consecutive-failure ceiling for each factor and provide an
   independently verified recovery or rebinding path.
 - [ ] Require recent reauthentication for sensitive account and grant changes.
@@ -144,20 +148,21 @@ their MFA and abuse controls are finished.
 session limits, a curated headless account flow, the separate claim flow, password
 policy, Valkey-backed request limits, trusted proxy selection, encrypted TOTP
 storage, hash-only recovery codes, and a live MFA session gate. Isolated account
-journeys and the full 79-test backend suite passed against a disposable
-PostgreSQL test database. A later focused reauthentication assertion passed
-against an isolated SQLite database. The
+journeys and the full 84-test backend suite passed against a disposable
+PostgreSQL test database. The project-owned recovery routes also passed login,
+replay, reauthentication, and concurrent failure tests in that suite. The
 [authentication implementation record](../../adr/0008-account-authentication-implementation.md#initial-integration-evaluation)
 owns the package feasibility findings; the
 [MFA key runbook](../../runbooks/configure-mfa-keys.md) owns key delivery and
 rotation steps.
 
 **Current blockers:** The encryption key has not been delivered to the live
-OpenBao record. Factor routes, factor-specific consecutive-failure limits, an
-independently verified recovery path, account notifications, and production mail
-configuration remain. Stock django-allauth code validation can inspect a legacy
-package recovery-code row. The curated TOTP challenge now excludes it, but the
-remaining factor paths and bypass checks must be complete before publication.
+OpenBao record. TOTP and passkey enrollment, WebAuthn challenge limits, recovery
+code issuance and replacement, an independently verified lost-factor path,
+account notifications, and production mail configuration remain. Stock
+django-allauth code validation can inspect a legacy package recovery-code row.
+The curated TOTP and project-owned recovery routes exclude it, but the remaining
+factor paths and bypass checks must be complete before publication.
 
 The WebAuthn baseline now explicitly requires user verification and keeps
 passwordless passkey sign-in, passkey signup, and trusted-browser bypasses off.
