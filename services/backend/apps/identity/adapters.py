@@ -6,6 +6,7 @@ from allauth.account.utils import has_verified_email
 from django.db import transaction
 
 from .models import Role, RoleAssignment, User
+from .services.client_address import client_address
 from .services.password_failures import (
     finish_password_attempt, reserve_password_attempt,
 )
@@ -13,6 +14,10 @@ from .services.password_failures import (
 
 class AccountAdapter(DefaultAccountAdapter):
     """Give new local accounts the configured default role atomically."""
+
+    def get_client_ip(self, request):
+        """Use forwarded addresses only when the direct peer is trusted."""
+        return client_address(request)
 
     def save_user(self, request, user, form, commit=True):
         user = super().save_user(request, user, form, commit=False)

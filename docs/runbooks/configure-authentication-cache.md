@@ -72,5 +72,6 @@ contract.
 
 - [Authentication implementation](../adr/0008-account-authentication-implementation.md) - Account-flow and shared-limit decision.
 - [Configure OpenBao](configure-openbao.md) - Private runtime settings delivery.
+- [Configure trusted proxy addresses](configure-trusted-proxies.md) - Client-address trust for account limits.
 - [Backend](../../services/backend/README.md) - Dependency setup and service layout.
 - [Phase 4 roadmap](../roadmap/milestone-1-django-react-starter/phase-4-identity-authorization.md) - Delivery and verification progress.

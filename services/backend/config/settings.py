@@ -8,6 +8,8 @@ import os
 from ipaddress import ip_address
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 from .runtime_secrets import load_backend_secrets
 
 # ======================================================================
@@ -27,6 +29,16 @@ SECRET_KEY = runtime_secrets['django_secret_key']
 DEBUG = os.environ.get('BACKEND_DEBUG') == '1'
 
 ALLOWED_HOSTS: list[str] = []
+
+proxy_addresses = os.environ.get('BACKEND_TRUSTED_PROXY_IPS', '')
+try:
+    TRUSTED_PROXY_IPS = frozenset(
+        ip_address(address.strip()) for address in proxy_addresses.split(',')
+    ) if proxy_addresses else frozenset()
+except ValueError:
+    raise ImproperlyConfigured(
+        'BACKEND_TRUSTED_PROXY_IPS must contain only IP addresses.'
+    ) from None
 
 
 # ======================================================================

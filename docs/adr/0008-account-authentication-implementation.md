@@ -73,9 +73,12 @@ self-hostable reference. Supply its connection through the private runtime
 settings file. Keep rate-limit entries until their timeout by using a
 `noeviction` policy and sufficient capacity; other Redis-compatible services
 can replace Valkey without changing the identity domain. Trust a forwarded
-client address only from a configured gateway that overwrites the header. Add a PostgreSQL-backed account-authenticator failure
-ceiling through the account adapter and MFA request checks; the rolling limits
-do not preserve a consecutive count across windows. Disable the affected
+client address only when the direct peer is an explicitly configured proxy;
+select the nearest untrusted address from the right of its forwarded chain.
+A direct client cannot select a rate-limit address with a request header.
+Add a PostgreSQL-backed account-authenticator failure ceiling through the
+account adapter and MFA request checks; the rolling limits do not preserve a
+consecutive count across windows. Disable the affected
 authenticator at the ceiling and require the recovery or rebinding procedure in
 ADR-0007. Option B does not include django-axes. A gateway may add address
 limits without replacing account-key protection.
@@ -140,7 +143,11 @@ Test action limits from one account across addresses and one address across
 accounts, unknown accounts, concurrent requests, multiple workers, and a trusted
 gateway. Verify the account failure bound across time windows and restarts, and
 that no alternate route bypasses it. Document cache capacity, retention, and
-deployment assumptions in the [authentication cache runbook](../runbooks/configure-authentication-cache.md). Keep mail templates replaceable without changing the
+deployment assumptions in the
+[authentication cache runbook](../runbooks/configure-authentication-cache.md).
+Follow the
+[trusted proxy procedure](../runbooks/configure-trusted-proxies.md) when a gateway
+fronts the backend. Keep mail templates replaceable without changing the
 frontend API. Record approval and delivery evidence in the
 [Phase 4 roadmap](../roadmap/milestone-1-django-react-starter/phase-4-identity-authorization.md).
 
@@ -207,4 +214,5 @@ tracked in Phase 4.
 - [Account security and MFA baseline](0007-high-assurance-account-security.md) - Security requirements.
 - [Dependency management](../standards/dependencies.md) - Package review.
 - [Configure the authentication cache](../runbooks/configure-authentication-cache.md) - Shared limit-state deployment.
+- [Configure trusted proxy addresses](../runbooks/configure-trusted-proxies.md) - Client-address trust.
 - [Architecture Decision Record (ADR) standards](../standards/architecture-decisions.md) - Decision lifecycle.

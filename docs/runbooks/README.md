@@ -16,6 +16,7 @@ and recovery actions. Link to the owning standard for policy and conventions.
 | [Configure OpenBao for local backend development](configure-openbao.md) | Supply Django settings through a private Agent-rendered file |
 | [Set up local PostgreSQL](setup-postgresql.md) | Create a local database and run backend migrations and tests |
 | [Configure the authentication cache](configure-authentication-cache.md) | Share account request limits across backend workers |
+| [Configure trusted proxy addresses](configure-trusted-proxies.md) | Resolve client addresses for account limits behind a gateway |
 | [Issue triage](issue-triage.md) | Review incoming requests and reassess open work |
 | [Dependency maintenance](dependency-maintenance.md) | Review automated and manual dependency updates |
 | [Release process](release-process.md) | Verify and publish a reviewed repository version |

@@ -167,16 +167,21 @@ The unpublished login route returns the same denial as an unknown account, and a
 completed sign-in clears earlier failures. A disposable PostgreSQL schema
 confirmed that 120 concurrent reservations allow exactly 100; the schema was
 removed. Factor-specific limits and an independently verified unlock path remain
-pending before the account routes are published. A draft Valkey-backed shared
-cache now reads its connection from the private runtime file, with a Linux CI
-service and cross-process checks. Local validation covers settings and secret
-handling; the Valkey integration has not yet run in CI or against a live
-operator-managed service. The [cache runbook](../../runbooks/configure-authentication-cache.md) records its
-no-eviction and capacity requirements.
+pending before the account routes are published. A Valkey-backed shared cache
+now reads its connection from the private runtime file, with a Linux CI service
+and cross-process checks. Local validation covers settings and secret handling;
+its cross-process and atomic-add tests passed against a live operator-managed
+service. The Linux CI integration has not yet run. The
+[cache runbook](../../runbooks/configure-authentication-cache.md) records its
+no-eviction and capacity requirements. A draft address selector trusts forwarded
+client addresses only from configured proxy peers. Focused tests cover direct
+header spoofing, proxy chains, and missing or invalid forwarding data; the
+[proxy runbook](../../runbooks/configure-trusted-proxies.md) records its
+deployment requirements.
 
 The decision owner accepted the security policy and implementation boundary
-on 2026-12-08. Next, implement and verify the full account journeys, shared
-cache, proxy trust, key rotation, factor checks, and bypass prevention.
+on 2026-12-08. Next, implement and verify the full account journeys, key
+rotation, factor checks, and bypass prevention.
 The current Phase 4 target remains at risk until that work is delivered.
 
 ## Related Documents
@@ -185,3 +190,7 @@ The current Phase 4 target remains at risk until that work is delivered.
 - [Backend baseline](phase-3-backend.md) - PostgreSQL and API prerequisites.
 - [Architecture Decision Records (ADRs) index](../../adr/README.md) - Decision status.
 - [Identity and authorization](../../adr/0006-identity-and-authorization.md) - Accepted account and access boundaries.
+- [Account security and MFA baseline](../../adr/0007-high-assurance-account-security.md) - Factor and abuse-control requirements.
+- [Authentication implementation](../../adr/0008-account-authentication-implementation.md) - Selected account-flow tools.
+- [Configure the authentication cache](../../runbooks/configure-authentication-cache.md) - Shared request-limit setup.
+- [Configure trusted proxy addresses](../../runbooks/configure-trusted-proxies.md) - Client-address trust setup.

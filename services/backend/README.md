@@ -49,8 +49,9 @@ Follow [Configure OpenBao](../../docs/runbooks/configure-openbao.md) for secret
 delivery and [Set Up Local PostgreSQL](../../docs/runbooks/setup-postgresql.md)
 for the database, migrations, and backend tests. Follow
 [Configure the authentication cache](../../docs/runbooks/configure-authentication-cache.md)
-for shared request limits. Implementation progress is
-tracked in the [roadmap](../../docs/roadmap/README.md).
+for shared request limits. When a gateway fronts the backend, follow
+[Configure trusted proxy addresses](../../docs/runbooks/configure-trusted-proxies.md).
+Implementation progress is tracked in the [roadmap](../../docs/roadmap/README.md).
 
 ## First Administrator
 
@@ -79,5 +80,6 @@ available and always creates an account pending verification.
 - [Configure OpenBao](../../docs/runbooks/configure-openbao.md) - Local secret delivery.
 - [Set Up Local PostgreSQL](../../docs/runbooks/setup-postgresql.md) - Local database setup and checks.
 - [Configure the authentication cache](../../docs/runbooks/configure-authentication-cache.md) - Shared rate-limit cache.
+- [Configure trusted proxy addresses](../../docs/runbooks/configure-trusted-proxies.md) - Client-address handling.
 - [Roadmap](../../docs/roadmap/README.md) - Backend implementation progress.
 - [Identity and authorization](../../docs/adr/0006-identity-and-authorization.md) - Account verification and sign-in requirements.
