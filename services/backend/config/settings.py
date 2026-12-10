@@ -186,6 +186,7 @@ HEADLESS_FRONTEND_URLS = {
     'account_reset_password_from_key': '/account/password/reset/key/{key}',
     'account_signup': '/account/signup',
 }
+MFA_ADAPTER = 'apps.identity.mfa_adapter.MFAAdapter'
 MFA_SUPPORTED_TYPES = ['totp', 'webauthn']
 
 PASSWORD_HASHERS = [

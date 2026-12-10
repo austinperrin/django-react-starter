@@ -179,9 +179,19 @@ header spoofing, proxy chains, and missing or invalid forwarding data; the
 [proxy runbook](../../runbooks/configure-trusted-proxies.md) records its
 deployment requirements.
 
+A draft MFA storage group now uses a versioned AES-GCM adapter for TOTP seeds
+and a hash-only table for single-use recovery codes. Tests exercised the real
+django-allauth TOTP storage hook, key rotation, tamper rejection, code
+replacement, and one-time redemption. Twelve concurrent PostgreSQL redemption
+attempts accepted one code exactly once; Django removed the disposable test
+database afterward. The [MFA key runbook](../../runbooks/configure-mfa-keys.md)
+records private delivery and rotation before an old key can be retired. Live
+key delivery, factor routes, factor failure limits, and account notifications
+remain pending.
+
 The decision owner accepted the security policy and implementation boundary
 on 2026-12-08. Next, implement and verify the full account journeys, key
-rotation, factor checks, and bypass prevention.
+delivery, factor routes and checks, and bypass prevention.
 The current Phase 4 target remains at risk until that work is delivered.
 
 ## Related Documents
@@ -194,3 +204,4 @@ The current Phase 4 target remains at risk until that work is delivered.
 - [Authentication implementation](../../adr/0008-account-authentication-implementation.md) - Selected account-flow tools.
 - [Configure the authentication cache](../../runbooks/configure-authentication-cache.md) - Shared request-limit setup.
 - [Configure trusted proxy addresses](../../runbooks/configure-trusted-proxies.md) - Client-address trust setup.
+- [Configure MFA keys](../../runbooks/configure-mfa-keys.md) - TOTP key delivery and rotation.

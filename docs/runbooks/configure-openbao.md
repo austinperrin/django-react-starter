@@ -41,6 +41,8 @@ settings load. The agent, not Django, authenticates to OpenBao.
    | `postgres_password` | Matching database password |
    | `cache_url` | Shared authentication cache address, without credentials |
 
+   Add `mfa_encryption_keys` and `mfa_active_key_id` before TOTP enrollment;
+   follow [Configure MFA keys](configure-mfa-keys.md) for generation and rotation.
    Add optional `cache_username` and `cache_password` fields when the cache
    requires an ACL identity. Add `cache_ca_cert` when the endpoint uses a
    private CA. Follow the
@@ -124,6 +126,7 @@ settings load. The agent, not Django, authenticates to OpenBao.
 - [Secret management](../adr/0002-secret-management.md) - Selected source and delivery boundary.
 - [Set Up Local PostgreSQL](setup-postgresql.md) - Local database and role preparation.
 - [Configure the authentication cache](configure-authentication-cache.md) - Shared limit-state setup.
+- [Configure MFA keys](configure-mfa-keys.md) - TOTP key delivery and rotation.
 - [Backend](../../services/backend/README.md) - Dependency installation.
 - [Roadmap](../roadmap/README.md) - Backend implementation and verification status.
 - [Credential exposure response](secret-rotation.md) - Rotation and recovery after exposure.

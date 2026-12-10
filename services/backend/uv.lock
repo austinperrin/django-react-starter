@@ -134,6 +134,7 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "argon2-cffi" },
+    { name = "cryptography" },
     { name = "django" },
     { name = "django-allauth", extra = ["headless", "mfa"] },
     { name = "djangorestframework" },
@@ -151,6 +152,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "argon2-cffi", specifier = ">=25.1.0,<26" },
+    { name = "cryptography", specifier = ">=51.0.1,<52" },
     { name = "django", specifier = ">=6.1.4,<6.2" },
     { name = "django-allauth", extras = ["headless", "mfa"], specifier = "==65.23.1" },
     { name = "djangorestframework", specifier = ">=3.18.3,<3.19" },

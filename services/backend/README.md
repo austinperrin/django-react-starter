@@ -51,7 +51,9 @@ for the database, migrations, and backend tests. Follow
 [Configure the authentication cache](../../docs/runbooks/configure-authentication-cache.md)
 for shared request limits. When a gateway fronts the backend, follow
 [Configure trusted proxy addresses](../../docs/runbooks/configure-trusted-proxies.md).
-Implementation progress is tracked in the [roadmap](../../docs/roadmap/README.md).
+Follow [Configure MFA keys](../../docs/runbooks/configure-mfa-keys.md) before
+TOTP enrollment. Implementation progress is tracked in the
+[roadmap](../../docs/roadmap/README.md).
 
 ## First Administrator
 
@@ -81,5 +83,6 @@ available and always creates an account pending verification.
 - [Set Up Local PostgreSQL](../../docs/runbooks/setup-postgresql.md) - Local database setup and checks.
 - [Configure the authentication cache](../../docs/runbooks/configure-authentication-cache.md) - Shared rate-limit cache.
 - [Configure trusted proxy addresses](../../docs/runbooks/configure-trusted-proxies.md) - Client-address handling.
+- [Configure MFA keys](../../docs/runbooks/configure-mfa-keys.md) - TOTP key delivery and rotation.
 - [Roadmap](../../docs/roadmap/README.md) - Backend implementation progress.
 - [Identity and authorization](../../docs/adr/0006-identity-and-authorization.md) - Account verification and sign-in requirements.

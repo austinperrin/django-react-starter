@@ -215,4 +215,5 @@ tracked in Phase 4.
 - [Dependency management](../standards/dependencies.md) - Package review.
 - [Configure the authentication cache](../runbooks/configure-authentication-cache.md) - Shared limit-state deployment.
 - [Configure trusted proxy addresses](../runbooks/configure-trusted-proxies.md) - Client-address trust.
+- [Configure MFA keys](../runbooks/configure-mfa-keys.md) - TOTP key delivery and rotation.
 - [Architecture Decision Record (ADR) standards](../standards/architecture-decisions.md) - Decision lifecycle.
