@@ -189,6 +189,18 @@ records private delivery and rotation before an old key can be retired. Live
 key delivery, factor routes, factor failure limits, and account notifications
 remain pending.
 
+A draft MFA session gate now checks live superuser and enabled-role requirements.
+Superusers require MFA by default; `IDENTITY_SUPERUSER_MFA_REQUIRED` lets a
+project change that setting. A required account without an enrolled factor can
+reach only enrollment, session, CSRF, and liveness routes. An account with an
+enrolled factor cannot reach protected views until its session contains a
+current, account-bound MFA step. A legacy package recovery-code record does
+not satisfy the gate; only a future project-owned recovery route may record
+that step. Eight focused tests and the full 75-test backend suite passed
+against a disposable PostgreSQL test database. The factor routes and recovery
+completion are still unpublished, so the gate is not a completed public MFA
+journey.
+
 The decision owner accepted the security policy and implementation boundary
 on 2026-12-08. Next, implement and verify the full account journeys, key
 delivery, factor routes and checks, and bypass prevention.

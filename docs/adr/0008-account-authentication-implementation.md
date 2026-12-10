@@ -94,6 +94,7 @@ and reauthentication routes. Place those routes before the package's headless
 URLs; use subclasses of its headless views to finish the same pending login and
 record the MFA step. Do not expose a second login path. This narrow integration
 currently calls the package's internal `record_authentication` function.
+The session gate also reads its internal `get_authentication_records` function.
 Pin django-allauth and rerun route, session, recovery, and bypass regression
 tests when it changes. If that contract stops working, revise this choice
 before release.

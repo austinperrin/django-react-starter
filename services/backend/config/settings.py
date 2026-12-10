@@ -76,6 +76,7 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'apps.identity.middleware.sessions.SessionLimitMiddleware',
+    'apps.identity.middleware.mfa_enrollment.MFAEnrollmentMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'allauth.account.middleware.AccountMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
@@ -188,6 +189,7 @@ HEADLESS_FRONTEND_URLS = {
 }
 MFA_ADAPTER = 'apps.identity.mfa_adapter.MFAAdapter'
 MFA_SUPPORTED_TYPES = ['totp', 'webauthn']
+IDENTITY_SUPERUSER_MFA_REQUIRED = True
 
 PASSWORD_HASHERS = [
     'django.contrib.auth.hashers.Argon2PasswordHasher',
