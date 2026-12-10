@@ -41,6 +41,19 @@ settings load. The agent, not Django, authenticates to OpenBao.
    | `postgres_password` | Matching database password |
    | `cache_url` | Shared authentication cache address, without credentials |
 
+   For an environment that sends account mail, also provide these fields in
+   the same private record. Django refuses non-debug startup without them.
+   Local debug sessions may use the console mail backend until a mail service
+   is configured.
+
+   | Field | Purpose |
+   | :--- | :--- |
+   | `mail_host` | SMTP server name validated by TLS |
+   | `mail_port` | SMTP TCP port as a JSON number |
+   | `mail_security` | `starttls` or `tls` |
+   | `mail_from_address` | Sender address for account messages |
+   | `mail_username`, `mail_password` | Both fields when the SMTP server requires authentication |
+
    Add `mfa_encryption_keys` and `mfa_active_key_id` before TOTP enrollment;
    follow [Configure MFA keys](configure-mfa-keys.md) for generation and rotation.
    Add optional `cache_username` and `cache_password` fields when the cache
@@ -106,6 +119,9 @@ settings load. The agent, not Django, authenticates to OpenBao.
    readable by other users, malformed, or missing required values. Set
    `POSTGRES_HOST` and `POSTGRES_PORT` only if the local database does not
    use the defaults `127.0.0.1` and `5432`.
+   For mail delivery, use a trusted SMTP server with a certificate matching
+   `mail_host`. Test registration and recovery with a controlled mailbox before
+   exposing account routes. Do not place SMTP credentials in shell variables.
 
 ## Verification and Recovery
 

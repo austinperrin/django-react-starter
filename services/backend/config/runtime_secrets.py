@@ -7,7 +7,8 @@ import stat
 from ipaddress import ip_address
 from urllib.parse import urlsplit
 
-from django.core.exceptions import ImproperlyConfigured
+from django.core.exceptions import ImproperlyConfigured, ValidationError
+from django.core.validators import validate_email
 
 
 REQUIRED_KEYS = (
@@ -99,4 +100,29 @@ def load_backend_secrets():
             raise ImproperlyConfigured('A remote cache_url must use verified TLS.')
     if values.get('cache_ca_cert') and not os.path.isabs(values['cache_ca_cert']):
         raise ImproperlyConfigured('cache_ca_cert must be an absolute path.')
+    mail_fields = ('mail_host', 'mail_from_address', 'mail_security', 'mail_port')
+    mail_configured = any(field in values for field in mail_fields)
+    mail_configured |= 'mail_username' in values or 'mail_password' in values
+    if mail_configured:
+        for field in ('mail_host', 'mail_from_address', 'mail_security'):
+            if not isinstance(values.get(field), str) or not values[field]:
+                raise ImproperlyConfigured(f'Mail delivery requires {field}.')
+        if values['mail_security'] not in {'starttls', 'tls'}:
+            raise ImproperlyConfigured('mail_security must be starttls or tls.')
+        port = values.get('mail_port')
+        if type(port) is not int or not 1 <= port <= 65535:
+            raise ImproperlyConfigured('mail_port must be a valid TCP port.')
+        try:
+            validate_email(values['mail_from_address'])
+        except ValidationError:
+            raise ImproperlyConfigured(
+                'mail_from_address must be a valid email address.'
+            ) from None
+        for field in ('mail_username', 'mail_password'):
+            if field in values and (
+                not isinstance(values[field], str) or not values[field]
+            ):
+                raise ImproperlyConfigured(f'{field} must be a nonempty string.')
+        if bool(values.get('mail_username')) != bool(values.get('mail_password')):
+            raise ImproperlyConfigured('Mail authentication needs both username and password.')
     return values

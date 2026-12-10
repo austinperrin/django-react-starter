@@ -266,11 +266,26 @@ STATIC_URL = 'static/'
 # EMAIL DELIVERY
 # ======================================================================
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
+if runtime_secrets.get('mail_host'):
+    DEFAULT_FROM_EMAIL = runtime_secrets['mail_from_address']
+    MAILERS = {
+        'default': {
+            'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
+            'OPTIONS': {
+                'host': runtime_secrets['mail_host'],
+                'port': runtime_secrets['mail_port'],
+                'username': runtime_secrets.get('mail_username'),
+                'password': runtime_secrets.get('mail_password'),
+                'use_tls': runtime_secrets['mail_security'] == 'starttls',
+                'use_ssl': runtime_secrets['mail_security'] == 'tls',
+                'timeout': 10,
+            },
+        },
+    }
+elif DEBUG:
+    MAILERS = {'default': {'BACKEND': 'django.core.mail.backends.console.EmailBackend'}}
+else:
+    raise ImproperlyConfigured('Production mail delivery requires runtime SMTP settings.')
 
 
 # ======================================================================

@@ -70,6 +70,10 @@ jobs:
               'postgres_user': 'ci_backend',
               'postgres_password': os.environ['POSTGRES_PASSWORD'],
               'cache_url': 'redis://127.0.0.1:6379/0',
+              'mail_host': 'mail.example.test',
+              'mail_port': 587,
+              'mail_security': 'starttls',
+              'mail_from_address': 'accounts@example.test',
           }))
           path.chmod(0o600)
           with open(os.environ['GITHUB_ENV'], 'a') as environment:

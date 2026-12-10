@@ -22,14 +22,17 @@ decisions when implementing the account flows.
 Each group should leave a testable result and a clear handoff to the next group.
 Track tested building blocks separately from published account journeys. Mark a
 public journey complete only after its route and security checks work together.
+Complete each group before starting the next. Group 3 prepares and verifies the
+account flows behind closed routes. Group 4 adds the MFA controls, publishes
+those routes, and verifies the public account journeys.
 
 | Order | Result | Depends on |
 | :--- | :--- | :--- |
 | 1. Decide and prove | Evaluate MFA storage and account-level failure limits, then approve the security and implementation decisions | Phase 3 and ADR-0006 |
 | 2. Establish access foundations | Roles, account eligibility, sessions, CSRF, limits, and revocation work against PostgreSQL | Approved decisions |
-| 3. Complete local account lifecycle | One public registration, verification, sign-in, recovery, and account-claim path with shared abuse controls | Access foundations |
-| 4. Complete authentication assurance | Passkeys, TOTP, recovery codes, restricted enrollment, recent reauthentication, and security events protect the account flow | Lifecycle and MFA proof |
-| 5. Complete account management | Self-service, role and attribute authorization, and protected account and grant APIs use the same assurance rules | Authentication assurance |
+| 3. Prepare local account lifecycle | Registration, verification, sign-in, recovery, and claim flows pass isolated tests behind closed routes | Access foundations |
+| 4. Complete authentication assurance and publish account routes | MFA controls protect the account flow; public account journeys pass with those controls | Prepared account flows and accepted security decisions |
+| 5. Complete account management | Self-service, role and attribute authorization, and protected account and grant APIs use the same assurance rules | Published account journeys and authentication assurance |
 | 6. Verify Phase 4 | Full user and administrator journeys pass against PostgreSQL, including denied and recovery paths | All preceding groups |
 
 ## Development Checklist
@@ -51,26 +54,24 @@ public journey complete only after its route and security checks work together.
   idle and overall limits, account-wide revocation, and account-state checks on
   existing sessions.
 
-### 3. Complete local account lifecycle
+### 3. Prepare local account lifecycle
 
+- [x] Apply the selected password baseline: long passphrases, common and
+  compromised-choice screening, Argon2id for new hashes, and verification of
+  earlier supported hashes.
+- [x] Add a shared Valkey cache, trusted client-address selection, generic
+  claim and recovery request responses, and a persistent password-authenticator
+  failure ceiling.
 - [x] Build and test one curated browser route set for registration, email
   verification and resend, sign-in and sign-out, password recovery, and
   current-user access. Keep it unmounted until the assurance checks are ready.
 - [x] Build and test a distinct claim flow for explicitly claimable accounts
   created without a password. Keep ordinary recovery unavailable to other
   passwordless accounts.
-- [x] Add a shared Valkey cache, trusted client-address selection, generic
-  claim and recovery request responses, and a persistent password-authenticator
-  failure ceiling.
-- [x] Apply the selected password baseline: long passphrases, common and
-  compromised-choice screening, Argon2id for new hashes, and verification of
-  earlier supported hashes.
-- [ ] Finish shared limits for every public action, factor-specific failure
-  limits, local mail tests, and configurable production mail delivery.
-- [ ] Mount and verify the complete account journeys, including MFA gates and
-  denied paths, against PostgreSQL.
+- [x] Finish shared limits for signup, verification, recovery, claim, and
+  sign-in, plus local mail tests and configurable production mail delivery.
 
-### 4. Complete authentication assurance
+### 4. Complete authentication assurance and publish account routes
 
 - [x] Encrypt TOTP seeds with versioned keys and store only hashes of
   project-owned, single-use recovery codes. Test rotation, tampering, and
@@ -86,15 +87,18 @@ public journey complete only after its route and security checks work together.
   failure ceiling under concurrent PostgreSQL requests.
 - [ ] Deliver the factor-encryption key through OpenBao and test startup,
   enrollment, and rotation with the configured runtime secret boundary.
-- [ ] Prove TOTP, passkey, and project-owned recovery routes with the custom
-  user and every account completion path. Add secure code issuance and
-  replacement, and exclude legacy package recovery codes.
-- [ ] Enforce the consecutive-failure ceiling for each factor and provide an
-  independently verified recovery or rebinding path.
 - [ ] Require recent reauthentication for sensitive account and grant changes.
   Ensure password reset and email ownership alone cannot remove or satisfy MFA.
+- [ ] Add TOTP and passkey enrollment and protected factor management. Issue
+  and replace project-owned recovery codes securely.
+- [ ] Enforce the consecutive-failure ceiling for each factor and provide an
+  independently verified recovery or rebinding path.
 - [ ] Record redacted authentication, recovery, account-state, and grant-change
   events without credentials, tokens, or recovery codes.
+- [ ] Prove TOTP, passkey, and project-owned recovery routes with the custom
+  user and every account completion path. Exclude legacy package recovery codes.
+- [ ] Mount and verify the complete account journeys, including MFA gates and
+  denied paths, against PostgreSQL.
 
 ### 5. Complete account management
 
@@ -140,26 +144,29 @@ public journey complete only after its route and security checks work together.
 
 ## Progress and Evidence
 
-**Last review:** 2026-12-09. **Status:** In progress. The decision and access
-foundation groups are complete. The account routes remain unmounted while
-their MFA and abuse controls are finished.
+**Last review:** 2026-12-09. **Status:** In progress. Groups 1 through 3 are
+complete. The account routes remain unmounted while Group 4 finishes MFA
+controls and tests the public account journeys.
 
 **Delivered on this branch:** The accepted security decisions, role assignments,
 session limits, a curated headless account flow, the separate claim flow, password
-policy, Valkey-backed request limits, trusted proxy selection, encrypted TOTP
-storage, hash-only recovery codes, and a live MFA session gate. Isolated account
-journeys and the full 84-test backend suite passed against a disposable
-PostgreSQL test database. The project-owned recovery routes also passed login,
+policy, Valkey-backed request limits, trusted proxy selection, SMTP configuration
+through private runtime settings, encrypted TOTP storage, hash-only recovery
+codes, and a live MFA session gate. Isolated account
+journeys and the full backend suite passed against a disposable PostgreSQL
+test database. Group 3's signup, recovery, and failed-login limits passed
+cross-address tests; verification resend and claim limits passed isolated tests.
+The project-owned recovery routes also passed login,
 replay, reauthentication, and concurrent failure tests in that suite. The
 [authentication implementation record](../../adr/0008-account-authentication-implementation.md#initial-integration-evaluation)
 owns the package feasibility findings; the
 [MFA key runbook](../../runbooks/configure-mfa-keys.md) owns key delivery and
 rotation steps.
 
-**Current blockers:** The encryption key has not been delivered to the live
-OpenBao record. TOTP and passkey enrollment, WebAuthn challenge limits, recovery
-code issuance and replacement, an independently verified lost-factor path,
-account notifications, and production mail configuration remain. Stock
+**Current blockers:** Group 4 needs the MFA encryption key in OpenBao, TOTP
+and passkey enrollment, WebAuthn challenge
+limits, recovery-code issuance and replacement, an independently verified
+lost-factor path, and account notifications. Stock
 django-allauth code validation can inspect a legacy package recovery-code row.
 The curated TOTP and project-owned recovery routes exclude it, but the remaining
 factor paths and bypass checks must be complete before publication.
@@ -169,10 +176,10 @@ passwordless passkey sign-in, passkey signup, and trusted-browser bypasses off.
 Django's system check and the resolved django-allauth settings passed; no passkey
 ceremony is yet exposed.
 
-**Next handoff:** Complete and test the factor routes and limits as one integrated
-authentication group, then mount the account routes and verify the full lifecycle
-against PostgreSQL and the shared cache. The Phase 4 schedule remains at risk
-until those journeys and account management are delivered.
+**Next handoff:** Complete Group 4's factor integration, then publish the account routes.
+Continue with Group 5 account management and Group 6 verification. The Phase 4
+schedule remains at risk until those journeys and account management are
+delivered.
 
 ## Related Documents
 
