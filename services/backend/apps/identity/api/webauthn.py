@@ -38,6 +38,9 @@ class LimitedWebAuthnInput:
         if not auth.get_state():
             raise get_mfa_adapter().validation_error('incorrect_code')
         parsed = auth.parse_authentication_response(credential)
+        client_data = parsed.response.client_data
+        if client_data.cross_origin or client_data.top_origin is not None:
+            raise get_mfa_adapter().validation_error('incorrect_code')
         candidate = auth.get_authenticator_by_credential_id(user, parsed.raw_id)
         if candidate is None:
             raise get_mfa_adapter().validation_error('incorrect_code')

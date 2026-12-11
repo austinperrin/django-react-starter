@@ -3,6 +3,7 @@
 import base64
 import json
 import time
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from allauth.account.models import EmailAddress
@@ -32,6 +33,9 @@ TEST_KEYS = {
     'mfa_active_key_id': 'test',
 }
 TEST_MAILERS = {'default': {'BACKEND': 'django.core.mail.backends.locmem.EmailBackend'}}
+SAME_ORIGIN_REGISTRATION = SimpleNamespace(response=SimpleNamespace(
+    client_data=SimpleNamespace(cross_origin=False, top_origin=None),
+))
 
 
 @override_settings(ROOT_URLCONF='apps.identity.api.urls', MAILERS=TEST_MAILERS)
@@ -189,7 +193,8 @@ class FactorManagementTests(TestCase):
             'code': codes[1],
         }).status_code, 200)
         self.assertEqual(self.client.get('/auth/webauthn/').status_code, 200)
-        with patch('allauth.mfa.webauthn.internal.auth.parse_registration_response'), patch(
+        with patch('allauth.mfa.webauthn.internal.auth.parse_registration_response',
+                   return_value=SAME_ORIGIN_REGISTRATION), patch(
             'allauth.mfa.webauthn.internal.auth.complete_registration'
         ):
             rebound = self.post('/auth/webauthn/', {
@@ -263,7 +268,8 @@ class FactorManagementTests(TestCase):
         self.assertIn('creation_options', options.json()['data'])
         forbidden = self.client.get('/auth/webauthn/?passwordless')
         self.assertEqual(forbidden.status_code, 400)
-        with patch('allauth.mfa.webauthn.internal.auth.parse_registration_response'), patch(
+        with patch('allauth.mfa.webauthn.internal.auth.parse_registration_response',
+                   return_value=SAME_ORIGIN_REGISTRATION), patch(
             'allauth.mfa.webauthn.internal.auth.complete_registration'
         ):
             created = self.post('/auth/webauthn/', {

@@ -5,8 +5,10 @@ from allauth.account.adapter import get_adapter
 from allauth.account.models import EmailAddress
 from allauth.core import ratelimit
 from allauth.headless.base.views import AuthenticatedAPIView
-from allauth.headless.mfa import views
+from allauth.headless.mfa import inputs, views
+from allauth.mfa.adapter import get_adapter as get_mfa_adapter
 from allauth.mfa.models import Authenticator
+from allauth.mfa.webauthn.internal import auth as webauthn_auth
 from django.db import transaction
 from django.http import JsonResponse
 
@@ -62,7 +64,22 @@ class ManageTOTPView(RecentFactorChangeMixin, views.ManageTOTPView):
             return _finish_factor_change(request, response)
 
 
+class SameOriginAddWebAuthnInput(inputs.AddWebAuthnInput):
+    """Reject browser ceremonies embedded under a different top-level origin."""
+
+    def clean(self):
+        credential = self.cleaned_data.get('credential')
+        if credential:
+            parsed = webauthn_auth.parse_registration_response(credential)
+            client_data = parsed.response.client_data
+            if client_data.cross_origin or client_data.top_origin is not None:
+                raise get_mfa_adapter().validation_error('incorrect_code')
+        return super().clean()
+
+
 class ManageWebAuthnView(RecentFactorChangeMixin, views.ManageWebAuthnView):
+    input_class = {**views.ManageWebAuthnView.input_class, 'POST': SameOriginAddWebAuthnInput}
+
     def get(self, request, *args, **kwargs):
         if 'passwordless' in request.GET:
             return JsonResponse({'error': 'passwordless_disabled'}, status=400)

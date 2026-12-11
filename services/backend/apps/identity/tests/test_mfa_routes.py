@@ -228,6 +228,7 @@ class MFAChallengeRouteTests(TestCase):
         self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
         parsed = SimpleNamespace(
             raw_id=b'known-id', response=SimpleNamespace(
+                client_data=SimpleNamespace(cross_origin=False, top_origin=None),
                 authenticator_data=SimpleNamespace(is_user_verified=lambda: True),
             ),
         )
@@ -276,6 +277,7 @@ class MFAChallengeRouteTests(TestCase):
         self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
         parsed = SimpleNamespace(
             raw_id=b'known-id', response=SimpleNamespace(
+                client_data=SimpleNamespace(cross_origin=False, top_origin=None),
                 authenticator_data=SimpleNamespace(is_user_verified=lambda: False),
             ),
         )
@@ -314,6 +316,7 @@ class MFAChallengeRouteTests(TestCase):
         self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
         parsed = SimpleNamespace(
             raw_id=b'known-id', response=SimpleNamespace(
+                client_data=SimpleNamespace(cross_origin=False, top_origin=None),
                 authenticator_data=SimpleNamespace(is_user_verified=lambda: True),
             ),
         )

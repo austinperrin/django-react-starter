@@ -94,7 +94,7 @@ those routes, and verifies the public account journeys.
   independently verified recovery or rebinding path.
 - [x] Record redacted authentication, recovery, account-state, and grant-change
   events without credentials, tokens, or recovery codes.
-- [ ] Prove TOTP, passkey, and project-owned recovery routes with the custom
+- [x] Prove TOTP, passkey, and project-owned recovery routes with the custom
   user and every account completion path. Exclude legacy package recovery codes;
   password reset and email ownership alone cannot remove or satisfy MFA.
 - [ ] Mount and verify the complete account journeys, including MFA gates and
@@ -166,7 +166,7 @@ login and reauthentication now count failed proofs against the identified,
 account-bound credential, disable it at the persistent ceiling, and require
 user verification. A saved project-owned recovery code can give a fresh MFA
 proof to a required account and enroll a replacement passkey when its TOTP
-factor is disabled. The full 106-test backend suite passed against a disposable
+factor is disabled. The full 113-test backend suite passed against a disposable
 PostgreSQL test database. The
 [authentication implementation record](../../adr/0008-account-authentication-implementation.md#initial-integration-evaluation)
 owns the package feasibility findings; the
@@ -186,22 +186,28 @@ now stores allowlisted action names, account UUIDs or role IDs, and timestamps.
 It records authentication, recovery, account-state, and grant changes without
 free-form request data. The later management APIs still need actor attribution.
 
-**Current blockers:** Group 4 still needs full passkey ceremony tests. WebAuthn
-tests mock credential cryptography; they prove route guards, factor limits, and
-completed login and reauthentication, not a real WebAuthn
-ceremony. A malformed credential or one not bound to the account cannot be
-charged to a specific factor; the shared account rate limit still applies. Stock
-django-allauth code validation can inspect a legacy package recovery-code row.
-The curated TOTP and project-owned recovery routes exclude it, but the remaining
-factor paths and bypass checks must be complete before publication.
+Signed WebAuthn tests now cover enrollment, login, and reauthentication with a
+generated key. They reject wrong origin, cross-origin use, an incorrect challenge,
+an invalid signature, and missing user verification. The installed FIDO2 server
+accepts a cross-origin response by default; the curated registration and
+authentication inputs now reject it. Tests also show that email verification,
+account claim, and password reset leave pre-enrolled MFA in place. Legacy package
+recovery codes cannot satisfy the curated challenge; project-owned codes can.
+A malformed credential or one not bound to the account cannot be charged to a
+specific factor; the shared account rate limit still applies.
+
+**Current blockers:** The account routes are still unmounted. Before publication,
+verify the mounted route set has no alternate path through stock django-allauth
+endpoints. Stock code validation can inspect a legacy package recovery-code row,
+so only the curated challenge routes may be exposed.
 
 The WebAuthn baseline now explicitly requires user verification and keeps
 passwordless passkey sign-in, passkey signup, and trusted-browser bypasses off.
 Django's system check and the resolved django-allauth settings passed; no passkey
 ceremony is yet exposed.
 
-**Next handoff:** Prove the complete factor routes and all account completion
-paths before publishing the account routes.
+**Next handoff:** Mount the curated route set and verify the complete account
+journeys, including MFA gates and denied paths, against PostgreSQL.
 Continue with Group 5 account management and Group 6 verification. The Phase 4
 schedule remains at risk until those journeys and account management are
 delivered.

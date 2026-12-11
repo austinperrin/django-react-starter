@@ -1,0 +1,210 @@
+"""Exercise signed WebAuthn registration and authentication through local routes."""
+
+import hashlib
+import json
+import secrets
+
+from allauth.account.models import EmailAddress
+from allauth.mfa.models import Authenticator
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec
+from django.core.cache import caches
+from django.test import Client, TestCase, override_settings
+from django.utils import timezone
+from fido2.cose import ES256
+from fido2.utils import websafe_decode, websafe_encode
+from fido2.webauthn import (
+    AttestationObject, AttestedCredentialData, AuthenticationResponse,
+    AuthenticatorAssertionResponse, AuthenticatorAttestationResponse,
+    AuthenticatorData, CollectedClientData, RegistrationResponse,
+)
+
+from apps.identity.models import FactorFailure, User
+
+
+TEST_PASSWORD = 'Hg8@wpD9q!Rm2sT4z#Lv6nB1'
+TEST_MAILERS = {'default': {'BACKEND': 'django.core.mail.backends.locmem.EmailBackend'}}
+RP_ID = 'localhost'
+ORIGIN = 'http://localhost'
+
+
+@override_settings(
+    ROOT_URLCONF='apps.identity.api.urls', ALLOWED_HOSTS=[RP_ID], MAILERS=TEST_MAILERS,
+)
+class WebAuthnCeremonyTests(TestCase):
+    def setUp(self):
+        caches['default'].clear()
+        self.user = User.objects.create_user('passkey@example.test', TEST_PASSWORD)
+        self.user.state = User.State.ACTIVE
+        self.user.email_verified_at = timezone.now()
+        self.user.save(update_fields=['state', 'email_verified_at'])
+        EmailAddress.objects.create(
+            user=self.user, email=self.user.email, verified=True, primary=True,
+        )
+        self.client = Client(enforce_csrf_checks=True, HTTP_HOST=RP_ID)
+        self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
+        self.private_key = ec.generate_private_key(ec.SECP256R1())
+        self.credential_id = secrets.token_bytes(32)
+
+    def post(self, path, payload):
+        return self.client.post(
+            path, data=json.dumps(payload), content_type='application/json',
+            HTTP_X_CSRFTOKEN=self.csrf,
+        )
+
+    def refresh_csrf(self):
+        self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
+
+    def registration_response(self, challenge, *, cross_origin=False):
+        credential_data = AttestedCredentialData.create(
+            b'\0' * 16, self.credential_id,
+            ES256.from_cryptography_key(self.private_key.public_key()),
+        )
+        auth_data = AuthenticatorData.create(
+            hashlib.sha256(RP_ID.encode()).digest(),
+            AuthenticatorData.FLAG.UP | AuthenticatorData.FLAG.UV | AuthenticatorData.FLAG.AT,
+            0, credential_data,
+        )
+        client_data = CollectedClientData.create(
+            CollectedClientData.TYPE.CREATE, websafe_decode(challenge), ORIGIN,
+            cross_origin=cross_origin,
+            top_origin='https://other.example' if cross_origin else None,
+        )
+        return dict(RegistrationResponse(
+            raw_id=self.credential_id,
+            response=AuthenticatorAttestationResponse(
+                client_data=client_data,
+                attestation_object=AttestationObject.create('none', auth_data, {}),
+            ),
+        ))
+
+    def assertion_response(self, challenge, *, origin=ORIGIN, verified=True, cross_origin=False):
+        flags = AuthenticatorData.FLAG.UP
+        if verified:
+            flags |= AuthenticatorData.FLAG.UV
+        auth_data = AuthenticatorData.create(
+            hashlib.sha256(RP_ID.encode()).digest(), flags, 1,
+        )
+        client_data = CollectedClientData.create(
+            CollectedClientData.TYPE.GET, websafe_decode(challenge), origin,
+            cross_origin=cross_origin,
+            top_origin='https://other.example' if cross_origin else None,
+        )
+        signature = self.private_key.sign(
+            bytes(auth_data) + client_data.hash, ec.ECDSA(hashes.SHA256()),
+        )
+        return dict(AuthenticationResponse(
+            raw_id=self.credential_id,
+            response=AuthenticatorAssertionResponse(
+                client_data=client_data, authenticator_data=auth_data,
+                signature=signature,
+            ),
+        ))
+
+    def enroll(self):
+        self.assertEqual(self.post('/auth/login/', {
+            'email': self.user.email, 'password': TEST_PASSWORD,
+        }).status_code, 200)
+        self.refresh_csrf()
+        self.assertEqual(self.post('/auth/reauthenticate/', {
+            'password': TEST_PASSWORD,
+        }).status_code, 200)
+        options = self.client.get('/auth/webauthn/')
+        self.assertEqual(options.status_code, 200, options.content)
+        challenge = options.json()['data']['creation_options']['publicKey']['challenge']
+        created = self.post('/auth/webauthn/', {
+            'name': 'Test passkey',
+            'credential': self.registration_response(challenge),
+        })
+        self.assertEqual(created.status_code, 200, created.content)
+        self.assertEqual(Authenticator.objects.filter(
+            user=self.user, type=Authenticator.Type.WEBAUTHN,
+        ).count(), 1)
+
+    def start_login(self):
+        self.refresh_csrf()
+        response = self.post('/auth/login/', {
+            'email': self.user.email, 'password': TEST_PASSWORD,
+        })
+        self.assertEqual(response.status_code, 401, response.content)
+        self.refresh_csrf()
+        options = self.client.get('/auth/webauthn/authenticate/')
+        self.assertEqual(options.status_code, 200, options.content)
+        return options.json()['data']['request_options']['publicKey']['challenge']
+
+    def test_signed_passkey_enrollment_login_and_reauthentication(self):
+        self.enroll()
+        challenge = self.start_login()
+        accepted = self.post('/auth/webauthn/authenticate/', {
+            'credential': self.assertion_response(challenge),
+        })
+        self.assertEqual(accepted.status_code, 200, accepted.content)
+        self.assertEqual(self.client.get('/auth/session/').status_code, 200)
+        self.refresh_csrf()
+        options = self.client.get('/auth/webauthn/reauthenticate/')
+        self.assertEqual(options.status_code, 200, options.content)
+        challenge = options.json()['data']['request_options']['publicKey']['challenge']
+        response = self.post('/auth/webauthn/reauthenticate/', {
+            'credential': self.assertion_response(challenge),
+        })
+        self.assertEqual(response.status_code, 200, response.content)
+
+    def test_wrong_origin_and_missing_user_verification_fail(self):
+        self.enroll()
+        challenge = self.start_login()
+        wrong_origin = self.post('/auth/webauthn/authenticate/', {
+            'credential': self.assertion_response(challenge, origin='https://other.example'),
+        })
+        self.assertEqual(wrong_origin.status_code, 400, wrong_origin.content)
+        no_verification = self.post('/auth/webauthn/authenticate/', {
+            'credential': self.assertion_response(challenge, verified=False),
+        })
+        self.assertEqual(no_verification.status_code, 400, no_verification.content)
+        factor = Authenticator.objects.get(user=self.user, type=Authenticator.Type.WEBAUTHN)
+        self.assertEqual(FactorFailure.objects.get(authenticator=factor).attempts, 2)
+
+    def test_cross_origin_registration_and_assertion_are_rejected(self):
+        self.assertEqual(self.post('/auth/login/', {
+            'email': self.user.email, 'password': TEST_PASSWORD,
+        }).status_code, 200)
+        self.refresh_csrf()
+        self.assertEqual(self.post('/auth/reauthenticate/', {
+            'password': TEST_PASSWORD,
+        }).status_code, 200)
+        options = self.client.get('/auth/webauthn/')
+        challenge = options.json()['data']['creation_options']['publicKey']['challenge']
+        refused = self.post('/auth/webauthn/', {
+            'name': 'Other origin',
+            'credential': self.registration_response(challenge, cross_origin=True),
+        })
+        self.assertEqual(refused.status_code, 400, refused.content)
+        self.assertFalse(Authenticator.objects.filter(
+            user=self.user, type=Authenticator.Type.WEBAUTHN,
+        ).exists())
+
+        self.client.delete('/auth/session/', HTTP_X_CSRFTOKEN=self.csrf)
+        self.refresh_csrf()
+        self.enroll()
+        challenge = self.start_login()
+        refused = self.post('/auth/webauthn/authenticate/', {
+            'credential': self.assertion_response(challenge, cross_origin=True),
+        })
+        self.assertEqual(refused.status_code, 400, refused.content)
+
+    def test_wrong_challenge_and_invalid_signature_fail_without_session(self):
+        self.enroll()
+        challenge = self.start_login()
+        wrong_challenge = self.post('/auth/webauthn/authenticate/', {
+            'credential': self.assertion_response(websafe_encode(secrets.token_bytes(32))),
+        })
+        self.assertEqual(wrong_challenge.status_code, 400, wrong_challenge.content)
+
+        invalid = self.assertion_response(challenge)
+        invalid['response']['signature'] = websafe_encode(b'invalid-signature')
+        bad_signature = self.post('/auth/webauthn/authenticate/', {
+            'credential': invalid,
+        })
+        self.assertEqual(bad_signature.status_code, 400, bad_signature.content)
+        self.assertEqual(self.client.get('/auth/session/').status_code, 401)
+        factor = Authenticator.objects.get(user=self.user, type=Authenticator.Type.WEBAUTHN)
+        self.assertEqual(FactorFailure.objects.get(authenticator=factor).attempts, 2)
