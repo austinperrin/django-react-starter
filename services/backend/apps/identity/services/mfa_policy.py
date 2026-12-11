@@ -53,6 +53,7 @@ def has_current_mfa_proof(request) -> bool:
             continue
         if Authenticator.objects.filter(
             pk=authenticator_id, user=user, type=factor_type,
+            identity_failure__disabled_at__isnull=True,
         ).exists():
             return True
     return False

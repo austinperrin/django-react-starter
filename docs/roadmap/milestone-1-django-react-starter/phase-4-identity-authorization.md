@@ -97,7 +97,7 @@ those routes, and verifies the public account journeys.
 - [x] Prove TOTP, passkey, and project-owned recovery routes with the custom
   user and every account completion path. Exclude legacy package recovery codes;
   password reset and email ownership alone cannot remove or satisfy MFA.
-- [ ] Mount and verify the complete account journeys, including MFA gates and
+- [x] Mount and verify the complete account journeys, including MFA gates and
   denied paths, against PostgreSQL.
 
 ### 5. Complete account management
@@ -146,9 +146,8 @@ those routes, and verifies the public account journeys.
 
 ## Progress and Evidence
 
-**Last review:** 2026-12-10. **Status:** In progress. Groups 1 through 3 are
-complete. The account routes remain unmounted while Group 4 finishes MFA
-controls and tests the public account journeys.
+**Last review:** 2026-12-10. **Status:** In progress. Groups 1 through 4 are
+complete. Group 5 account management is next.
 
 **Delivered on this branch:** The accepted security decisions, role assignments,
 session limits, account and claim flows, password policy, shared request limits,
@@ -156,8 +155,8 @@ trusted proxy selection, production SMTP configuration, encrypted TOTP storage,
 hash-only recovery codes, and a live MFA session gate. OpenBao Agent delivered
 the first MFA key; Django startup and TOTP enrollment passed with its rendered
 file and a disposable PostgreSQL test database. Rotation passed against an
-isolated runtime file using the same loader. The curated, still unpublished
-factor routes now require a fresh account-bound proof for factor changes.
+isolated runtime file using the same loader. The curated factor routes require
+a fresh account-bound proof for factor changes.
 They support TOTP setup, passkey registration, and one-time recovery-code
 issuance and replacement with a notification. A required account cannot remove
 its last usable factor. Factor changes revoke existing sessions, and removal
@@ -166,7 +165,7 @@ login and reauthentication now count failed proofs against the identified,
 account-bound credential, disable it at the persistent ceiling, and require
 user verification. A saved project-owned recovery code can give a fresh MFA
 proof to a required account and enroll a replacement passkey when its TOTP
-factor is disabled. The full 113-test backend suite passed against a disposable
+factor is disabled. The full 133-test backend suite passed against a disposable
 PostgreSQL test database. The
 [authentication implementation record](../../adr/0008-account-authentication-implementation.md#initial-integration-evaluation)
 owns the package feasibility findings; the
@@ -196,21 +195,28 @@ recovery codes cannot satisfy the curated challenge; project-owned codes can.
 A malformed credential or one not bound to the account cannot be charged to a
 specific factor; the shared account rate limit still applies.
 
-**Current blockers:** The account routes are still unmounted. Before publication,
-verify the mounted route set has no alternate path through stock django-allauth
-endpoints. Stock code validation can inspect a legacy package recovery-code row,
-so only the curated challenge routes may be exposed.
+The curated account routes are mounted under `/api/auth/` on the backend's real
+URL configuration. Mounted tests cover signup, verification, sign-in, sign-out,
+password reset, account claim, a required account's first-factor gate, and an
+existing session after its factor is disabled. The root URL configuration does
+not include django-allauth's full account URLs, so its legacy recovery-code
+route is not public. Adding `tests/__init__.py` also makes the existing
+backend-wide checks and these mounted tests part of Django's default test run.
+
+**Current blockers:** Group 5 still needs self-service and protected management
+APIs. The current event schema records grant changes but does not yet attribute
+them to a management actor; add that attribution before publishing those APIs.
 
 The WebAuthn baseline now explicitly requires user verification and keeps
 passwordless passkey sign-in, passkey signup, and trusted-browser bypasses off.
-Django's system check and the resolved django-allauth settings passed; no passkey
-ceremony is yet exposed.
+Django's system check and the resolved django-allauth settings passed; signed
+passkey ceremonies are exposed only through the curated routes.
 
-**Next handoff:** Mount the curated route set and verify the complete account
-journeys, including MFA gates and denied paths, against PostgreSQL.
-Continue with Group 5 account management and Group 6 verification. The Phase 4
-schedule remains at risk until those journeys and account management are
-delivered.
+**Next handoff:** Start Group 5 with self-service profile and credential changes,
+voluntary deactivation, and verified reactivation. Then add role and attribute
+authorization and protected management APIs. Group 6 verifies the assembled
+journeys. The Phase 4 schedule remains at risk until those journeys and account
+management are delivered.
 
 ## Related Documents
 

@@ -90,9 +90,11 @@ serve as a second factor in this baseline.
 Exclude `recovery_codes` from `MFA_SUPPORTED_TYPES` so the package does not
 publish or automatically generate its seed-based codes. The identity domain
 owns a hash-only recovery-code table and the matching management, authentication,
-and reauthentication routes. Place those routes before the package's headless
-URLs; use subclasses of its headless views to finish the same pending login and
-record the MFA step. Do not expose a second login path. This narrow integration
+and reauthentication routes. Mount only the curated identity URL configuration
+under `/api/`; it uses the selected headless views without including the package's
+full URL configuration. Use subclasses of its headless views to finish the same
+pending login and record the MFA step. Do not expose a second login path. This
+narrow integration
 currently calls the package's internal `record_authentication` function.
 The session gate also reads its internal `get_authentication_records` function.
 Pin django-allauth and rerun route, session, recovery, and bypass regression

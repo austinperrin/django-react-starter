@@ -32,6 +32,8 @@ typing plugin can load settings. It does not connect to PostgreSQL or OpenBao.
 
 `GET /api/health/live/` returns `{"status":"ok"}` when the Django process can
 serve requests. It does not check PostgreSQL or OpenBao readiness.
+The curated browser account routes are available under `/api/auth/`; the
+backend does not mount the package's full account URL configuration.
 
 ## Service Layout
 
