@@ -1,0 +1,52 @@
+# Frontend
+
+[Repository Home](../../README.md) > Frontend
+
+This React/Vite TypeScript service owns the browser application. It has its own
+package manifest and lockfile and can run separately from the Django backend.
+
+## Local Development
+
+Use Node.js 26 and npm. From `services/frontend/`, run:
+
+```sh
+nvm use
+npm ci
+npm run dev
+```
+
+The local Vite server forwards `/api/` requests to Django at
+`http://127.0.0.1:8000`. Start the backend separately using its
+[service instructions](../backend/README.md). Use the frontend origin for
+browser testing so session cookies and CSRF requests share one origin.
+The proxy only configures local development; deployment routing remains a
+project decision.
+
+## Checks
+
+Run these commands from `services/frontend/`:
+
+```sh
+npm run lint
+npm test
+npm run typecheck
+npm run build
+```
+
+The app currently handles browser sessions, password sign-in, TOTP and recovery
+challenges, sign-out, and restricted-account states. Registration, account
+settings, passkey ceremonies, and management views are tracked in
+[Phase 5](../../docs/roadmap/milestone-1-django-react-starter/phase-5-frontend.md).
+
+## Layout
+
+- `src/` contains browser application code and styles.
+- `tests/` checks the browser-to-API session boundary.
+- `vite.config.ts` owns the local server and API proxy configuration.
+- `package.json` and `package-lock.json` own direct and resolved dependencies.
+
+## Related Documents
+
+- [Backend](../backend/README.md) - API startup and prerequisites.
+- [Application baseline](../../docs/adr/0005-django-react-application-baseline.md) - Selected runtime and service boundaries.
+- [Phase 5](../../docs/roadmap/milestone-1-django-react-starter/phase-5-frontend.md) - Frontend delivery and verification.

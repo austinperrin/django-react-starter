@@ -114,7 +114,9 @@ scratch/
 # committing it.
 # ======================================================================
 dist/
+dist-ssr/
 build/
+node_modules/
 coverage/
 .nyc_output/
 .cache/

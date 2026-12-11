@@ -1,0 +1,27 @@
+.app-shell {
+  margin: 0 auto;
+  max-width: 48rem;
+  padding: 4rem 1.5rem;
+}
+
+.app-shell form {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 24rem;
+}
+
+.app-shell input {
+  font: inherit;
+  padding: 0.5rem;
+}
+
+.app-shell button {
+  font: inherit;
+  margin: 0.75rem 0.75rem 0 0;
+  padding: 0.5rem 1rem;
+}
+
+.app-shell :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
