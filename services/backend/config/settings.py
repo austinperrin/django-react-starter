@@ -181,6 +181,10 @@ ACCOUNT_RATE_LIMITS = {
     'claim_request': '10/h/ip,3/h/key',
     'claim_complete': '20/m/ip',
     'recovery_codes_replace': '5/h/user',
+    'email_change_request': '5/h/user',
+    'email_change_complete': '20/m/user',
+    'reactivation_request': '10/h/ip,3/h/key',
+    'reactivation_complete': '20/m/ip',
 }
 HEADLESS_ONLY = True
 HEADLESS_ADAPTER = 'apps.identity.headless.HeadlessAdapter'

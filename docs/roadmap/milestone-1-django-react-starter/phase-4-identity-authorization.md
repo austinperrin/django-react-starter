@@ -102,7 +102,7 @@ those routes, and verifies the public account journeys.
 
 ### 5. Complete account management
 
-- [ ] Add self-service profile, email and password changes, voluntary
+- [x] Add self-service profile, email and password changes, voluntary
   deactivation, and verified reactivation. Require recent reauthentication for
   email and password changes; keep administrator suspension separate.
 - [ ] Add an account-level attribute-policy example. Enforce role and attribute
@@ -146,8 +146,9 @@ those routes, and verifies the public account journeys.
 
 ## Progress and Evidence
 
-**Last review:** 2026-12-10. **Status:** In progress. Groups 1 through 4 are
-complete. Group 5 account management is next.
+**Last review:** 2026-12-10. **Status:** In progress. Groups 1 through 4 and
+the first Group 5 account-management item are complete. The attribute-policy
+example is next.
 
 **Delivered on this branch:** The accepted security decisions, role assignments,
 session limits, account and claim flows, password policy, shared request limits,
@@ -165,7 +166,7 @@ login and reauthentication now count failed proofs against the identified,
 account-bound credential, disable it at the persistent ceiling, and require
 user verification. A saved project-owned recovery code can give a fresh MFA
 proof to a required account and enroll a replacement passkey when its TOTP
-factor is disabled. The full 133-test backend suite passed against a disposable
+factor is disabled. The full 141-test backend suite passed against a disposable
 PostgreSQL test database. The
 [authentication implementation record](../../adr/0008-account-authentication-implementation.md#initial-integration-evaluation)
 owns the package feasibility findings; the
@@ -203,20 +204,29 @@ not include django-allauth's full account URLs, so its legacy recovery-code
 route is not public. Adding `tests/__init__.py` also makes the existing
 backend-wide checks and these mounted tests part of Django's default test run.
 
-**Current blockers:** Group 5 still needs self-service and protected management
-APIs. The current event schema records grant changes but does not yet attribute
-them to a management actor; add that attribution before publishing those APIs.
+Self-service now exposes only the account owner's safe profile fields. Password
+and email changes require fresh reauthentication; a replacement email becomes
+the login address only after proof sent to that address. Both changes revoke
+existing sessions. Voluntary deactivation also revokes sessions, while a
+verified email link can restore only a self-deactivated account. Suspension
+cannot be undone through that path, and the last active superuser cannot
+self-deactivate. These flows and their denied paths passed against disposable
+PostgreSQL in the full backend suite.
+
+**Current blockers:** Group 5 still needs the attribute-policy example and
+protected management APIs. The current event schema records grant changes but
+does not yet attribute them to a management actor; add that attribution before
+publishing those APIs.
 
 The WebAuthn baseline now explicitly requires user verification and keeps
 passwordless passkey sign-in, passkey signup, and trusted-browser bypasses off.
 Django's system check and the resolved django-allauth settings passed; signed
 passkey ceremonies are exposed only through the curated routes.
 
-**Next handoff:** Start Group 5 with self-service profile and credential changes,
-voluntary deactivation, and verified reactivation. Then add role and attribute
-authorization and protected management APIs. Group 6 verifies the assembled
-journeys. The Phase 4 schedule remains at risk until those journeys and account
-management are delivered.
+**Next handoff:** Add role and attribute authorization for the account-level
+policy example, then protected management APIs. Group 6 verifies the assembled
+journeys. The Phase 4 schedule remains at risk until account management and
+verification are delivered.
 
 ## Related Documents
 

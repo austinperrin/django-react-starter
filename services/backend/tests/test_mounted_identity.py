@@ -68,6 +68,18 @@ class MountedIdentityTests(TestCase):
                          '/api/auth/claim/complete/')
         self.assertEqual(reverse('identity_webauthn_manage'),
                          '/api/auth/webauthn/')
+        self.assertEqual(reverse('identity_profile'), '/api/auth/profile/')
+        self.assertEqual(reverse('identity_change_password'),
+                         '/api/auth/password/change/')
+        self.assertEqual(reverse('identity_request_email_change'),
+                         '/api/auth/email/change/request/')
+        self.assertEqual(reverse('identity_complete_email_change'),
+                         '/api/auth/email/change/complete/')
+        self.assertEqual(reverse('identity_deactivate'), '/api/auth/deactivate/')
+        self.assertEqual(reverse('identity_request_reactivation'),
+                         '/api/auth/reactivate/request/')
+        self.assertEqual(reverse('identity_complete_reactivation'),
+                         '/api/auth/reactivate/complete/')
         self.assertEqual(resolve('/api/auth/login/').url_name, 'identity_login')
         self.assertEqual(resolve('/api/auth/webauthn/authenticate/').url_name,
                          'identity_webauthn_authenticate')

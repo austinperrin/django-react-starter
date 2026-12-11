@@ -33,7 +33,11 @@ typing plugin can load settings. It does not connect to PostgreSQL or OpenBao.
 `GET /api/health/live/` returns `{"status":"ok"}` when the Django process can
 serve requests. It does not check PostgreSQL or OpenBao readiness.
 The curated browser account routes are available under `/api/auth/`; the
-backend does not mount the package's full account URL configuration.
+backend does not mount the package's full account URL configuration. Account
+owners can view and update their safe profile field, change a password or
+verified email address, and use voluntary deactivation and verified reactivation
+through these routes. The [identity decision](../../docs/adr/0006-identity-and-authorization.md)
+defines the account-state and authorization boundaries.
 
 ## Service Layout
 
