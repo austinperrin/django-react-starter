@@ -125,29 +125,30 @@ those routes, and verifies the public account journeys.
 
 ## Review Checklist
 
-- [ ] Confirm the decision log and dependency manifest match the implementation.
-- [ ] Review cache capacity and concurrency, trusted proxy settings, mail
+- [x] Confirm the decision log and dependency manifest match the implementation.
+- [x] Review cache capacity and concurrency, trusted proxy settings, mail
   delivery, factor storage, and security-event redaction.
-- [ ] Verify changes to an account, role, or factor take effect in existing
+- [x] Verify changes to an account, role, or factor take effect in existing
   sessions and cannot elevate a password-only session.
-- [ ] Review user-model migrations, test isolation, and behavior from a clean
+- [x] Review user-model migrations, test isolation, and behavior from a clean
   checkout with PostgreSQL.
 
 ## Exit Criteria
 
-- [ ] A developer can register, verify, sign in, manage and deactivate an
+- [x] A developer can register, verify, sign in, manage and deactivate an
   account, and use a verified reactivation path. Authorized administrators can
   suspend and restore accounts and manage grants through the API.
-- [ ] Tests show unauthorized data and actions are denied by the API without
+- [x] Tests show unauthorized data and actions are denied by the API without
   relying on frontend controls or product-specific models.
-- [ ] The approved account and security decisions describe the delivered
+- [x] The approved account and security decisions describe the delivered
   behavior, with one public implementation for each account action and no
   redundant authentication dependency.
 
 ## Progress and Evidence
 
-**Last review:** 2026-12-11. **Status:** In progress. Groups 1 through 6 are
-implemented and verified; final review and pull-request checks remain.
+**Last review:** 2026-12-11. **Status:** In progress. Groups 1 through 6, the
+review checklist, and the exit criteria are verified. PR #14 remains a draft
+until the final pull-request review.
 
 **Delivered on this branch:** The accepted security decisions, role assignments,
 session limits, account and claim flows, password policy, shared request limits,
@@ -165,8 +166,7 @@ login and reauthentication now count failed proofs against the identified,
 account-bound credential, disable it at the persistent ceiling, and require
 user verification. A saved project-owned recovery code can give a fresh MFA
 proof to a required account and enroll a replacement passkey when its TOTP
-factor is disabled. The full 151-test backend suite passed against a disposable
-PostgreSQL test database. The
+factor is disabled. The
 [authentication implementation record](../../adr/0008-account-authentication-implementation.md#initial-integration-evaluation)
 owns the package feasibility findings; the
 [MFA key runbook](../../runbooks/configure-mfa-keys.md) owns key delivery and
@@ -257,16 +257,20 @@ passwordless passkey sign-in, passkey signup, and trusted-browser bypasses off.
 Django's system check and the resolved django-allauth settings passed; signed
 passkey ceremonies are exposed only through the curated routes.
 
-**Current pull-request check:** The repository suite found that the one-time
-initializer removes the Phase 4 roadmap page but leaves seven links pointing
-to it. The draft fix redirects those links to the completed Milestone 1 record;
-all 36 local developer-script tests pass. Recheck the hosted repository suite
-after that fix is reviewed and committed.
+The repository suite initially found seven links to the Phase 4 page after the
+one-time initializer removed it. Commit `4e43549` redirects those links to the
+completed Milestone 1 record. All 36 local developer-script tests passed, and
+the hosted Repository Checks and Pull Request Title workflows passed on that
+commit. The accepted decisions and dependency manifest match the delivered
+routes and packages; no second authentication package is installed. The cache,
+proxy, mail, factor, and security-event controls were reviewed with their
+runbooks and regression tests. The hosted backend workflow verified migrations
+and tests from a clean checkout. The schedule variance moved from At risk to
+On track because these checks passed ahead of the planned Phase 4 end date.
 
-**Next handoff:** Complete the final review checklist, pass all hosted checks,
-and then prepare the Phase 4 pull request for merge.
-The Phase 4 schedule remains at risk until account management and verification
-are delivered.
+**Next handoff:** Complete the final review of draft PR #14 and merge it after
+approval. Record the actual Phase 4 end date from the merge in a follow-up
+roadmap update. Keep the phase status In Progress until then.
 
 ## Related Documents
 
