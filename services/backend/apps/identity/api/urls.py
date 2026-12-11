@@ -1,7 +1,6 @@
 """Curated local account routes; mounted after all security gates are ready."""
 
 from allauth.headless.account import views
-from allauth.headless.mfa import views as mfa_views
 from allauth.headless.constants import Client
 from django.http import JsonResponse
 from django.middleware.csrf import get_token
@@ -14,6 +13,7 @@ from .factors import (
 from .mfa import TOTPAuthenticateView, TOTPReauthenticateView
 from .mfa_recovery import RecoveryAuthenticateView, RecoveryReauthenticateView
 from .recovery import ExistingPasswordRequestView, ExistingPasswordResetView
+from .webauthn import AuthenticateWebAuthnView, ReauthenticateWebAuthnView
 
 
 def csrf_token(request):
@@ -30,8 +30,8 @@ urlpatterns = [
     path('auth/mfa/reauthenticate/', TOTPReauthenticateView.as_api_view(client=Client.BROWSER), name='identity_mfa_reauthenticate'),
     path('auth/mfa/recovery/authenticate/', RecoveryAuthenticateView.as_api_view(client=Client.BROWSER), name='identity_recovery_authenticate'),
     path('auth/mfa/recovery/reauthenticate/', RecoveryReauthenticateView.as_api_view(client=Client.BROWSER), name='identity_recovery_reauthenticate'),
-    path('auth/webauthn/authenticate/', mfa_views.AuthenticateWebAuthnView.as_api_view(client=Client.BROWSER), name='identity_webauthn_authenticate'),
-    path('auth/webauthn/reauthenticate/', mfa_views.ReauthenticateWebAuthnView.as_api_view(client=Client.BROWSER), name='identity_webauthn_reauthenticate'),
+    path('auth/webauthn/authenticate/', AuthenticateWebAuthnView.as_api_view(client=Client.BROWSER), name='identity_webauthn_authenticate'),
+    path('auth/webauthn/reauthenticate/', ReauthenticateWebAuthnView.as_api_view(client=Client.BROWSER), name='identity_webauthn_reauthenticate'),
     path('auth/factors/', AuthenticatorsView.as_api_view(client=Client.BROWSER), name='identity_factors'),
     path('auth/totp/', ManageTOTPView.as_api_view(client=Client.BROWSER), name='identity_totp_manage'),
     path('auth/webauthn/', ManageWebAuthnView.as_api_view(client=Client.BROWSER), name='identity_webauthn_manage'),

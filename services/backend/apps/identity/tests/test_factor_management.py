@@ -167,6 +167,34 @@ class FactorManagementTests(TestCase):
             user=self.user, type=Authenticator.Type.TOTP,
         ).exists())
 
+    def test_saved_recovery_code_can_rebind_a_disabled_factor(self):
+        self.user.is_superuser = True
+        self.user.save(update_fields=['is_superuser'])
+        factor = TOTP.activate(self.user, generate_totp_secret()).instance
+        FactorFailure.objects.create(
+            authenticator=factor, disabled_at=timezone.now(), attempts=100,
+        )
+        codes = replace_recovery_codes(self.user)
+        self.assertEqual(self.login().status_code, 401)
+        self.assertEqual(self.post('/auth/mfa/recovery/authenticate/', {
+            'code': codes[0],
+        }).status_code, 200)
+        self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
+        self.assertEqual(self.post('/auth/mfa/recovery/reauthenticate/', {
+            'code': codes[1],
+        }).status_code, 200)
+        self.assertEqual(self.client.get('/auth/webauthn/').status_code, 200)
+        with patch('allauth.mfa.webauthn.internal.auth.parse_registration_response'), patch(
+            'allauth.mfa.webauthn.internal.auth.complete_registration'
+        ):
+            rebound = self.post('/auth/webauthn/', {
+                'name': 'Replacement key', 'credential': {'id': 'replacement'},
+            })
+        self.assertEqual(rebound.status_code, 200, rebound.content)
+        self.assertTrue(Authenticator.objects.filter(
+            user=self.user, type=Authenticator.Type.WEBAUTHN,
+        ).exists())
+
     def test_optional_account_can_remove_factor_after_fresh_mfa(self):
         secret = generate_totp_secret()
         TOTP.activate(self.user, secret)

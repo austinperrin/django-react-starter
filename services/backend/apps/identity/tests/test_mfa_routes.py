@@ -3,6 +3,7 @@
 import base64
 import json
 import time
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from allauth.account.models import EmailAddress
@@ -12,6 +13,7 @@ from allauth.mfa.totp.internal.auth import (
     TOTP, format_hotp_value, generate_totp_secret, hotp_value,
 )
 from django.core.cache import caches
+from django.core.exceptions import ValidationError
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
@@ -202,3 +204,136 @@ class MFAChallengeRouteTests(TestCase):
             and method.get('reauthenticated')
             for method in response.json()['data']['methods']
         ))
+
+    def test_webauthn_failure_ceiling_and_recovery_code_login(self):
+        factor = Authenticator.objects.create(
+            user=self.user, type=Authenticator.Type.WEBAUTHN, data={},
+        )
+        state = FactorFailure.objects.create(
+            authenticator=factor, attempts=FACTOR_FAILURE_CEILING - 1,
+        )
+        code = replace_recovery_codes(self.user)[0]
+        self.assertEqual(self.post_json('/auth/login/', {
+            'email': self.user.email, 'password': TEST_PASSWORD,
+        }).status_code, 401)
+        self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
+        parsed = SimpleNamespace(
+            raw_id=b'known-id', response=SimpleNamespace(
+                authenticator_data=SimpleNamespace(is_user_verified=lambda: True),
+            ),
+        )
+        with patch('apps.identity.api.webauthn.auth.parse_authentication_response', return_value=parsed), patch(
+            'apps.identity.api.webauthn.auth.get_state', return_value={'challenge': 'test'},
+        ), patch(
+            'apps.identity.api.webauthn.auth.get_authenticator_by_credential_id', return_value=factor,
+        ), patch(
+            'apps.identity.api.webauthn.auth.complete_authentication', side_effect=ValidationError('invalid'),
+        ):
+            denied = self.post_json('/auth/webauthn/authenticate/', {
+                'credential': {'id': 'known-id'},
+            })
+        self.assertEqual(denied.status_code, 400, denied.content)
+        state.refresh_from_db()
+        self.assertEqual(state.attempts, FACTOR_FAILURE_CEILING)
+        self.assertIsNotNone(state.disabled_at)
+
+        caches['default'].clear()
+        with patch('apps.identity.api.webauthn.auth.parse_authentication_response', return_value=parsed), patch(
+            'apps.identity.api.webauthn.auth.get_state', return_value={'challenge': 'test'},
+        ), patch(
+            'apps.identity.api.webauthn.auth.get_authenticator_by_credential_id', return_value=factor,
+        ), patch(
+            'apps.identity.api.webauthn.auth.complete_authentication', return_value=factor,
+        ) as complete:
+            blocked = self.post_json('/auth/webauthn/authenticate/', {
+                'credential': {'id': 'known-id'},
+            })
+        self.assertEqual(blocked.status_code, 400, blocked.content)
+        complete.assert_not_called()
+        self.assertEqual(self.post_json('/auth/mfa/recovery/authenticate/', {
+            'code': code,
+        }).status_code, 200)
+
+    def test_webauthn_requires_user_verification_and_cannot_target_other_user(self):
+        factor = Authenticator.objects.create(
+            user=self.user, type=Authenticator.Type.WEBAUTHN, data={},
+        )
+        self.assertEqual(self.post_json('/auth/login/', {
+            'email': self.user.email, 'password': TEST_PASSWORD,
+        }).status_code, 401)
+        self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
+        parsed = SimpleNamespace(
+            raw_id=b'known-id', response=SimpleNamespace(
+                authenticator_data=SimpleNamespace(is_user_verified=lambda: False),
+            ),
+        )
+        with patch('apps.identity.api.webauthn.auth.parse_authentication_response', return_value=parsed), patch(
+            'apps.identity.api.webauthn.auth.get_state', return_value={'challenge': 'test'},
+        ), patch(
+            'apps.identity.api.webauthn.auth.get_authenticator_by_credential_id', return_value=None,
+        ):
+            unknown = self.post_json('/auth/webauthn/authenticate/', {
+                'credential': {'id': 'other-account-id'},
+            })
+        self.assertEqual(unknown.status_code, 400, unknown.content)
+        self.assertFalse(FactorFailure.objects.filter(authenticator=factor).exists())
+
+        with patch('apps.identity.api.webauthn.auth.parse_authentication_response', return_value=parsed), patch(
+            'apps.identity.api.webauthn.auth.get_state', return_value={'challenge': 'test'},
+        ), patch(
+            'apps.identity.api.webauthn.auth.get_authenticator_by_credential_id', return_value=factor,
+        ), patch(
+            'apps.identity.api.webauthn.auth.complete_authentication', return_value=factor,
+        ):
+            denied = self.post_json('/auth/webauthn/authenticate/', {
+                'credential': {'id': 'known-id'},
+            })
+        self.assertEqual(denied.status_code, 400, denied.content)
+        self.assertEqual(FactorFailure.objects.get(authenticator=factor).attempts, 1)
+
+    def test_verified_webauthn_proof_completes_login_and_clears_failures(self):
+        factor = Authenticator.objects.create(
+            user=self.user, type=Authenticator.Type.WEBAUTHN, data={},
+        )
+        state = FactorFailure.objects.create(authenticator=factor, attempts=9)
+        self.assertEqual(self.post_json('/auth/login/', {
+            'email': self.user.email, 'password': TEST_PASSWORD,
+        }).status_code, 401)
+        self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
+        parsed = SimpleNamespace(
+            raw_id=b'known-id', response=SimpleNamespace(
+                authenticator_data=SimpleNamespace(is_user_verified=lambda: True),
+            ),
+        )
+        with patch('apps.identity.api.webauthn.auth.parse_authentication_response', return_value=parsed), patch(
+            'apps.identity.api.webauthn.auth.get_state', return_value={'challenge': 'test'},
+        ), patch(
+            'apps.identity.api.webauthn.auth.get_authenticator_by_credential_id', return_value=factor,
+        ), patch(
+            'apps.identity.api.webauthn.auth.complete_authentication', return_value=factor,
+        ):
+            accepted = self.post_json('/auth/webauthn/authenticate/', {
+                'credential': {'id': 'known-id'},
+            })
+        self.assertEqual(accepted.status_code, 200, accepted.content)
+        self.assertEqual(self.client.get('/auth/session/').status_code, 200)
+        state.refresh_from_db()
+        self.assertEqual(state.attempts, 0)
+        self.assertIsNone(state.disabled_at)
+
+        state.attempts = 7
+        state.save(update_fields=['attempts'])
+        self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
+        with patch('apps.identity.api.webauthn.auth.parse_authentication_response', return_value=parsed), patch(
+            'apps.identity.api.webauthn.auth.get_state', return_value={'challenge': 'test'},
+        ), patch(
+            'apps.identity.api.webauthn.auth.get_authenticator_by_credential_id', return_value=factor,
+        ), patch(
+            'apps.identity.api.webauthn.auth.complete_authentication', return_value=factor,
+        ):
+            refreshed = self.post_json('/auth/webauthn/reauthenticate/', {
+                'credential': {'id': 'known-id'},
+            })
+        self.assertEqual(refreshed.status_code, 200, refreshed.content)
+        state.refresh_from_db()
+        self.assertEqual(state.attempts, 0)

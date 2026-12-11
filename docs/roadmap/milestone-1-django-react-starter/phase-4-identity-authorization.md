@@ -161,17 +161,24 @@ factor routes now require a fresh account-bound proof for factor changes.
 They support TOTP setup, passkey registration, and one-time recovery-code
 issuance and replacement with a notification. A required account cannot remove
 its last usable factor. Factor changes revoke existing sessions, and removal
-of the last optional factor invalidates old recovery codes. The full 95-test
-backend suite passed against a disposable PostgreSQL test database. The
+of the last optional factor invalidates old recovery codes. Curated WebAuthn
+login and reauthentication now count failed proofs against the identified,
+account-bound credential, disable it at the persistent ceiling, and require
+user verification. A saved project-owned recovery code can give a fresh MFA
+proof to a required account and enroll a replacement passkey when its TOTP factor is
+disabled. The full 99-test backend suite passed against a disposable
+PostgreSQL test database. The
 [authentication implementation record](../../adr/0008-account-authentication-implementation.md#initial-integration-evaluation)
 owns the package feasibility findings; the
 [MFA key runbook](../../runbooks/configure-mfa-keys.md) owns key delivery and
 rotation steps.
 
-**Current blockers:** Group 4 needs WebAuthn challenge failure limits, an
-independently verified lost-factor path, redacted security events, and full
-passkey ceremony tests. The passkey route test mocks credential cryptography;
-it proves routing and management guards, not a real WebAuthn ceremony. Stock
+**Current blockers:** Group 4 still needs a defined path when every factor and
+saved recovery code is lost, redacted security events, and full passkey ceremony
+tests. WebAuthn tests mock credential cryptography; they prove route guards,
+factor limits, and completed login and reauthentication, not a real WebAuthn
+ceremony. A malformed credential or one not bound to the account cannot be
+charged to a specific factor; the shared account rate limit still applies. Stock
 django-allauth code validation can inspect a legacy package recovery-code row.
 The curated TOTP and project-owned recovery routes exclude it, but the remaining
 factor paths and bypass checks must be complete before publication.
@@ -181,9 +188,10 @@ passwordless passkey sign-in, passkey signup, and trusted-browser bypasses off.
 Django's system check and the resolved django-allauth settings passed; no passkey
 ceremony is yet exposed.
 
-**Next handoff:** Enforce the next checklist item's factor-specific failure
-ceilings and independently verified recovery path, then record security events
-and prove the complete factor routes before publishing the account routes.
+**Next handoff:** Define the independently verified procedure for an account
+that has lost all factors and saved recovery codes. Then finish the current
+checklist item, record security events, and prove the complete factor routes
+before publishing the account routes.
 Continue with Group 5 account management and Group 6 verification. The Phase 4
 schedule remains at risk until those journeys and account management are
 delivered.
