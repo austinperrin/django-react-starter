@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
-import { loadAccountState, signIn, signOut } from '../src/features/auth/api.ts'
+import {
+  loadAccountState,
+  requestPasswordReset,
+  resendVerification,
+  resetPassword,
+  signIn,
+  signOut,
+  signUp,
+  verifyEmail,
+} from '../src/features/auth/api.ts'
 
 const originalFetch = globalThis.fetch
 
@@ -70,4 +79,56 @@ test('uses CSRF and DELETE for sign-out', async () => {
   assert.equal(requests[1].path, '/api/auth/session/')
   assert.equal(requests[1].init?.method, 'DELETE')
   assert.equal((requests[1].init?.headers as Record<string, string>)['X-CSRFToken'], 'signout-token')
+})
+
+test('submits registration, email verification, and resend with CSRF', async () => {
+  const requests: Array<{ path: string; init?: RequestInit }> = []
+  globalThis.fetch = async (input, init) => {
+    requests.push({ path: String(input), init })
+    const path = String(input)
+    if (path === '/api/auth/csrf/') return json(200, { csrfToken: 'csrf-tok' })
+    if (path === '/api/auth/signup/') {
+      return json(401, {
+        data: { flows: [{ id: 'verify_email', is_pending: true }] },
+        meta: { is_authenticated: false },
+      })
+    }
+    return json(200, { data: { flows: [] }, meta: { is_authenticated: true } })
+  }
+
+  const signup = await signUp('new@example.test', 'long-passphrase-value')
+  assert.equal(signup.status, 401)
+  assert.equal(requests[1].path, '/api/auth/signup/')
+  assert.equal(requests[1].init?.body, JSON.stringify({
+    email: 'new@example.test',
+    password: 'long-passphrase-value',
+  }))
+
+  await verifyEmail('ABCD-EFGH')
+  assert.equal(requests[3].path, '/api/auth/email/verify/')
+  assert.equal(requests[3].init?.body, JSON.stringify({ key: 'ABCD-EFGH' }))
+
+  await resendVerification()
+  assert.equal(requests[5].path, '/api/auth/email/resend/')
+  assert.equal(requests[5].init?.body, JSON.stringify({}))
+})
+
+test('submits password recovery request and reset with CSRF and surfaces validation message', async () => {
+  const requests: Array<{ path: string; init?: RequestInit }> = []
+  globalThis.fetch = async (input, init) => {
+    requests.push({ path: String(input), init })
+    const path = String(input)
+    if (path === '/api/auth/csrf/') return json(200, { csrfToken: 'reset-tok' })
+    if (path === '/api/auth/password/request/') return json(200, { data: {} })
+    return json(400, { errors: [{ message: 'Invalid reset key.' }] })
+  }
+
+  const reqRes = await requestPasswordReset('user@example.test')
+  assert.equal(reqRes.status, 200)
+  assert.equal(requests[1].path, '/api/auth/password/request/')
+
+  const resetRes = await resetPassword('bad-key', 'new-passphrase-value')
+  assert.equal(resetRes.status, 400)
+  assert.equal(resetRes.errorMessage, 'Invalid reset key.')
+  assert.equal(requests[3].path, '/api/auth/password/reset/')
 })

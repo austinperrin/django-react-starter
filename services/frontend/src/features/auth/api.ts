@@ -16,6 +16,7 @@ type AuthResponse = {
   authenticated: boolean
   user?: AuthUser
   flows: AuthFlow[]
+  errorMessage?: string
 }
 
 async function readJson(response: Response): Promise<Record<string, unknown>> {
@@ -53,6 +54,8 @@ async function readAuth(response: Response): Promise<AuthResponse> {
         : [],
     }
   }).filter((flow): flow is AuthFlow => flow !== null)
+  const errors = Array.isArray(body.errors) ? body.errors : []
+  const firstError = errors.map(record).find((item) => typeof item.message === 'string')
   return {
     status: response.status,
     authenticated: meta.is_authenticated === true,
@@ -64,6 +67,7 @@ async function readAuth(response: Response): Promise<AuthResponse> {
         }
       : undefined,
     flows,
+    ...(typeof firstError?.message === 'string' ? { errorMessage: firstError.message } : {}),
   }
 }
 
@@ -134,6 +138,26 @@ export async function loadAccountState(): Promise<AccountState> {
 
 export function signIn(email: string, password: string): Promise<AuthResponse> {
   return changeSession('login/', 'POST', { email, password })
+}
+
+export function signUp(email: string, password: string): Promise<AuthResponse> {
+  return changeSession('signup/', 'POST', { email, password })
+}
+
+export function verifyEmail(key: string): Promise<AuthResponse> {
+  return changeSession('email/verify/', 'POST', { key })
+}
+
+export function resendVerification(): Promise<AuthResponse> {
+  return changeSession('email/resend/', 'POST', {})
+}
+
+export function requestPasswordReset(email: string): Promise<AuthResponse> {
+  return changeSession('password/request/', 'POST', { email })
+}
+
+export function resetPassword(key: string, password: string): Promise<AuthResponse> {
+  return changeSession('password/reset/', 'POST', { key, password })
 }
 
 export function completeTotp(code: string): Promise<AuthResponse> {
