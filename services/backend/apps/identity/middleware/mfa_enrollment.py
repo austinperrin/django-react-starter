@@ -9,6 +9,7 @@ from apps.identity.services.mfa_policy import (
 
 
 ENROLLMENT_ROUTES = {
+    'identity_password_reauthenticate': frozenset({'POST'}),
     'identity_totp_manage': frozenset({'GET', 'POST'}),
     'identity_webauthn_manage': frozenset({'GET', 'POST'}),
 }

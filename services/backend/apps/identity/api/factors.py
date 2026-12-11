@@ -1,0 +1,135 @@
+"""Expose one guarded browser surface for MFA factor management."""
+
+from allauth.core.exceptions import ReauthenticationRequired
+from allauth.account.adapter import get_adapter
+from allauth.account.models import EmailAddress
+from allauth.core import ratelimit
+from allauth.headless.base.views import AuthenticatedAPIView
+from allauth.headless.mfa import views
+from allauth.mfa.models import Authenticator
+from django.db import transaction
+from django.http import JsonResponse
+
+from apps.identity.models import RecoveryCode
+from apps.identity.services.mfa_policy import (
+    FACTOR_TYPES, has_enrolled_factor, policy_requires_mfa,
+)
+from apps.identity.services.recent_authentication import recently_authorized_factor_change
+from apps.identity.services.recovery_codes import replace_recovery_codes
+
+
+def _last_required_factor(request, removing):
+    if not policy_requires_mfa(request.user):
+        return False
+    return not Authenticator.objects.filter(
+        user=request.user, type__in=FACTOR_TYPES,
+        identity_failure__disabled_at__isnull=True,
+    ).exclude(pk__in=removing).exists()
+
+
+def _finish_factor_change(request, response):
+    if response.status_code < 400:
+        if not has_enrolled_factor(request.user):
+            RecoveryCode.objects.filter(user=request.user).delete()
+        request.user.revoke_sessions()
+    return response
+
+
+class RecentFactorChangeMixin(AuthenticatedAPIView):
+    def handle(self, request, *args, **kwargs):
+        if not recently_authorized_factor_change(request):
+            raise ReauthenticationRequired()
+        return super().handle(request, *args, **kwargs)
+
+
+class ManageTOTPView(RecentFactorChangeMixin, views.ManageTOTPView):
+    def get(self, request, *args, **kwargs):
+        response = super().get(request, *args, **kwargs)
+        response['Cache-Control'] = 'no-store'
+        return response
+
+    def delete(self, request, *args, **kwargs):
+        authenticator = self._get_authenticator()
+        if authenticator and _last_required_factor(request, [authenticator.pk]):
+            return JsonResponse({'error': 'last_required_factor'}, status=409)
+        with transaction.atomic():
+            response = super().delete(request, *args, **kwargs)
+            return _finish_factor_change(request, response)
+
+    def post(self, request, *args, **kwargs):
+        with transaction.atomic():
+            response = super().post(request, *args, **kwargs)
+            return _finish_factor_change(request, response)
+
+
+class ManageWebAuthnView(RecentFactorChangeMixin, views.ManageWebAuthnView):
+    def get(self, request, *args, **kwargs):
+        if 'passwordless' in request.GET:
+            return JsonResponse({'error': 'passwordless_disabled'}, status=400)
+        response = super().get(request, *args, **kwargs)
+        response['Cache-Control'] = 'no-store'
+        return response
+
+    def delete(self, request, *args, **kwargs):
+        removing = [factor.pk for factor in self.input.cleaned_data['authenticators']]
+        if _last_required_factor(request, removing):
+            return JsonResponse({'error': 'last_required_factor'}, status=409)
+        with transaction.atomic():
+            response = super().delete(request, *args, **kwargs)
+            return _finish_factor_change(request, response)
+
+    def post(self, request, *args, **kwargs):
+        with transaction.atomic():
+            response = super().post(request, *args, **kwargs)
+            return _finish_factor_change(request, response)
+
+    def put(self, request, *args, **kwargs):
+        with transaction.atomic():
+            response = super().put(request, *args, **kwargs)
+            return _finish_factor_change(request, response)
+
+
+class AuthenticatorsView(AuthenticatedAPIView):
+    def get(self, request, *args, **kwargs):
+        if not has_enrolled_factor(request.user):
+            return JsonResponse({'factors': []})
+        factors = Authenticator.objects.filter(
+            user=request.user, type__in=FACTOR_TYPES,
+        ).values('id', 'type')
+        return JsonResponse({'factors': list(factors)})
+
+
+class ManageRecoveryCodesView(AuthenticatedAPIView):
+    """Show a count or replace codes, displaying new values only once."""
+
+    def get(self, request, *args, **kwargs):
+        if not has_enrolled_factor(request.user):
+            return JsonResponse({'error': 'factor_required'}, status=409)
+        remaining = RecoveryCode.objects.filter(
+            user=request.user, used_at__isnull=True,
+        ).count()
+        return JsonResponse({'remaining': remaining})
+
+    def post(self, request, *args, **kwargs):
+        if not has_enrolled_factor(request.user):
+            return JsonResponse({'error': 'factor_required'}, status=409)
+        if not recently_authorized_factor_change(request):
+            raise ReauthenticationRequired()
+        if not request.user.email or not EmailAddress.objects.filter(
+            user=request.user, email__iexact=request.user.email, verified=True,
+        ).exists():
+            return JsonResponse({'error': 'verified_email_required'}, status=409)
+        limited = ratelimit.consume_or_429(
+            request, action='recovery_codes_replace', user=request.user,
+        )
+        if limited:
+            return limited
+        with transaction.atomic():
+            codes = replace_recovery_codes(request.user)
+            get_adapter(request).send_mail(
+                'identity/email/recovery_codes_updated', request.user.email, {},
+            )
+            request.user.revoke_sessions()
+        response = JsonResponse({'codes': codes})
+        response['Cache-Control'] = 'no-store'
+        return response

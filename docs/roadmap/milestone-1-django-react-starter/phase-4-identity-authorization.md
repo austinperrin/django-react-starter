@@ -85,30 +85,32 @@ those routes, and verifies the public account journeys.
 - [x] Add unpublished project-owned recovery-code login and reauthentication
   routes. Consume only hash-only codes once and enforce a persistent account
   failure ceiling under concurrent PostgreSQL requests.
-- [ ] Deliver the factor-encryption key through OpenBao and test startup,
+- [x] Deliver the factor-encryption key through OpenBao and test startup,
   enrollment, and rotation with the configured runtime secret boundary.
-- [ ] Require recent reauthentication for sensitive account and grant changes.
-  Ensure password reset and email ownership alone cannot remove or satisfy MFA.
-- [ ] Add TOTP and passkey enrollment and protected factor management. Issue
-  and replace project-owned recovery codes securely.
+- [x] Add TOTP and passkey enrollment and protected factor management. Issue
+  and replace project-owned recovery codes securely. Require recent
+  reauthentication for factor changes.
 - [ ] Enforce the consecutive-failure ceiling for each factor and provide an
   independently verified recovery or rebinding path.
 - [ ] Record redacted authentication, recovery, account-state, and grant-change
   events without credentials, tokens, or recovery codes.
 - [ ] Prove TOTP, passkey, and project-owned recovery routes with the custom
-  user and every account completion path. Exclude legacy package recovery codes.
+  user and every account completion path. Exclude legacy package recovery codes;
+  password reset and email ownership alone cannot remove or satisfy MFA.
 - [ ] Mount and verify the complete account journeys, including MFA gates and
   denied paths, against PostgreSQL.
 
 ### 5. Complete account management
 
 - [ ] Add self-service profile, email and password changes, voluntary
-  deactivation, and verified reactivation. Keep administrator suspension separate.
+  deactivation, and verified reactivation. Require recent reauthentication for
+  email and password changes; keep administrator suspension separate.
 - [ ] Add an account-level attribute-policy example. Enforce role and attribute
   checks in detail, list, create, update, and delete paths where applicable.
 - [ ] Add protected user, group, and grant-management APIs with delegated-manager
   target limits, superuser-only grant control, self-lockout prevention, and
-  last-superuser safeguards. Keep authorization in the API.
+  last-superuser safeguards. Require recent reauthentication for grant changes
+  and keep authorization in the API.
 
 ### 6. Verify Phase 4
 
@@ -144,29 +146,32 @@ those routes, and verifies the public account journeys.
 
 ## Progress and Evidence
 
-**Last review:** 2026-12-09. **Status:** In progress. Groups 1 through 3 are
+**Last review:** 2026-12-10. **Status:** In progress. Groups 1 through 3 are
 complete. The account routes remain unmounted while Group 4 finishes MFA
 controls and tests the public account journeys.
 
 **Delivered on this branch:** The accepted security decisions, role assignments,
-session limits, a curated headless account flow, the separate claim flow, password
-policy, Valkey-backed request limits, trusted proxy selection, SMTP configuration
-through private runtime settings, encrypted TOTP storage, hash-only recovery
-codes, and a live MFA session gate. Isolated account
-journeys and the full backend suite passed against a disposable PostgreSQL
-test database. Group 3's signup, recovery, and failed-login limits passed
-cross-address tests; verification resend and claim limits passed isolated tests.
-The project-owned recovery routes also passed login,
-replay, reauthentication, and concurrent failure tests in that suite. The
+session limits, account and claim flows, password policy, shared request limits,
+trusted proxy selection, production SMTP configuration, encrypted TOTP storage,
+hash-only recovery codes, and a live MFA session gate. OpenBao Agent delivered
+the first MFA key; Django startup and TOTP enrollment passed with its rendered
+file and a disposable PostgreSQL test database. Rotation passed against an
+isolated runtime file using the same loader. The curated, still unpublished
+factor routes now require a fresh account-bound proof for factor changes.
+They support TOTP setup, passkey registration, and one-time recovery-code
+issuance and replacement with a notification. A required account cannot remove
+its last usable factor. Factor changes revoke existing sessions, and removal
+of the last optional factor invalidates old recovery codes. The full 95-test
+backend suite passed against a disposable PostgreSQL test database. The
 [authentication implementation record](../../adr/0008-account-authentication-implementation.md#initial-integration-evaluation)
 owns the package feasibility findings; the
 [MFA key runbook](../../runbooks/configure-mfa-keys.md) owns key delivery and
 rotation steps.
 
-**Current blockers:** Group 4 needs the MFA encryption key in OpenBao, TOTP
-and passkey enrollment, WebAuthn challenge
-limits, recovery-code issuance and replacement, an independently verified
-lost-factor path, and account notifications. Stock
+**Current blockers:** Group 4 needs WebAuthn challenge failure limits, an
+independently verified lost-factor path, redacted security events, and full
+passkey ceremony tests. The passkey route test mocks credential cryptography;
+it proves routing and management guards, not a real WebAuthn ceremony. Stock
 django-allauth code validation can inspect a legacy package recovery-code row.
 The curated TOTP and project-owned recovery routes exclude it, but the remaining
 factor paths and bypass checks must be complete before publication.
@@ -176,7 +181,9 @@ passwordless passkey sign-in, passkey signup, and trusted-browser bypasses off.
 Django's system check and the resolved django-allauth settings passed; no passkey
 ceremony is yet exposed.
 
-**Next handoff:** Complete Group 4's factor integration, then publish the account routes.
+**Next handoff:** Enforce the next checklist item's factor-specific failure
+ceilings and independently verified recovery path, then record security events
+and prove the complete factor routes before publishing the account routes.
 Continue with Group 5 account management and Group 6 verification. The Phase 4
 schedule remains at risk until those journeys and account management are
 delivered.
