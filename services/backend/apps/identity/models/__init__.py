@@ -6,9 +6,10 @@ from .recovery_code import RecoveryCode
 from .recovery_failure import RecoveryFailure
 from .role import Role
 from .role_assignment import RoleAssignment
+from .security_event import SecurityEvent
 from .user import User
 
 __all__ = [
     'FactorFailure', 'PasswordFailure', 'RecoveryCode', 'RecoveryFailure',
-    'Role', 'RoleAssignment', 'User',
+    'Role', 'RoleAssignment', 'SecurityEvent', 'User',
 ]

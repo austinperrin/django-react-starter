@@ -13,6 +13,7 @@ This index describes implemented repository tooling and its boundaries.
 | [Local repository checks](repository-checks.md) | Commands, coverage, and limits for built-in checks |
 | [External checks and installation](external-checks.md) | Pinned tools, installation, and scan coverage |
 | [CI workflows and enforcement](ci-cd.md) | Hosted workflow behavior and enforcement status |
+| [Identity security events](identity-security-events.md) | Credential-free account event records and their limits |
 
 ## Related Documents
 

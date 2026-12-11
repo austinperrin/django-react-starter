@@ -17,7 +17,8 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare
 
-from apps.identity.models import User
+from apps.identity.models import SecurityEvent, User
+from apps.identity.services.security_events import record_security_event
 
 
 CLAIM_SALT = 'apps.identity.account_claim'
@@ -92,6 +93,7 @@ class ClaimRequestView(APIView):
             get_adapter(request).send_mail(
                 'identity/email/account_claim', user.email, {'claim_url': link}
             )
+        record_security_event(SecurityEvent.Kind.CLAIM_REQUESTED)
         return APIResponse(request)
 
 
@@ -133,5 +135,6 @@ class ClaimCompleteView(APIView):
             user.state = User.State.ACTIVE
             user.email_verified_at = timezone.now()
             user.save(update_fields=['password', 'claimable', 'state', 'email_verified_at'])
+            record_security_event(SecurityEvent.Kind.CLAIM_COMPLETED, subject_id=user.pk)
 
         return APIResponse(request)

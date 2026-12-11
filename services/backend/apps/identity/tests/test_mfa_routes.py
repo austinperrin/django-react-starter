@@ -17,7 +17,7 @@ from django.core.exceptions import ValidationError
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
-from apps.identity.models import FactorFailure, RecoveryFailure, User
+from apps.identity.models import FactorFailure, RecoveryFailure, SecurityEvent, User
 from apps.identity.services.factor_failures import FACTOR_FAILURE_CEILING
 from apps.identity.services.recovery_codes import (
     RECOVERY_FAILURE_CEILING, replace_recovery_codes,
@@ -74,11 +74,17 @@ class MFAChallengeRouteTests(TestCase):
             'code': self.legacy_code,
         })
         self.assertEqual(denied.status_code, 400, denied.content)
+        self.assertTrue(SecurityEvent.objects.filter(
+            kind=SecurityEvent.Kind.AUTH_FACTOR_FAILED, subject_id=self.user.pk,
+        ).exists())
         self.assertEqual(self.client.get('/auth/session/').status_code, 401)
 
         code = format_hotp_value(hotp_value(self.secret, int(time.time()) // 30))
         accepted = self.post_json('/auth/mfa/authenticate/', {'code': code})
         self.assertEqual(accepted.status_code, 200, accepted.content)
+        self.assertTrue(SecurityEvent.objects.filter(
+            kind=SecurityEvent.Kind.AUTH_TOTP, subject_id=self.user.pk,
+        ).exists())
         self.assertEqual(self.client.get('/auth/session/').status_code, 200)
         failures.refresh_from_db()
         self.assertEqual(failures.attempts, 0)
@@ -141,6 +147,9 @@ class MFAChallengeRouteTests(TestCase):
         self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
         completed = self.post_json('/auth/mfa/recovery/authenticate/', {'code': code})
         self.assertEqual(completed.status_code, 200, completed.content)
+        self.assertTrue(SecurityEvent.objects.filter(
+            kind=SecurityEvent.Kind.AUTH_RECOVERY, subject_id=self.user.pk,
+        ).exists())
         self.assertEqual(self.client.get('/auth/session/').status_code, 200)
         self.assertTrue(any(
             record.get('type') == 'recovery_codes'
@@ -233,6 +242,9 @@ class MFAChallengeRouteTests(TestCase):
                 'credential': {'id': 'known-id'},
             })
         self.assertEqual(denied.status_code, 400, denied.content)
+        self.assertTrue(SecurityEvent.objects.filter(
+            kind=SecurityEvent.Kind.AUTH_FACTOR_FAILED, subject_id=self.user.pk,
+        ).exists())
         state.refresh_from_db()
         self.assertEqual(state.attempts, FACTOR_FAILURE_CEILING)
         self.assertIsNotNone(state.disabled_at)
@@ -316,6 +328,9 @@ class MFAChallengeRouteTests(TestCase):
                 'credential': {'id': 'known-id'},
             })
         self.assertEqual(accepted.status_code, 200, accepted.content)
+        self.assertTrue(SecurityEvent.objects.filter(
+            kind=SecurityEvent.Kind.AUTH_WEBAUTHN, subject_id=self.user.pk,
+        ).exists())
         self.assertEqual(self.client.get('/auth/session/').status_code, 200)
         state.refresh_from_db()
         self.assertEqual(state.attempts, 0)

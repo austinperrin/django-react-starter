@@ -10,6 +10,8 @@ from allauth.headless.account.views import RequestPasswordResetView, ResetPasswo
 from allauth.headless.internal.restkit.response import ErrorResponse
 
 from apps.identity.models import User
+from apps.identity.models import SecurityEvent
+from apps.identity.services.security_events import record_security_event
 
 
 class ExistingPasswordRequestInput(RequestPasswordResetInput):
@@ -45,6 +47,12 @@ class ExistingPasswordResetKeyInput(ResetPasswordKeyInput):
 
 class ExistingPasswordRequestView(RequestPasswordResetView):
     input_class = ExistingPasswordRequestInput
+
+    def post(self, request, *args, **kwargs):
+        response = super().post(request, *args, **kwargs)
+        if response.status_code < 400:
+            record_security_event(SecurityEvent.Kind.PASSWORD_RESET_REQUESTED)
+        return response
 
 
 class ExistingPasswordResetView(ResetPasswordView):

@@ -2,6 +2,8 @@
 
 from allauth.account.adapter import get_adapter as get_account_adapter
 from allauth.headless.mfa import inputs, views
+from allauth.core import context
+from allauth.mfa import signals
 from allauth.mfa.adapter import get_adapter as get_mfa_adapter
 from allauth.mfa.base.internal.flows import check_rate_limit
 from allauth.mfa.webauthn.internal import auth
@@ -18,6 +20,14 @@ class LimitedWebAuthnInput:
 
     user: User
     cleaned_data: dict
+
+    def record_failure(self, candidate, generation):
+        finish_factor_attempt(candidate.pk, generation, succeeded=False)
+        signals.authentication_failed.send(
+            sender=type(candidate), request=context.request, user=self.user,
+            authenticator=candidate,
+            reauthentication=isinstance(self, inputs.ReauthenticateWebAuthnInput),
+        )
 
     def clean_credential(self):
         credential = self.cleaned_data['credential']
@@ -39,13 +49,13 @@ class LimitedWebAuthnInput:
             authenticator = auth.complete_authentication(user, credential)
             verified = parsed.response.authenticator_data.is_user_verified()
         except ValidationError:
-            finish_factor_attempt(candidate.pk, generation, succeeded=False)
+            self.record_failure(candidate, generation)
             raise
         except Exception:
             finish_factor_attempt(candidate.pk, generation, succeeded=True)
             raise
         if authenticator.pk != candidate.pk or not verified:
-            finish_factor_attempt(candidate.pk, generation, succeeded=False)
+            self.record_failure(candidate, generation)
             raise get_mfa_adapter().validation_error('incorrect_code')
         if not finish_factor_attempt(candidate.pk, generation, succeeded=True):
             raise get_account_adapter().validation_error('too_many_login_attempts')

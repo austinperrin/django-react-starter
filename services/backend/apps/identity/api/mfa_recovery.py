@@ -14,6 +14,8 @@ from django.core.exceptions import ValidationError
 
 from apps.identity.services.mfa_policy import has_enrolled_factor
 from apps.identity.services.recovery_codes import redeem_recovery_code_with_limit
+from apps.identity.models import SecurityEvent
+from apps.identity.services.security_events import record_security_event
 
 
 class RecoveryCodeInput(inputs.Input):
@@ -28,6 +30,7 @@ def _redeem(request, user, code, *, reauthenticated=False):
     except ValidationError as exc:
         return ErrorResponse(request, exception=exc)
     if not redeem_recovery_code_with_limit(user, code):
+        record_security_event(SecurityEvent.Kind.RECOVERY_CODE_FAILED, subject_id=user.pk)
         return ErrorResponse(request, exception=get_adapter().validation_error('incorrect_code'))
     clear_rate_limit()
     record_authentication(

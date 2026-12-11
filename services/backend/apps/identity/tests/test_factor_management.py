@@ -16,7 +16,7 @@ from django.conf import settings
 from django.test import Client, RequestFactory, TestCase, override_settings
 from django.utils import timezone
 
-from apps.identity.models import FactorFailure, RecoveryCode, User
+from apps.identity.models import FactorFailure, RecoveryCode, SecurityEvent, User
 from apps.identity.services.recent_authentication import recently_authorized_factor_change
 from apps.identity.services.recovery_codes import (
     redeem_recovery_code, replace_recovery_codes,
@@ -78,10 +78,14 @@ class FactorManagementTests(TestCase):
         self.assertEqual(setup.status_code, 404, setup.content)
         self.assertEqual(setup['Cache-Control'], 'no-store')
         secret = setup.json()['meta']['secret']
-        activated = self.post('/auth/totp/', {'code': self.current_code(secret)})
+        with self.captureOnCommitCallbacks(execute=True):
+            activated = self.post('/auth/totp/', {'code': self.current_code(secret)})
         self.assertEqual(activated.status_code, 200, activated.content)
         factor = Authenticator.objects.get(user=self.user, type=Authenticator.Type.TOTP)
         self.assertNotEqual(factor.data['secret'], secret)
+        self.assertTrue(SecurityEvent.objects.filter(
+            kind=SecurityEvent.Kind.FACTOR_ADDED, subject_id=self.user.pk,
+        ).exists())
         self.assertFalse(Authenticator.objects.filter(
             user=self.user, type=Authenticator.Type.RECOVERY_CODES,
         ).exists())
@@ -101,9 +105,10 @@ class FactorManagementTests(TestCase):
         secret = generate_totp_secret()
         TOTP.activate(self.user, secret)
         self.assertEqual(self.login().status_code, 401)
-        self.assertEqual(self.post('/auth/mfa/authenticate/', {
-            'code': self.current_code(secret),
-        }).status_code, 200)
+        with override_settings(MFA_TOTP_TOLERANCE=1):
+            self.assertEqual(self.post('/auth/mfa/authenticate/', {
+                'code': self.current_code(secret),
+            }).status_code, 200)
         self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
         self.assertEqual(self.post('/auth/reauthenticate/', {
             'password': TEST_PASSWORD,
@@ -217,6 +222,9 @@ class FactorManagementTests(TestCase):
         ).status_code, 200)
         self.assertFalse(Authenticator.objects.filter(
             user=self.user, type=Authenticator.Type.TOTP,
+        ).exists())
+        self.assertTrue(SecurityEvent.objects.filter(
+            kind=SecurityEvent.Kind.FACTOR_REMOVED, subject_id=self.user.pk,
         ).exists())
         self.assertFalse(RecoveryCode.objects.filter(user=self.user).exists())
         self.assertFalse(redeem_recovery_code(self.user, old_code))

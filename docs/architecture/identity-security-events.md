@@ -1,0 +1,39 @@
+# Identity Security Events
+
+[Docs](../README.md) > [Architecture](README.md) > Identity Security Events
+
+The identity app writes selected account security actions to its `SecurityEvent`
+table. Event rows contain an allowlisted action name, a timestamp, and, when
+known, an account UUID or role ID. They have no field for an email address,
+password, recovery code, token, request body, or unrestricted metadata.
+
+## Event Sources
+
+| Source | Recorded action |
+| :--- | :--- |
+| Django and account signals | Password steps and failures, completed sessions, password reset and change, account creation and state changes |
+| Curated MFA routes and factor signals | TOTP, WebAuthn, and project recovery-code proofs and known-factor failures; factor enrollment and removal |
+| Recovery services and operator command | Saved-code replacement, failed code use, account claim, and operator recovery issuance |
+| Role assignments and Django group permissions | Assignment creation, update, and removal; role permission changes from either relation direction |
+
+An anonymous password reset request records only that a request happened. It
+does not record whether the submitted address belongs to an account. Operator
+recovery records the account UUID in the table; its opaque case ID stays in
+the operator log and restricted case system.
+
+Model save and delete signals record state and assignment changes. Bulk
+`QuerySet.update()` and raw SQL bypass those signals. Code that adds account or
+grant management must use reviewed domain operations that emit the same events
+and must not rely on signals for the operator's identity. The current event
+schema does not record an actor; protected management APIs must add actor
+attribution before those routes are published.
+
+This table provides an application event record. It does not itself provide
+tamper-proof storage, retention policy, or a regulated audit claim. A deployment
+must set access, retention, and export controls for its risk and legal needs.
+
+## Related Documents
+
+- [Account security and MFA baseline](../adr/0007-high-assurance-account-security.md) - Event requirements.
+- [Phase 4 identity and authorization](../roadmap/milestone-1-django-react-starter/phase-4-identity-authorization.md) - Delivery and verification status.
+- [Recover MFA access](../runbooks/recover-mfa-access.md) - Case and operator procedure.

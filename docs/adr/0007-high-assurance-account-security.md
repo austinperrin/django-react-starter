@@ -131,4 +131,5 @@ Track delivery in the [Phase 4 roadmap](../roadmap/milestone-1-django-react-star
 - [Identity and authorization](0006-identity-and-authorization.md) - User, role, and session boundaries.
 - [Account authentication implementation](0008-account-authentication-implementation.md) - Account-flow and abuse-control choices.
 - [Recover MFA access](../runbooks/recover-mfa-access.md) - Operator procedure after total factor loss.
+- [Identity security events](../architecture/identity-security-events.md) - Redacted event fields and limits.
 - [Architecture Decision Record (ADR) standards](../standards/architecture-decisions.md) - Decision lifecycle.

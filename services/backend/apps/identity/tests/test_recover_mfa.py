@@ -9,7 +9,7 @@ from django.test import TestCase
 from django.utils import timezone
 
 from apps.identity.management.commands.recover_mfa import Command
-from apps.identity.models import RecoveryCode, RecoveryFailure, User
+from apps.identity.models import RecoveryCode, RecoveryFailure, SecurityEvent, User
 from apps.identity.services.recovery_codes import (
     redeem_recovery_code, replace_recovery_codes,
 )
@@ -84,6 +84,9 @@ class OperatorRecoveryTests(TestCase):
         self.user.refresh_from_db()
         self.assertNotEqual(self.user.session_version, self.old_session_version)
         self.assertEqual(RecoveryCode.objects.filter(user=self.user).count(), 2)
+        self.assertTrue(SecurityEvent.objects.filter(
+            kind=SecurityEvent.Kind.OPERATOR_RECOVERY, subject_id=self.user.pk,
+        ).exists())
         self.assertTrue(redeem_recovery_code(self.user, login_code))
         self.assertFalse(redeem_recovery_code(self.user, login_code))
         self.assertTrue(redeem_recovery_code(self.user, reauthentication_code))

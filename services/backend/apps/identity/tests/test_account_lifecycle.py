@@ -14,7 +14,7 @@ from django.core.cache import caches
 from django.contrib.auth.tokens import default_token_generator
 from django.test import Client, TestCase, override_settings
 
-from apps.identity.models import User
+from apps.identity.models import SecurityEvent, User
 
 
 TEST_PASSWORD = 'Hg8@wpD9q!Rm2sT4z#Lv6nB1'
@@ -168,6 +168,9 @@ class AccountLifecycleTests(TestCase):
             'key': key, 'password': new_password,
         })
         self.assertEqual(response.status_code, 401, response.content)
+        self.assertTrue(SecurityEvent.objects.filter(
+            kind=SecurityEvent.Kind.PASSWORD_RESET, subject_id=User.objects.get().pk,
+        ).exists())
         user = User.objects.get()
         self.assertTrue(user.check_password(new_password))
         self.assertFalse(user.check_password(TEST_PASSWORD))

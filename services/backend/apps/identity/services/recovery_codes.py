@@ -7,6 +7,9 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.identity.models import RecoveryCode, RecoveryFailure, User
+from apps.identity.models import SecurityEvent
+
+from .security_events import record_security_event
 
 
 RECOVERY_CODE_COUNT = 10
@@ -26,6 +29,7 @@ def replace_recovery_codes(user: User) -> tuple[str, ...]:
         RecoveryCode.objects.bulk_create(
             RecoveryCode(user=user, digest=_digest(code)) for code in codes
         )
+        record_security_event(SecurityEvent.Kind.RECOVERY_CODES_REPLACED, subject_id=user.pk)
     return codes
 
 
@@ -42,6 +46,7 @@ def issue_operator_recovery_codes(user: User) -> tuple[str, str]:
             attempts=0, disabled_at=None,
         )
         locked_user.revoke_sessions()
+        record_security_event(SecurityEvent.Kind.OPERATOR_RECOVERY, subject_id=locked_user.pk)
     return codes
 
 

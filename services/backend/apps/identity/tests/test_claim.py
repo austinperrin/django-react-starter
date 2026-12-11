@@ -11,7 +11,7 @@ from django.core import mail
 from django.core.cache import caches
 from django.test import Client, TestCase, override_settings
 
-from apps.identity.models import User
+from apps.identity.models import SecurityEvent, User
 
 
 TEST_PASSWORD = 'Hg8@wpD9q!Rm2sT4z#Lv6nB1'
@@ -59,6 +59,9 @@ class ClaimTests(TestCase):
             'token': token, 'password': TEST_PASSWORD,
         })
         self.assertEqual(response.status_code, 200, response.content)
+        self.assertTrue(SecurityEvent.objects.filter(
+            kind=SecurityEvent.Kind.CLAIM_COMPLETED, subject_id=user.pk,
+        ).exists())
 
         user.refresh_from_db()
         self.assertTrue(user.check_password(TEST_PASSWORD))
