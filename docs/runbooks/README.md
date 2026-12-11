@@ -18,6 +18,7 @@ and recovery actions. Link to the owning standard for policy and conventions.
 | [Configure the authentication cache](configure-authentication-cache.md) | Share account request limits across backend workers |
 | [Configure trusted proxy addresses](configure-trusted-proxies.md) | Resolve client addresses for account limits behind a gateway |
 | [Configure and rotate MFA encryption keys](configure-mfa-keys.md) | Deliver and rotate TOTP encryption keys |
+| [Recover an account after total MFA loss](recover-mfa-access.md) | Verify identity independently and issue limited operator recovery codes |
 | [Issue triage](issue-triage.md) | Review incoming requests and reassess open work |
 | [Dependency maintenance](dependency-maintenance.md) | Review automated and manual dependency updates |
 | [Release process](release-process.md) | Verify and publish a reviewed repository version |

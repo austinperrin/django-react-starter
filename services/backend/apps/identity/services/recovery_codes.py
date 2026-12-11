@@ -29,6 +29,22 @@ def replace_recovery_codes(user: User) -> tuple[str, ...]:
     return codes
 
 
+def issue_operator_recovery_codes(user: User) -> tuple[str, str]:
+    """Issue separate login and reauthentication codes after operator review."""
+    with transaction.atomic():
+        locked_user = User.objects.select_for_update().get(pk=user.pk)
+        RecoveryCode.objects.filter(user=locked_user).delete()
+        codes = (secrets.token_urlsafe(16), secrets.token_urlsafe(16))
+        RecoveryCode.objects.bulk_create(
+            RecoveryCode(user=locked_user, digest=_digest(code)) for code in codes
+        )
+        RecoveryFailure.objects.filter(user=locked_user).update(
+            attempts=0, disabled_at=None,
+        )
+        locked_user.revoke_sessions()
+    return codes
+
+
 def redeem_recovery_code(user: User, code: str) -> bool:
     """Mark one matching code used atomically across workers."""
     if not isinstance(code, str) or not code or len(code) > 128:

@@ -90,7 +90,7 @@ those routes, and verifies the public account journeys.
 - [x] Add TOTP and passkey enrollment and protected factor management. Issue
   and replace project-owned recovery codes securely. Require recent
   reauthentication for factor changes.
-- [ ] Enforce the consecutive-failure ceiling for each factor and provide an
+- [x] Enforce the consecutive-failure ceiling for each factor and provide an
   independently verified recovery or rebinding path.
 - [ ] Record redacted authentication, recovery, account-state, and grant-change
   events without credentials, tokens, or recovery codes.
@@ -165,18 +165,25 @@ of the last optional factor invalidates old recovery codes. Curated WebAuthn
 login and reauthentication now count failed proofs against the identified,
 account-bound credential, disable it at the persistent ceiling, and require
 user verification. A saved project-owned recovery code can give a fresh MFA
-proof to a required account and enroll a replacement passkey when its TOTP factor is
-disabled. The full 99-test backend suite passed against a disposable
+proof to a required account and enroll a replacement passkey when its TOTP
+factor is disabled. The full 104-test backend suite passed against a disposable
 PostgreSQL test database. The
 [authentication implementation record](../../adr/0008-account-authentication-implementation.md#initial-integration-evaluation)
 owns the package feasibility findings; the
 [MFA key runbook](../../runbooks/configure-mfa-keys.md) owns key delivery and
 rotation steps.
 
-**Current blockers:** Group 4 still needs a defined path when every factor and
-saved recovery code is lost, redacted security events, and full passkey ceremony
-tests. WebAuthn tests mock credential cryptography; they prove route guards,
-factor limits, and completed login and reauthentication, not a real WebAuthn
+An [operator recovery procedure](../../runbooks/recover-mfa-access.md) now
+defines independent identity review before issuing two limited, single-use
+codes for accounts that have lost all factors and saved codes. The command
+revokes earlier sessions, invalidates older codes, and clears the recovery-code
+failure lock. A maintainer must still verify identity using a project-approved
+source outside the account's email and password; the command cannot establish
+identity by itself.
+
+**Current blockers:** Group 4 still needs redacted security events and full
+passkey ceremony tests. WebAuthn tests mock credential cryptography; they prove
+route guards, factor limits, and completed login and reauthentication, not a real WebAuthn
 ceremony. A malformed credential or one not bound to the account cannot be
 charged to a specific factor; the shared account rate limit still applies. Stock
 django-allauth code validation can inspect a legacy package recovery-code row.
@@ -188,10 +195,8 @@ passwordless passkey sign-in, passkey signup, and trusted-browser bypasses off.
 Django's system check and the resolved django-allauth settings passed; no passkey
 ceremony is yet exposed.
 
-**Next handoff:** Define the independently verified procedure for an account
-that has lost all factors and saved recovery codes. Then finish the current
-checklist item, record security events, and prove the complete factor routes
-before publishing the account routes.
+**Next handoff:** Record redacted security events, then prove the complete
+factor routes before publishing the account routes.
 Continue with Group 5 account management and Group 6 verification. The Phase 4
 schedule remains at risk until those journeys and account management are
 delivered.
@@ -207,3 +212,4 @@ delivered.
 - [Configure the authentication cache](../../runbooks/configure-authentication-cache.md) - Shared request-limit setup.
 - [Configure trusted proxy addresses](../../runbooks/configure-trusted-proxies.md) - Client-address trust setup.
 - [Configure MFA keys](../../runbooks/configure-mfa-keys.md) - TOTP key delivery and rotation.
+- [Recover MFA access](../../runbooks/recover-mfa-access.md) - Operator verification and limited recovery-code issuance.
