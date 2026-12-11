@@ -37,6 +37,7 @@ class SecurityEvent(models.Model):
 
     kind = models.CharField(max_length=40, choices=Kind.choices, editable=False)
     subject_id = models.UUIDField(blank=True, null=True, editable=False)
+    actor_id = models.UUIDField(blank=True, null=True, editable=False)
     role_id = models.BigIntegerField(blank=True, null=True, editable=False)
     occurred_at = models.DateTimeField(default=timezone.now, editable=False)
 

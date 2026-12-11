@@ -1,5 +1,6 @@
 """Expose safe account records through the identity management policy."""
 
+from allauth.core.exceptions import ReauthenticationRequired
 from allauth.headless.base.views import AuthenticatedAPIView
 from allauth.headless.internal.restkit import inputs
 from django.db import IntegrityError, transaction
@@ -9,6 +10,8 @@ from apps.identity.models import User
 from apps.identity.policies.account_management import (
     may_manage_accounts, may_manage_target, visible_accounts,
 )
+from apps.identity.services.account_states import ManagedStateError, change_managed_state
+from apps.identity.services.recent_authentication import recently_authorized_factor_change
 
 
 PAGE_SIZE = 50
@@ -21,6 +24,13 @@ class CreateAccountInput(inputs.Input):
 
 class UpdateAccountInput(inputs.Input):
     username = inputs.CharField(required=False, max_length=150)
+    state = inputs.ChoiceField(
+        choices=[
+            (User.State.ACTIVE, 'Active'),
+            (User.State.SUSPENDED, 'Suspended'),
+        ],
+        required=False,
+    )
 
 
 def _account_data(user):
@@ -84,8 +94,19 @@ class ManagedAccountView(ManagedAccountAPIView):
         return response
 
     def patch(self, request, user_id, *args, **kwargs):
-        if set(self.data or {}) != {'username'}:
+        fields = set(self.data or {})
+        if fields not in ({'username'}, {'state'}):
             return JsonResponse({'error': 'invalid_account_fields'}, status=400)
+        if 'state' in fields:
+            if not recently_authorized_factor_change(request):
+                raise ReauthenticationRequired()
+            try:
+                updated = change_managed_state(
+                    request.user, user_id, self.input.cleaned_data['state'],
+                )
+            except ManagedStateError as exc:
+                return JsonResponse({'error': exc.code}, status=exc.status)
+            return JsonResponse(_account_data(updated))
         try:
             with transaction.atomic():
                 target = User.objects.select_for_update().filter(pk=user_id).first()

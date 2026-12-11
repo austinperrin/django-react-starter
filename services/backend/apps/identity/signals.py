@@ -69,6 +69,8 @@ def capture_previous_account_state(sender, instance, using, update_fields=None, 
 
 @receiver(post_save, sender=User, dispatch_uid='identity_record_account_state')
 def record_account_state(sender, instance, created, using, update_fields=None, **kwargs):
+    if getattr(instance, '_identity_record_state_explicitly', False):
+        return
     if created:
         kind = SecurityEvent.Kind.ACCOUNT_CREATED
     elif update_fields is not None and 'state' not in update_fields:

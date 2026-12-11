@@ -2,12 +2,13 @@
 
 import json
 
+from allauth.account.models import EmailAddress
 from django.contrib.auth.models import Group, Permission
 from django.core.cache import caches
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
-from apps.identity.models import Role, RoleAssignment, User
+from apps.identity.models import Role, RoleAssignment, SecurityEvent, User
 
 
 TEST_PASSWORD = 'Hg8@wpD9q!Rm2sT4z#Lv6nB1'
@@ -36,6 +37,9 @@ class AccountManagementPolicyTests(TestCase):
         user.state = User.State.ACTIVE
         user.email_verified_at = timezone.now()
         user.save(update_fields=['state', 'email_verified_at'])
+        EmailAddress.objects.create(
+            user=user, email=user.email, verified=True, primary=True,
+        )
         return user
 
     def login(self, user):
@@ -104,7 +108,7 @@ class AccountManagementPolicyTests(TestCase):
 
         path = f'/auth/accounts/{self.owner.pk}/'
         self.assertEqual(self.request('patch', path, {
-            'username': 'safe', 'state': 'active',
+            'username': 'safe', 'is_superuser': True,
         }).status_code, 400)
         self.assertEqual(self.request('patch', path, {
             'username': 'new-handle',
@@ -147,3 +151,81 @@ class AccountManagementPolicyTests(TestCase):
             user=self.manager, role__group__name='Delegated account managers',
         ).update(enabled=False)
         self.assertEqual(self.client.get('/auth/accounts/').status_code, 403)
+
+    def test_delegated_manager_suspends_and_restores_only_ordinary_accounts(self):
+        self.login(self.manager)
+        path = f'/auth/accounts/{self.owner.pk}/'
+        denied = self.request('patch', path, {'state': 'suspended'})
+        self.assertNotEqual(denied.status_code, 200)
+        self.assertEqual(self.request('post', '/auth/reauthenticate/', {
+            'password': TEST_PASSWORD,
+        }).status_code, 200)
+        suspended = self.request('patch', path, {'state': 'suspended'})
+        self.assertEqual(suspended.status_code, 200, suspended.content)
+        self.owner.refresh_from_db()
+        self.assertEqual(self.owner.state, User.State.SUSPENDED)
+        event = SecurityEvent.objects.get(
+            kind=SecurityEvent.Kind.ACCOUNT_SUSPENDED, subject_id=self.owner.pk,
+        )
+        self.assertEqual(event.actor_id, self.manager.pk)
+        self.assertEqual(self.request('patch', path, {'state': 'suspended'}).status_code, 409)
+        restored = self.request('patch', path, {'state': 'active'})
+        self.assertEqual(restored.status_code, 200, restored.content)
+        self.owner.refresh_from_db()
+        self.assertEqual(self.owner.state, User.State.ACTIVE)
+        event = SecurityEvent.objects.get(
+            kind=SecurityEvent.Kind.ACCOUNT_ACTIVATED,
+            subject_id=self.owner.pk, actor_id=self.manager.pk,
+        )
+        self.assertEqual(event.actor_id, self.manager.pk)
+        self.assertEqual(self.request('patch', f'/auth/accounts/{self.administrator.pk}/', {
+            'state': 'suspended',
+        }).status_code, 404)
+
+    def test_suspension_revokes_an_existing_account_session(self):
+        owner_client = Client(enforce_csrf_checks=True)
+        self.owner.refresh_from_db()
+        owner_client.force_login(self.owner)
+        self.assertEqual(owner_client.get('/auth/profile/').status_code, 200)
+        self.login(self.manager)
+        self.assertEqual(self.request('post', '/auth/reauthenticate/', {
+            'password': TEST_PASSWORD,
+        }).status_code, 200)
+        self.assertEqual(self.request('patch', f'/auth/accounts/{self.owner.pk}/', {
+            'state': 'suspended',
+        }).status_code, 200)
+        self.assertEqual(owner_client.get('/auth/profile/').status_code, 401)
+
+    def test_superuser_cannot_suspend_self_or_restore_self_deactivation(self):
+        self.login(self.administrator)
+        self.assertEqual(self.request('post', '/auth/reauthenticate/', {
+            'password': TEST_PASSWORD,
+        }).status_code, 200)
+        self.assertEqual(self.request('patch', f'/auth/accounts/{self.administrator.pk}/', {
+            'state': 'suspended',
+        }).status_code, 409)
+        self.owner.state = User.State.SELF_DEACTIVATED
+        self.owner.save(update_fields=['state'])
+        self.assertEqual(self.request('patch', f'/auth/accounts/{self.owner.pk}/', {
+            'state': 'active',
+        }).status_code, 409)
+
+    def test_unverified_suspended_account_restores_to_pending(self):
+        self.owner.state = User.State.SUSPENDED
+        self.owner.email_verified_at = None
+        self.owner.save(update_fields=['state', 'email_verified_at'])
+        EmailAddress.objects.filter(user=self.owner).update(verified=False)
+        self.login(self.manager)
+        self.assertEqual(self.request('post', '/auth/reauthenticate/', {
+            'password': TEST_PASSWORD,
+        }).status_code, 200)
+        restored = self.request('patch', f'/auth/accounts/{self.owner.pk}/', {
+            'state': 'active',
+        })
+        self.assertEqual(restored.status_code, 200, restored.content)
+        self.owner.refresh_from_db()
+        self.assertEqual(self.owner.state, User.State.PENDING_VERIFICATION)
+        self.assertTrue(SecurityEvent.objects.filter(
+            kind=SecurityEvent.Kind.ACCOUNT_PENDING,
+            subject_id=self.owner.pk, actor_id=self.manager.pk,
+        ).exists())

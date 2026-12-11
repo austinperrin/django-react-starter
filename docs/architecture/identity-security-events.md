@@ -4,8 +4,9 @@
 
 The identity app writes selected account security actions to its `SecurityEvent`
 table. Event rows contain an allowlisted action name, a timestamp, and, when
-known, an account UUID or role ID. They have no field for an email address,
-password, recovery code, token, request body, or unrestricted metadata.
+known, a subject account UUID, management actor UUID, or role ID. They have no
+field for an email address, password, recovery code, token, request body, or
+unrestricted metadata.
 
 ## Event Sources
 
@@ -22,11 +23,11 @@ recovery records the account UUID in the table; its opaque case ID stays in
 the operator log and restricted case system.
 
 Model save and delete signals record state and assignment changes. Bulk
-`QuerySet.update()` and raw SQL bypass those signals. Code that adds account or
-grant management must use reviewed domain operations that emit the same events
-and must not rely on signals for the operator's identity. The current event
-schema does not record an actor; protected management APIs must add actor
-attribution before those routes are published.
+`QuerySet.update()` and raw SQL bypass those signals. Protected account-state
+management explicitly records the actor's UUID in the same transaction as the
+change, suppressing the duplicate signal event. Other signal-driven events
+have no actor unless a reviewed domain operation supplies one. Grant-management
+APIs must use explicit actor attribution before they are published.
 
 This table provides an application event record. It does not itself provide
 tamper-proof storage, retention policy, or a regulated audit claim. A deployment

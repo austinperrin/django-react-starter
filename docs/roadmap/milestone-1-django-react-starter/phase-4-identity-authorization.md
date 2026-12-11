@@ -148,7 +148,7 @@ those routes, and verifies the public account journeys.
 
 **Last review:** 2026-12-10. **Status:** In progress. Groups 1 through 4 and
 the first two Group 5 account-management items are complete. Protected account,
-group, and grant management is next.
+group, and grant management is underway.
 
 **Delivered on this branch:** The accepted security decisions, role assignments,
 session limits, account and claim flows, password policy, shared request limits,
@@ -166,7 +166,7 @@ login and reauthentication now count failed proofs against the identified,
 account-bound credential, disable it at the persistent ceiling, and require
 user verification. A saved project-owned recovery code can give a fresh MFA
 proof to a required account and enroll a replacement passkey when its TOTP
-factor is disabled. The full 147-test backend suite passed against a disposable
+factor is disabled. The full 151-test backend suite passed against a disposable
 PostgreSQL test database. The
 [authentication implementation record](../../adr/0008-account-authentication-implementation.md#initial-integration-evaluation)
 owns the package feasibility findings; the
@@ -222,18 +222,25 @@ username field; protected fields are rejected. Account deletion is unavailable
 because retention is a later project decision. The policy was tested against
 PostgreSQL on the list, detail, create, update, and denied delete paths.
 
-**Current blockers:** Group 5 still needs protected suspension, restoration,
-group, and grant-management actions. The current event schema records grant
-changes but does not yet attribute them to a management actor; add that
-attribution before publishing those actions.
+Protected account-state changes now require recent reauthentication. A delegated
+manager can suspend and restore only ordinary accounts; restoration returns an
+unverified local account to pending verification. Existing sessions are revoked
+on state change. The service prevents self-suspension and protects the last
+active superuser. It records the manager's UUID alongside the state event in
+the same transaction. Group and grant controls remain for this checklist item.
+
+**Current blockers:** Group 5 still needs protected group and grant-management
+actions. The event schema now supports actor attribution, but those actions must
+use it before they are published.
 
 The WebAuthn baseline now explicitly requires user verification and keeps
 passwordless passkey sign-in, passkey signup, and trusted-browser bypasses off.
 Django's system check and the resolved django-allauth settings passed; signed
 passkey ceremonies are exposed only through the curated routes.
 
-**Next handoff:** Complete the protected account, group, and grant-management
-APIs using the policy established here. Group 6 verifies the assembled journeys.
+**Next handoff:** Complete protected group and grant-management APIs using the
+policy and actor event field established here. Group 6 verifies the assembled
+journeys.
 The Phase 4 schedule remains at risk until account management and verification
 are delivered.
 

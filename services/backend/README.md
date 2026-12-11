@@ -41,6 +41,8 @@ defines the account-state and authorization boundaries.
 The account-management routes use a dedicated permission and target-attribute
 checks. They can create a pending account for the existing claim flow and permit
 safe account lookup and username updates. Account deletion is not exposed.
+Protected suspension and restoration use the same policy and require recent
+reauthentication; group and grant management remain in progress.
 
 ## Service Layout
 
