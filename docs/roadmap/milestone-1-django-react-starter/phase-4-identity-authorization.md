@@ -146,11 +146,11 @@ those routes, and verifies the public account journeys.
 
 ## Progress and Evidence
 
-**Last review:** 2026-12-11. **Status:** In progress. Groups 1 through 6, the
-review checklist, and the exit criteria are verified. PR #14 remains a draft
-until the final pull-request review.
+**Last review:** 2026-12-11. **Status:** Completed. Groups 1 through 6, the
+review checklist, and the exit criteria are verified. PR #14 passed its hosted
+checks and merged on 2026-12-11.
 
-**Delivered on this branch:** The accepted security decisions, role assignments,
+**Delivered in this phase:** The accepted security decisions, role assignments,
 session limits, account and claim flows, password policy, shared request limits,
 trusted proxy selection, production SMTP configuration, encrypted TOTP storage,
 hash-only recovery codes, and a live MFA session gate. OpenBao Agent delivered
@@ -240,7 +240,7 @@ cache tests skipped because that isolated run used an in-process cache; those
 two tests passed separately against the configured Valkey service. The local
 PostgreSQL cluster and its temporary credentials were removed after the run.
 
-The Backend Checks job on draft PR #14 passed against PostgreSQL 18.7 and
+The Backend Checks job on PR #14 passed against PostgreSQL 18.7 and
 Valkey 9.1.4 together. It applied the migrations, ran all 158 backend tests
 without skips, checked backend types, and left the checkout unchanged. The
 isolated PostgreSQL 17 and Valkey runs provided earlier separate coverage.
@@ -268,9 +268,11 @@ runbooks and regression tests. The hosted backend workflow verified migrations
 and tests from a clean checkout. The schedule variance moved from At risk to
 On track because these checks passed ahead of the planned Phase 4 end date.
 
-**Next handoff:** Complete the final review of draft PR #14 and merge it after
-approval. Record the actual Phase 4 end date from the merge in a follow-up
-roadmap update. Keep the phase status In Progress until then.
+**Closeout:** [PR #14](https://github.com/austinperrin/django-react-starter/pull/14)
+merged on 2026-12-11 after Backend Checks, Repository Checks, External Checks,
+and Pull Request Title passed on commit `5094d58`. Its merge date is the actual
+end date in the roadmap schedule. [Phase 5](phase-5-frontend.md) can begin from
+the merged API baseline.
 
 ## Related Documents
 
