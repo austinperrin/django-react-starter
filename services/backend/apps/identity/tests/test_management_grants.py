@@ -198,6 +198,26 @@ class ManagementGrantTests(TestCase):
         self.assertEqual(changed.status_code, 200, changed.content)
         self.assertEqual(owner_client.get('/auth/profile/').status_code, 401)
 
+    def test_removing_last_role_denies_an_existing_account_session(self):
+        owner_client = Client()
+        self.owner.refresh_from_db()
+        owner_client.force_login(self.owner)
+        self.assertEqual(owner_client.get('/auth/profile/').status_code, 200)
+
+        self.login(self.admin)
+        self.reauthenticate()
+        removed = self.request('put', f'/auth/accounts/{self.owner.pk}/roles/', {
+            'role_ids': [],
+        })
+        self.assertEqual(removed.status_code, 200, removed.content)
+        self.assertEqual(owner_client.get('/auth/profile/').status_code, 401)
+        self.owner.refresh_from_db()
+        self.assertFalse(self.owner.is_active)
+        self.assertTrue(SecurityEvent.objects.filter(
+            kind=SecurityEvent.Kind.GRANT_REMOVED,
+            subject_id=self.owner.pk, actor_id=self.admin.pk,
+        ).exists())
+
     def test_invalid_grants_and_missing_csrf_do_not_change_state(self):
         self.login(self.admin)
         self.reauthenticate()

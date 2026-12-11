@@ -183,7 +183,8 @@ identity by itself.
 The [identity security event record](../../architecture/identity-security-events.md)
 now stores allowlisted action names, account UUIDs or role IDs, and timestamps.
 It records authentication, recovery, account-state, and grant changes without
-free-form request data. The later management APIs still need actor attribution.
+free-form request data. Protected management operations record the actor's UUID
+in the same transaction as the change.
 
 Signed WebAuthn tests now cover enrollment, login, and reauthentication with a
 generated key. They reject wrong origin, cross-origin use, an incorrect challenge,
@@ -239,11 +240,20 @@ cache tests skipped because that isolated run used an in-process cache; those
 two tests passed separately against the configured Valkey service. The local
 PostgreSQL cluster and its temporary credentials were removed after the run.
 
-**Current verification gap:** The trusted certificate for the self-hosted
-PostgreSQL 18 test database must be restored before the full suite can be rerun
-with the selected database and shared cache together. The isolated PostgreSQL
-17 and Valkey runs establish separate coverage, but do not replace that final
-integration check.
+**Current verification gap:** The isolated PostgreSQL 17 and Valkey runs
+establish separate coverage, but do not replace a combined run with the selected
+versions. The backend pull-request workflow provisions PostgreSQL 18.7 and
+Valkey 9.1.4 and runs the full suite with disposable credentials. Review its
+result for the Phase 4 closing pull request before checking off Group 6. A
+local run against the self-hosted PostgreSQL 18 service also requires the
+trusted certificate that is currently missing from this workstation.
+
+The Group 6 route audit found 37 published URL patterns with unique paths and
+names. The root configuration mounts only the curated identity routes and the
+health endpoint; it does not mount django-allauth's alternate account routes.
+The mounted-route tests also reject representative legacy account paths. A
+separate grant test now checks that removing an account's final enabled role
+revokes its existing session and leaves the account ineligible for access.
 
 The WebAuthn baseline now explicitly requires user verification and keeps
 passwordless passkey sign-in, passkey signup, and trusted-browser bypasses off.
@@ -251,7 +261,7 @@ Django's system check and the resolved django-allauth settings passed; signed
 passkey ceremonies are exposed only through the curated routes.
 
 **Next handoff:** Group 6 verifies the assembled journeys, including the
-selected PostgreSQL 18 and Valkey runtime together.
+PostgreSQL 18 and Valkey run in the closing pull request.
 The Phase 4 schedule remains at risk until account management and verification
 are delivered.
 
