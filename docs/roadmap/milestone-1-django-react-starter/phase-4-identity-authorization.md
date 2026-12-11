@@ -105,7 +105,7 @@ those routes, and verifies the public account journeys.
 - [x] Add self-service profile, email and password changes, voluntary
   deactivation, and verified reactivation. Require recent reauthentication for
   email and password changes; keep administrator suspension separate.
-- [ ] Add an account-level attribute-policy example. Enforce role and attribute
+- [x] Add an account-level attribute-policy example. Enforce role and attribute
   checks in detail, list, create, update, and delete paths where applicable.
 - [ ] Add protected user, group, and grant-management APIs with delegated-manager
   target limits, superuser-only grant control, self-lockout prevention, and
@@ -147,8 +147,8 @@ those routes, and verifies the public account journeys.
 ## Progress and Evidence
 
 **Last review:** 2026-12-10. **Status:** In progress. Groups 1 through 4 and
-the first Group 5 account-management item are complete. The attribute-policy
-example is next.
+the first two Group 5 account-management items are complete. Protected account,
+group, and grant management is next.
 
 **Delivered on this branch:** The accepted security decisions, role assignments,
 session limits, account and claim flows, password policy, shared request limits,
@@ -166,7 +166,7 @@ login and reauthentication now count failed proofs against the identified,
 account-bound credential, disable it at the persistent ceiling, and require
 user verification. A saved project-owned recovery code can give a fresh MFA
 proof to a required account and enroll a replacement passkey when its TOTP
-factor is disabled. The full 141-test backend suite passed against a disposable
+factor is disabled. The full 147-test backend suite passed against a disposable
 PostgreSQL test database. The
 [authentication implementation record](../../adr/0008-account-authentication-implementation.md#initial-integration-evaluation)
 owns the package feasibility findings; the
@@ -213,20 +213,29 @@ cannot be undone through that path, and the last active superuser cannot
 self-deactivate. These flows and their denied paths passed against disposable
 PostgreSQL in the full backend suite.
 
-**Current blockers:** Group 5 still needs the attribute-policy example and
-protected management APIs. The current event schema records grant changes but
-does not yet attribute them to a management actor; add that attribution before
-publishing those APIs.
+An account management policy now combines the dedicated Django permission with
+target attributes. A delegated manager can list, inspect, create, and update
+ordinary accounts, while superusers and other managers are filtered out of its
+list and denied on detail and update. Creation produces a pending, claimable
+account without a password or elevated grants. Updates accept only the safe
+username field; protected fields are rejected. Account deletion is unavailable
+because retention is a later project decision. The policy was tested against
+PostgreSQL on the list, detail, create, update, and denied delete paths.
+
+**Current blockers:** Group 5 still needs protected suspension, restoration,
+group, and grant-management actions. The current event schema records grant
+changes but does not yet attribute them to a management actor; add that
+attribution before publishing those actions.
 
 The WebAuthn baseline now explicitly requires user verification and keeps
 passwordless passkey sign-in, passkey signup, and trusted-browser bypasses off.
 Django's system check and the resolved django-allauth settings passed; signed
 passkey ceremonies are exposed only through the curated routes.
 
-**Next handoff:** Add role and attribute authorization for the account-level
-policy example, then protected management APIs. Group 6 verifies the assembled
-journeys. The Phase 4 schedule remains at risk until account management and
-verification are delivered.
+**Next handoff:** Complete the protected account, group, and grant-management
+APIs using the policy established here. Group 6 verifies the assembled journeys.
+The Phase 4 schedule remains at risk until account management and verification
+are delivered.
 
 ## Related Documents
 

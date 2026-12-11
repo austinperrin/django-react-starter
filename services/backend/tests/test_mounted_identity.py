@@ -80,6 +80,8 @@ class MountedIdentityTests(TestCase):
                          '/api/auth/reactivate/request/')
         self.assertEqual(reverse('identity_complete_reactivation'),
                          '/api/auth/reactivate/complete/')
+        self.assertEqual(reverse('identity_managed_accounts'),
+                         '/api/auth/accounts/')
         self.assertEqual(resolve('/api/auth/login/').url_name, 'identity_login')
         self.assertEqual(resolve('/api/auth/webauthn/authenticate/').url_name,
                          'identity_webauthn_authenticate')

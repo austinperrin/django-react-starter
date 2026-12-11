@@ -131,6 +131,8 @@ class SelfServiceTests(TestCase):
         self.assertEqual(changed.status_code, 200, changed.content)
         self.user.refresh_from_db()
         self.assertEqual(self.user.email, 'New.Owner@Example.test')
+        assert prior_verification is not None
+        assert self.user.email_verified_at is not None
         self.assertGreater(self.user.email_verified_at, prior_verification)
         self.assertEqual(mail.outbox[-1].to, ['owner@example.test'])
         self.assertEqual(EmailAddress.objects.get(user=self.user).email,

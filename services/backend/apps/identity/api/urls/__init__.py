@@ -8,4 +8,5 @@ urlpatterns = [
     path('auth/', include('apps.identity.api.urls.account_urls')),
     path('auth/', include('apps.identity.api.urls.challenge_urls')),
     path('auth/', include('apps.identity.api.urls.factor_urls')),
+    path('auth/', include('apps.identity.api.urls.management_urls')),
 ]

@@ -122,6 +122,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     REQUIRED_FIELDS = []
 
     class Meta:
+        permissions = [
+            ('manage_user', 'Can manage ordinary accounts'),
+        ]
         constraints = [
             models.UniqueConstraint(
                 Lower('email'),
