@@ -107,7 +107,7 @@ those routes, and verifies the public account journeys.
   email and password changes; keep administrator suspension separate.
 - [x] Add an account-level attribute-policy example. Enforce role and attribute
   checks in detail, list, create, update, and delete paths where applicable.
-- [ ] Add protected user, group, and grant-management APIs with delegated-manager
+- [x] Add protected user, group, and grant-management APIs with delegated-manager
   target limits, superuser-only grant control, self-lockout prevention, and
   last-superuser safeguards. Require recent reauthentication and actor
   attribution for grant changes, and keep authorization in the API.
@@ -146,9 +146,8 @@ those routes, and verifies the public account journeys.
 
 ## Progress and Evidence
 
-**Last review:** 2026-12-11. **Status:** In progress. Groups 1 through 4 and
-the first two Group 5 account-management items are complete. Protected account,
-group, and grant management is drafted and awaiting PostgreSQL verification.
+**Last review:** 2026-12-11. **Status:** In progress. Groups 1 through 5 are
+complete. Group 6 verification is underway.
 
 **Delivered on this branch:** The accepted security decisions, role assignments,
 session limits, account and claim flows, password policy, shared request limits,
@@ -229,29 +228,30 @@ on state change. The service prevents self-suspension and protects the last
 active superuser. It records the manager's UUID alongside the state event in
 the same transaction.
 
-The next management batch adds superuser-only role, group-permission, direct
+The management batch adds superuser-only role, group-permission, direct
 permission, role-assignment, and superuser controls. Changes require recent
 reauthentication, record the actor's UUID, and invalidate affected sessions.
-The draft protects the default role, enabled assignments, and self-grant
-changes. Twenty-four focused management, mounted-route, and security-event
-tests passed with an isolated SQLite configuration; the backend type check and
-migration definition check also passed. PostgreSQL integration remains unverified
-for this batch because the temporary trusted PostgreSQL certificate used by the
-earlier test run is no longer available locally. Keep the Group 5 item open until
-those tests pass against PostgreSQL and the batch is reviewed.
+The API protects the default role, enabled assignments, and self-grant changes.
+The reviewed management batch was committed as `d52dcce`. Its 24 focused
+management, account-policy, and MFA-policy tests passed against an isolated
+PostgreSQL 17 database. The full backend run passed 157 tests, with two shared
+cache tests skipped because that isolated run used an in-process cache; those
+two tests passed separately against the configured Valkey service. The local
+PostgreSQL cluster and its temporary credentials were removed after the run.
 
 **Current verification gap:** The trusted certificate for the self-hosted
-PostgreSQL test database must be restored before the management tests and full
-backend suite can be rerun there. The local Docker daemon is unavailable as a
-temporary PostgreSQL alternative.
+PostgreSQL 18 test database must be restored before the full suite can be rerun
+with the selected database and shared cache together. The isolated PostgreSQL
+17 and Valkey runs establish separate coverage, but do not replace that final
+integration check.
 
 The WebAuthn baseline now explicitly requires user verification and keeps
 passwordless passkey sign-in, passkey signup, and trusted-browser bypasses off.
 Django's system check and the resolved django-allauth settings passed; signed
 passkey ceremonies are exposed only through the curated routes.
 
-**Next handoff:** Verify the management batch against PostgreSQL, then review
-and close the last Group 5 item. Group 6 verifies the assembled journeys.
+**Next handoff:** Group 6 verifies the assembled journeys, including the
+selected PostgreSQL 18 and Valkey runtime together.
 The Phase 4 schedule remains at risk until account management and verification
 are delivered.
 

@@ -29,7 +29,9 @@ def _role_data(role):
 
 def _role_input(data, *, create):
     allowed = {'name', 'requires_mfa', 'permission_ids'}
-    if not data or set(data) - allowed or (create and 'name' not in data):
+    if not isinstance(data, dict) or not data or set(data) - allowed or (
+        create and 'name' not in data
+    ):
         raise GrantError('invalid_role_fields', 400)
     parsed: dict[str, Any] = {}
     if 'name' in data:

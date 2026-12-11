@@ -2,6 +2,7 @@
 
 from allauth.account.internal.flows.login import record_authentication
 from allauth.mfa.models import Authenticator
+from django.contrib.auth import SESSION_KEY
 from django.contrib.auth.models import Group
 from django.http import JsonResponse
 from django.test import Client, RequestFactory, TestCase, override_settings
@@ -58,6 +59,9 @@ class MFAPolicyTests(TestCase):
         self.user.is_superuser = True
         self.user.save(update_fields=['is_superuser'])
         self.assertTrue(needs_mfa_enrollment(self.user))
+        self.client.get('/protected/')
+        self.assertNotIn(SESSION_KEY, self.client.session)
+        self.client.force_login(self.user)
         self.assertEqual(self.client.get('/protected/').status_code, 403)
         with override_settings(IDENTITY_SUPERUSER_MFA_REQUIRED=False):
             self.assertFalse(needs_mfa_enrollment(self.user))

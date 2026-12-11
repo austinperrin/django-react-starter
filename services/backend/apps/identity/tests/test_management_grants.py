@@ -202,13 +202,23 @@ class ManagementGrantTests(TestCase):
         self.login(self.admin)
         self.reauthenticate()
         role_count = Role.objects.count()
+        self.assertEqual(self.request('post', '/auth/roles/', [
+            {'name': 'Invalid'},
+        ]).status_code, 400)
         self.assertEqual(self.request('post', '/auth/roles/', {
             'name': 'Invalid', 'permission_ids': [999999],
         }).status_code, 400)
         self.assertEqual(Role.objects.count(), role_count)
+        self.assertEqual(self.request('put', f'/auth/accounts/{self.owner.pk}/roles/', [
+            {'role_ids': []},
+        ]).status_code, 400)
         self.assertEqual(self.request('put', f'/auth/accounts/{self.owner.pk}/roles/', {
             'role_ids': [999999],
         }).status_code, 400)
+        self.assertEqual(self.request('put',
+            f'/auth/accounts/{self.owner.pk}/superuser/',
+            [{'is_superuser': True}],
+        ).status_code, 400)
         self.assertEqual(self.client.put(
             f'/auth/accounts/{self.owner.pk}/permissions/',
             data=json.dumps({'permission_ids': [self.permission.pk]}),

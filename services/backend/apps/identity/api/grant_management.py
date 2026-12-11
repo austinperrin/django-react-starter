@@ -11,7 +11,7 @@ from .role_management import SystemAdministratorView
 
 
 def _ids(data, field):
-    if set(data or {}) != {field}:
+    if not isinstance(data, dict) or set(data) != {field}:
         raise GrantError('invalid_grant_fields', 400)
     ids = data[field]
     if not isinstance(ids, list) or len(ids) > 200 or any(
@@ -75,8 +75,12 @@ class AccountDirectPermissionsView(SystemAdministratorView):
 
 class AccountSuperuserView(SystemAdministratorView):
     def put(self, request, user_id, *args, **kwargs):
-        data = self.data or {}
-        if set(data) != {'is_superuser'} or type(data['is_superuser']) is not bool:
+        data = self.data
+        if (
+            not isinstance(data, dict)
+            or set(data) != {'is_superuser'}
+            or type(data['is_superuser']) is not bool
+        ):
             return JsonResponse({'error': 'invalid_grant_fields'}, status=400)
         try:
             target = set_superuser(request.user, user_id, data['is_superuser'])
