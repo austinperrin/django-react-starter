@@ -28,6 +28,11 @@ def main() -> int:
             'postgres_db': 'test_db',
             'postgres_user': 'test_user',
             'postgres_password': 'disposable-test-value',
+            'cache_url': 'redis://127.0.0.1:6379/0',
+            'mail_host': 'mail.example.test',
+            'mail_port': 587,
+            'mail_security': 'starttls',
+            'mail_from_address': 'accounts@example.test',
         }))
         secrets_file.chmod(0o600)
 

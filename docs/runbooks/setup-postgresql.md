@@ -66,7 +66,8 @@ selects PostgreSQL for both local development and CI.
    through its protected interface. Follow [Configure OpenBao](configure-openbao.md)
    to start Agent and set `BACKEND_SECRETS_FILE`. Do not copy the password into a
    dotenv file or a shell variable.
-4. From `services/backend/`, with PostgreSQL and OpenBao Agent running, apply
+4. From `services/backend/`, with PostgreSQL, the shared authentication cache,
+   and OpenBao Agent running, apply
    the project migrations and run the backend tests:
 
    ```sh

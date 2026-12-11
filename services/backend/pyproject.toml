@@ -4,9 +4,13 @@ version = "0.1.0"
 description = "Django API service"
 requires-python = ">=3.14,<3.15"
 dependencies = [
+    "argon2-cffi>=25.1.0,<26",
+    "cryptography>=51.0.1,<52",
     "django>=6.1.4,<6.2",
+    "django-allauth[headless,mfa]==65.23.1",
     "djangorestframework>=3.18.3,<3.19",
     "psycopg[binary]>=3.3.9,<3.4",
+    "redis>=8.2.0,<9",
 ]
 
 [dependency-groups]
@@ -24,6 +28,10 @@ python_version = "3.14"
 plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
 files = ["apps", "config", "manage.py"]
 check_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = ["allauth.*"]
+ignore_missing_imports = true
 
 [tool.django-stubs]
 django_settings_module = "config.settings"

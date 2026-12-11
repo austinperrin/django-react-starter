@@ -39,10 +39,31 @@ settings load. The agent, not Django, authenticates to OpenBao.
    | `postgres_db` | Local database name |
    | `postgres_user` | Local database role |
    | `postgres_password` | Matching database password |
+   | `cache_url` | Shared authentication cache address, without credentials |
 
-   Create the signing key and database password with an approved random
-   generator. Enter them through the manager's protected interface; do not put
-   them in shell arguments, chat, issues, or tracked files. Give each developer
+   For an environment that sends account mail, also provide these fields in
+   the same private record. Django refuses non-debug startup without them.
+   Local debug sessions may use the console mail backend until a mail service
+   is configured.
+
+   | Field | Purpose |
+   | :--- | :--- |
+   | `mail_host` | SMTP server name validated by TLS |
+   | `mail_port` | SMTP TCP port as a JSON number |
+   | `mail_security` | `starttls` or `tls` |
+   | `mail_from_address` | Sender address for account messages |
+   | `mail_username`, `mail_password` | Both fields when the SMTP server requires authentication |
+
+   Add `mfa_encryption_keys` and `mfa_active_key_id` before TOTP enrollment;
+   follow [Configure MFA keys](configure-mfa-keys.md) for generation and rotation.
+   Add optional `cache_username` and `cache_password` fields when the cache
+   requires an ACL identity. Add `cache_ca_cert` when the endpoint uses a
+   private CA. Follow the
+   [authentication cache procedure](configure-authentication-cache.md) for
+   endpoint and TLS requirements. Create the signing key and database password
+   with an approved random generator. Enter them through the manager's
+   protected interface; do not put them in shell arguments, chat, issues, or
+   tracked files. Give each developer
    separate development access. Keep the same signing key across backend
    restarts so existing sessions continue to validate.
 2. Authenticate with your individual OpenBao identity. If OpenBao uses a
@@ -98,6 +119,9 @@ settings load. The agent, not Django, authenticates to OpenBao.
    readable by other users, malformed, or missing required values. Set
    `POSTGRES_HOST` and `POSTGRES_PORT` only if the local database does not
    use the defaults `127.0.0.1` and `5432`.
+   For mail delivery, use a trusted SMTP server with a certificate matching
+   `mail_host`. Test registration and recovery with a controlled mailbox before
+   exposing account routes. Do not place SMTP credentials in shell variables.
 
 ## Verification and Recovery
 
@@ -117,6 +141,8 @@ settings load. The agent, not Django, authenticates to OpenBao.
 
 - [Secret management](../adr/0002-secret-management.md) - Selected source and delivery boundary.
 - [Set Up Local PostgreSQL](setup-postgresql.md) - Local database and role preparation.
+- [Configure the authentication cache](configure-authentication-cache.md) - Shared limit-state setup.
+- [Configure MFA keys](configure-mfa-keys.md) - TOTP key delivery and rotation.
 - [Backend](../../services/backend/README.md) - Dependency installation.
 - [Roadmap](../roadmap/README.md) - Backend implementation and verification status.
 - [Credential exposure response](secret-rotation.md) - Rotation and recovery after exposure.

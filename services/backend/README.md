@@ -32,6 +32,20 @@ typing plugin can load settings. It does not connect to PostgreSQL or OpenBao.
 
 `GET /api/health/live/` returns `{"status":"ok"}` when the Django process can
 serve requests. It does not check PostgreSQL or OpenBao readiness.
+The curated browser account routes are available under `/api/auth/`; the
+backend does not mount the package's full account URL configuration. Account
+owners can view and update their safe profile field, change a password or
+verified email address, and use voluntary deactivation and verified reactivation
+through these routes. The [identity decision](../../docs/adr/0006-identity-and-authorization.md)
+defines the account-state and authorization boundaries.
+The account-management routes use a dedicated permission and target-attribute
+checks. They can create a pending account for the existing claim flow and permit
+safe account lookup and username updates. Account deletion is not exposed.
+Protected suspension and restoration use the same policy and require recent
+reauthentication. System administrators can manage Django-backed roles, their
+permissions, account role assignments, direct permissions, and superuser status
+through protected routes. Grant changes record the actor and revoke affected
+sessions.
 
 ## Service Layout
 
@@ -43,11 +57,17 @@ serve requests. It does not check PostgreSQL or OpenBao readiness.
 - `apps/system/` owns service-level operational endpoints, including liveness.
 - `tests/` holds backend-wide checks; app behavior can have tests beside its app.
 
-Backend startup also requires a private runtime secrets file and PostgreSQL.
+Backend startup also requires a private runtime secrets file, PostgreSQL, and
+a shared authentication cache.
 Follow [Configure OpenBao](../../docs/runbooks/configure-openbao.md) for secret
 delivery and [Set Up Local PostgreSQL](../../docs/runbooks/setup-postgresql.md)
-for the database, migrations, and backend tests. Implementation progress is
-tracked in the [roadmap](../../docs/roadmap/README.md).
+for the database, migrations, and backend tests. Follow
+[Configure the authentication cache](../../docs/runbooks/configure-authentication-cache.md)
+for shared request limits. When a gateway fronts the backend, follow
+[Configure trusted proxy addresses](../../docs/runbooks/configure-trusted-proxies.md).
+Follow [Configure MFA keys](../../docs/runbooks/configure-mfa-keys.md) before
+TOTP enrollment. Implementation progress is tracked in the
+[roadmap](../../docs/roadmap/README.md).
 
 ## First Administrator
 
@@ -75,5 +95,8 @@ available and always creates an account pending verification.
 - [Backend domain boundaries](../../docs/standards/backend-domains.md) - App ownership and layout.
 - [Configure OpenBao](../../docs/runbooks/configure-openbao.md) - Local secret delivery.
 - [Set Up Local PostgreSQL](../../docs/runbooks/setup-postgresql.md) - Local database setup and checks.
+- [Configure the authentication cache](../../docs/runbooks/configure-authentication-cache.md) - Shared rate-limit cache.
+- [Configure trusted proxy addresses](../../docs/runbooks/configure-trusted-proxies.md) - Client-address handling.
+- [Configure MFA keys](../../docs/runbooks/configure-mfa-keys.md) - TOTP key delivery and rotation.
 - [Roadmap](../../docs/roadmap/README.md) - Backend implementation progress.
 - [Identity and authorization](../../docs/adr/0006-identity-and-authorization.md) - Account verification and sign-in requirements.

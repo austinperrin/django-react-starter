@@ -1,0 +1,6 @@
+A request was made to set up an account for this email address.
+
+Use this link within one hour to choose a password:
+{{ claim_url }}
+
+If you did not request this, you can ignore this message.

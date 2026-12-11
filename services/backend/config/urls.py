@@ -6,4 +6,5 @@ from django.urls import include, path
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path('api/health/', include('apps.system.api.urls')),
+    path('api/', include('apps.identity.api.urls')),
 ]

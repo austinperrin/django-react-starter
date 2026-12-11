@@ -144,6 +144,19 @@ class ProjectInitializationTests(unittest.TestCase):
       self.assertEqual(cells[8], 'Not measured')
     self.assertNotIn('|  | [Phase 0:', roadmap)
     self.assertNotIn('milestone-1-django-react-starter/', roadmap)
+    for name in (
+      'docs/adr/0007-high-assurance-account-security.md',
+      'docs/adr/0008-account-authentication-implementation.md',
+      'docs/architecture/identity-security-events.md',
+      'docs/runbooks/configure-authentication-cache.md',
+      'docs/runbooks/configure-mfa-keys.md',
+      'docs/runbooks/configure-trusted-proxies.md',
+      'docs/runbooks/recover-mfa-access.md',
+    ):
+      content = (self.root / name).read_text()
+      self.assertIn('[Milestone 1 baseline](../roadmap/milestone-1-django-react-baseline.md)',
+                    content)
+      self.assertNotIn('phase-4-identity-authorization.md', content)
     self.assertNotIn('austinperrin/scaffolding', milestone_0 + milestone_1)
     self.assertNotIn('austinperrin/base', milestone_0 + milestone_1)
     self.assertNotIn('starter-verification.md', milestone_0 + milestone_1)

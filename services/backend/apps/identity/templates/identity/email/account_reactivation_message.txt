@@ -1,0 +1,5 @@
+Open the link below to reactivate your account:
+
+{{ reactivation_url }}
+
+If you did not request reactivation, you can ignore this message.
