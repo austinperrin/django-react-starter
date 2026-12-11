@@ -2,8 +2,6 @@
 
 from typing import Any
 
-from allauth.core.exceptions import ReauthenticationRequired
-from allauth.headless.base.views import AuthenticatedAPIView
 from django.contrib.auth.models import Permission
 from django.http import JsonResponse
 
@@ -11,7 +9,8 @@ from apps.identity.models import Role
 from apps.identity.services.management_grants import (
     GrantError, create_role, delete_role, update_role,
 )
-from apps.identity.services.recent_authentication import recently_authorized_factor_change
+
+from .authorization import SystemAdministratorView
 
 
 PAGE_SIZE = 100
@@ -55,19 +54,6 @@ def _role_input(data, *, create):
 
 def _error(exc):
     return JsonResponse({'error': exc.code}, status=exc.status)
-
-
-class SystemAdministratorView(AuthenticatedAPIView):
-    """Guard management actions at the API before reading or changing grants."""
-
-    def handle(self, request, *args, **kwargs):
-        if not request.user.is_active or not request.user.is_superuser:
-            return JsonResponse({'error': 'forbidden'}, status=403)
-        if request.method not in {'GET', 'HEAD', 'OPTIONS'} and not (
-            recently_authorized_factor_change(request)
-        ):
-            raise ReauthenticationRequired()
-        return super().handle(request, *args, **kwargs)
 
 
 class RolesView(SystemAdministratorView):

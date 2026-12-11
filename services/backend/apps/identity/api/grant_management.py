@@ -7,7 +7,7 @@ from apps.identity.services.management_grants import (
     GrantError, replace_account_roles, replace_direct_permissions, set_superuser,
 )
 
-from .role_management import SystemAdministratorView
+from .authorization import SystemAdministratorView
 
 
 def _ids(data, field):
