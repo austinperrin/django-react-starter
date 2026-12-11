@@ -146,9 +146,9 @@ those routes, and verifies the public account journeys.
 
 ## Progress and Evidence
 
-**Last review:** 2026-12-10. **Status:** In progress. Groups 1 through 4 and
+**Last review:** 2026-12-11. **Status:** In progress. Groups 1 through 4 and
 the first two Group 5 account-management items are complete. Protected account,
-group, and grant management is underway.
+group, and grant management is drafted and awaiting PostgreSQL verification.
 
 **Delivered on this branch:** The accepted security decisions, role assignments,
 session limits, account and claim flows, password policy, shared request limits,
@@ -227,20 +227,31 @@ manager can suspend and restore only ordinary accounts; restoration returns an
 unverified local account to pending verification. Existing sessions are revoked
 on state change. The service prevents self-suspension and protects the last
 active superuser. It records the manager's UUID alongside the state event in
-the same transaction. Group and grant controls remain for this checklist item.
+the same transaction.
 
-**Current blockers:** Group 5 still needs protected group and grant-management
-actions. The event schema now supports actor attribution, but those actions must
-use it before they are published.
+The next management batch adds superuser-only role, group-permission, direct
+permission, role-assignment, and superuser controls. Changes require recent
+reauthentication, record the actor's UUID, and invalidate affected sessions.
+The draft protects the default role, enabled assignments, and self-grant
+changes. Twenty-four focused management, mounted-route, and security-event
+tests passed with an isolated SQLite configuration; the backend type check and
+migration definition check also passed. PostgreSQL integration remains unverified
+for this batch because the temporary trusted PostgreSQL certificate used by the
+earlier test run is no longer available locally. Keep the Group 5 item open until
+those tests pass against PostgreSQL and the batch is reviewed.
+
+**Current verification gap:** The trusted certificate for the self-hosted
+PostgreSQL test database must be restored before the management tests and full
+backend suite can be rerun there. The local Docker daemon is unavailable as a
+temporary PostgreSQL alternative.
 
 The WebAuthn baseline now explicitly requires user verification and keeps
 passwordless passkey sign-in, passkey signup, and trusted-browser bypasses off.
 Django's system check and the resolved django-allauth settings passed; signed
 passkey ceremonies are exposed only through the curated routes.
 
-**Next handoff:** Complete protected group and grant-management APIs using the
-policy and actor event field established here. Group 6 verifies the assembled
-journeys.
+**Next handoff:** Verify the management batch against PostgreSQL, then review
+and close the last Group 5 item. Group 6 verifies the assembled journeys.
 The Phase 4 schedule remains at risk until account management and verification
 are delivered.
 

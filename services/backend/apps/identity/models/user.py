@@ -182,18 +182,21 @@ class User(AbstractBaseUser, PermissionsMixin):
         self.save(update_fields=['session_version'])
 
     def save(self, *args, **kwargs):
-        """Invalidate old sessions and claim links when account eligibility changes."""
+        """Invalidate sessions and claim links when account authority changes."""
         update_fields = kwargs.get('update_fields')
         should_check_eligibility = not self._state.adding and (
-            update_fields is None or bool({'state', 'claimable'} & set(update_fields))
+            update_fields is None or bool(
+                {'state', 'claimable', 'is_superuser'} & set(update_fields)
+            )
         )
         if should_check_eligibility:
             database = kwargs.get('using') or self._state.db
             previous = type(self).objects.using(database).filter(pk=self.pk).values(
-                'state', 'claimable'
+                'state', 'claimable', 'is_superuser'
             ).first()
             if previous is not None and (
                 previous['state'] != self.state or previous['claimable'] != self.claimable
+                or previous['is_superuser'] != self.is_superuser
             ):
                 self.session_version = uuid.uuid4()
                 if update_fields is not None:

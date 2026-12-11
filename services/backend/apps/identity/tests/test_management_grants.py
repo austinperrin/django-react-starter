@@ -1,0 +1,216 @@
+"""Verify role and grant management through the curated browser API."""
+
+import json
+
+from django.contrib.auth.models import Permission
+from django.core.cache import caches
+from django.test import Client, TestCase, override_settings
+from django.utils import timezone
+
+from apps.identity.models import Role, RoleAssignment, SecurityEvent, User
+
+
+PASSWORD = 'Hg8@wpD9q!Rm2sT4z#Lv6nB1'
+
+
+@override_settings(ROOT_URLCONF='apps.identity.api.urls', IDENTITY_SUPERUSER_MFA_REQUIRED=False)
+class ManagementGrantTests(TestCase):
+    def setUp(self):
+        caches['default'].clear()
+        self.admin = self.account('admin@example.test', superuser=True)
+        self.owner = self.account('owner@example.test')
+        self.client = Client(enforce_csrf_checks=True)
+        self.permission = Permission.objects.get(
+            content_type__app_label='identity', codename='manage_user',
+        )
+
+    def account(self, email, *, superuser=False):
+        create = User.objects.create_superuser if superuser else User.objects.create_user
+        user = create(email, PASSWORD)
+        user.state = User.State.ACTIVE
+        user.email_verified_at = timezone.now()
+        user.save(update_fields=['state', 'email_verified_at'])
+        return user
+
+    def login(self, user):
+        user.refresh_from_db()
+        self.client.force_login(user)
+        self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
+
+    def request(self, method, path, payload):
+        return getattr(self.client, method)(
+            path, data=json.dumps(payload), content_type='application/json',
+            HTTP_X_CSRFTOKEN=self.csrf,
+        )
+
+    def reauthenticate(self):
+        response = self.request('post', '/auth/reauthenticate/', {
+            'password': PASSWORD,
+        })
+        self.assertEqual(response.status_code, 200, response.content)
+
+    def test_role_management_requires_superuser_and_fresh_proof(self):
+        self.assertEqual(self.client.get('/auth/roles/').status_code, 401)
+        self.login(self.owner)
+        self.assertEqual(self.client.get('/auth/roles/').status_code, 403)
+        self.assertEqual(self.request('post', '/auth/roles/', {
+            'name': 'Auditors',
+        }).status_code, 403)
+        self.login(self.admin)
+        self.assertEqual(self.client.get('/auth/roles/').status_code, 200)
+        self.assertEqual(self.client.get('/auth/permissions/').status_code, 200)
+        self.assertNotEqual(self.request('post', '/auth/roles/', {
+            'name': 'Auditors',
+        }).status_code, 201)
+        self.reauthenticate()
+        created = self.request('post', '/auth/roles/', {
+            'name': 'Auditors', 'permission_ids': [self.permission.pk],
+            'requires_mfa': True,
+        })
+        self.assertEqual(created.status_code, 201, created.content)
+        role = Role.objects.get(pk=created.json()['id'])
+        self.assertEqual(role.group.name, 'Auditors')
+        self.assertTrue(role.requires_mfa)
+        self.assertEqual(created.json()['permission_ids'], [self.permission.pk])
+        self.assertTrue(SecurityEvent.objects.filter(
+            kind=SecurityEvent.Kind.ROLE_CREATED, role_id=role.pk,
+            actor_id=self.admin.pk,
+        ).exists())
+        self.assertEqual(SecurityEvent.objects.filter(
+            kind=SecurityEvent.Kind.ROLE_PERMISSIONS_CHANGED,
+            role_id=role.pk, actor_id=self.admin.pk,
+        ).count(), 1)
+
+    def test_role_update_and_delete_protect_default_and_assigned_roles(self):
+        self.login(self.admin)
+        self.reauthenticate()
+        created = self.request('post', '/auth/roles/', {'name': 'Reviewers'})
+        self.assertEqual(created.status_code, 201, created.content)
+        role_id = created.json()['id']
+        changed = self.request('patch', f'/auth/roles/{role_id}/', {
+            'name': 'Reviewers updated', 'requires_mfa': True,
+            'permission_ids': [self.permission.pk],
+        })
+        self.assertEqual(changed.status_code, 200, changed.content)
+        self.assertEqual(changed.json()['name'], 'Reviewers updated')
+        self.assertTrue(SecurityEvent.objects.filter(
+            kind=SecurityEvent.Kind.ROLE_CHANGED, role_id=role_id,
+            actor_id=self.admin.pk,
+        ).exists())
+        default_id = Role.objects.get(is_default=True).pk
+        self.assertEqual(self.request('delete', f'/auth/roles/{default_id}/', {}).status_code, 409)
+        RoleAssignment.objects.create(user=self.owner, role_id=role_id)
+        self.assertEqual(self.request('delete', f'/auth/roles/{role_id}/', {}).status_code, 409)
+        assignment = RoleAssignment.objects.get(user=self.owner, role_id=role_id)
+        assignment.enabled = False
+        assignment.save(update_fields=['enabled'])
+        deleted = self.request('delete', f'/auth/roles/{role_id}/', {})
+        self.assertEqual(deleted.status_code, 200, deleted.content)
+        self.assertTrue(SecurityEvent.objects.filter(
+            kind=SecurityEvent.Kind.ROLE_REMOVED, role_id=role_id,
+            actor_id=self.admin.pk,
+        ).exists())
+
+    def test_role_and_direct_grants_revoke_target_session(self):
+        owner_client = Client()
+        self.owner.refresh_from_db()
+        owner_client.force_login(self.owner)
+        self.assertEqual(owner_client.get('/auth/profile/').status_code, 200)
+        self.login(self.admin)
+        self.reauthenticate()
+        role = Role.objects.exclude(is_default=True).first()
+        assert role is not None
+        assigned = self.request('put', f'/auth/accounts/{self.owner.pk}/roles/', {
+            'role_ids': [Role.objects.get(is_default=True).pk, role.pk],
+        })
+        self.assertEqual(assigned.status_code, 200, assigned.content)
+        self.assertEqual(owner_client.get('/auth/profile/').status_code, 401)
+        self.assertEqual(SecurityEvent.objects.filter(
+            kind=SecurityEvent.Kind.GRANT_ASSIGNED,
+            subject_id=self.owner.pk, role_id=role.pk,
+            actor_id=self.admin.pk,
+        ).count(), 1)
+        self.owner.refresh_from_db()
+        owner_client.force_login(self.owner)
+        self.assertEqual(owner_client.get('/auth/profile/').status_code, 200)
+        changed = self.request('put', f'/auth/accounts/{self.owner.pk}/permissions/', {
+            'permission_ids': [self.permission.pk],
+        })
+        self.assertEqual(changed.status_code, 200, changed.content)
+        self.assertEqual(changed.json()['permission_ids'], [self.permission.pk])
+        self.assertEqual(owner_client.get('/auth/profile/').status_code, 401)
+        self.assertTrue(SecurityEvent.objects.filter(
+            kind=SecurityEvent.Kind.GRANT_CHANGED,
+            subject_id=self.owner.pk, actor_id=self.admin.pk,
+            role_id__isnull=True,
+        ).exists())
+        self.owner.refresh_from_db()
+        owner_client.force_login(self.owner)
+        removed = self.request('put', f'/auth/accounts/{self.owner.pk}/roles/', {
+            'role_ids': [Role.objects.get(is_default=True).pk],
+        })
+        self.assertEqual(removed.status_code, 200, removed.content)
+        self.assertEqual(owner_client.get('/auth/profile/').status_code, 401)
+        self.assertTrue(SecurityEvent.objects.filter(
+            kind=SecurityEvent.Kind.GRANT_REMOVED,
+            subject_id=self.owner.pk, role_id=role.pk, actor_id=self.admin.pk,
+        ).exists())
+
+    def test_self_grants_are_denied_and_promotion_revokes_session(self):
+        owner_client = Client()
+        self.owner.refresh_from_db()
+        owner_client.force_login(self.owner)
+        self.login(self.admin)
+        self.reauthenticate()
+        self.assertEqual(self.request('put', f'/auth/accounts/{self.admin.pk}/roles/', {
+            'role_ids': [],
+        }).status_code, 409)
+        self.assertEqual(self.request('put', f'/auth/accounts/{self.admin.pk}/permissions/', {
+            'permission_ids': [],
+        }).status_code, 409)
+        self.assertEqual(self.request('put', f'/auth/accounts/{self.admin.pk}/superuser/', {
+            'is_superuser': False,
+        }).status_code, 409)
+        promoted = self.request('put', f'/auth/accounts/{self.owner.pk}/superuser/', {
+            'is_superuser': True,
+        })
+        self.assertEqual(promoted.status_code, 200, promoted.content)
+        self.assertEqual(owner_client.get('/auth/profile/').status_code, 401)
+        self.owner.refresh_from_db()
+        self.assertTrue(self.owner.is_superuser)
+
+    def test_role_policy_change_revokes_assigned_sessions(self):
+        self.login(self.admin)
+        self.reauthenticate()
+        created = self.request('post', '/auth/roles/', {'name': 'Operators'})
+        self.assertEqual(created.status_code, 201)
+        role_id = created.json()['id']
+        self.assertEqual(self.request('put', f'/auth/accounts/{self.owner.pk}/roles/', {
+            'role_ids': [Role.objects.get(is_default=True).pk, role_id],
+        }).status_code, 200)
+        owner_client = Client()
+        self.owner.refresh_from_db()
+        owner_client.force_login(self.owner)
+        self.assertEqual(owner_client.get('/auth/profile/').status_code, 200)
+        changed = self.request('patch', f'/auth/roles/{role_id}/', {
+            'permission_ids': [self.permission.pk],
+        })
+        self.assertEqual(changed.status_code, 200, changed.content)
+        self.assertEqual(owner_client.get('/auth/profile/').status_code, 401)
+
+    def test_invalid_grants_and_missing_csrf_do_not_change_state(self):
+        self.login(self.admin)
+        self.reauthenticate()
+        role_count = Role.objects.count()
+        self.assertEqual(self.request('post', '/auth/roles/', {
+            'name': 'Invalid', 'permission_ids': [999999],
+        }).status_code, 400)
+        self.assertEqual(Role.objects.count(), role_count)
+        self.assertEqual(self.request('put', f'/auth/accounts/{self.owner.pk}/roles/', {
+            'role_ids': [999999],
+        }).status_code, 400)
+        self.assertEqual(self.client.put(
+            f'/auth/accounts/{self.owner.pk}/permissions/',
+            data=json.dumps({'permission_ids': [self.permission.pk]}),
+            content_type='application/json',
+        ).status_code, 403)

@@ -82,6 +82,11 @@ class MountedIdentityTests(TestCase):
                          '/api/auth/reactivate/complete/')
         self.assertEqual(reverse('identity_managed_accounts'),
                          '/api/auth/accounts/')
+        self.assertEqual(reverse('identity_roles'), '/api/auth/roles/')
+        self.assertEqual(reverse('identity_permissions'), '/api/auth/permissions/')
+        self.assertEqual(reverse('identity_account_roles', kwargs={
+            'user_id': '00000000-0000-0000-0000-000000000001',
+        }), '/api/auth/accounts/00000000-0000-0000-0000-000000000001/roles/')
         self.assertEqual(resolve('/api/auth/login/').url_name, 'identity_login')
         self.assertEqual(resolve('/api/auth/webauthn/authenticate/').url_name,
                          'identity_webauthn_authenticate')

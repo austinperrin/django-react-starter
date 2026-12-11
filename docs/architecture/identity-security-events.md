@@ -16,6 +16,7 @@ unrestricted metadata.
 | Curated MFA routes and factor signals | TOTP, WebAuthn, and project recovery-code proofs and known-factor failures; factor enrollment and removal |
 | Recovery services and operator command | Saved-code replacement, failed code use, account claim, and operator recovery issuance |
 | Role assignments and Django group permissions | Assignment creation, update, and removal; role permission changes from either relation direction |
+| Protected management operations | Role creation, changes, and removal; account grants and role permission changes with an actor UUID |
 
 An anonymous password reset request records only that a request happened. It
 does not record whether the submitted address belongs to an account. Operator
@@ -23,11 +24,11 @@ recovery records the account UUID in the table; its opaque case ID stays in
 the operator log and restricted case system.
 
 Model save and delete signals record state and assignment changes. Bulk
-`QuerySet.update()` and raw SQL bypass those signals. Protected account-state
-management explicitly records the actor's UUID in the same transaction as the
-change, suppressing the duplicate signal event. Other signal-driven events
-have no actor unless a reviewed domain operation supplies one. Grant-management
-APIs must use explicit actor attribution before they are published.
+`QuerySet.update()` and raw SQL bypass those signals. Protected management
+operations explicitly record the actor's UUID in the same transaction as the
+change and suppress duplicate signal events. Other signal-driven events have no
+actor unless a reviewed domain operation supplies one. Account grant changes
+revoke existing sessions so the new authority is checked on the next request.
 
 This table provides an application event record. It does not itself provide
 tamper-proof storage, retention policy, or a regulated audit claim. A deployment

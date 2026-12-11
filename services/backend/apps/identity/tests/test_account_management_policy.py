@@ -74,6 +74,11 @@ class AccountManagementPolicyTests(TestCase):
         direct_manager.state = User.State.SUSPENDED
         direct_manager.save(update_fields=['state'])
         self.login(self.manager)
+        self.assertEqual(self.client.get('/auth/roles/').status_code, 403)
+        self.assertEqual(self.client.get('/auth/permissions/').status_code, 403)
+        self.assertEqual(self.client.get(
+            f'/auth/accounts/{self.owner.pk}/roles/',
+        ).status_code, 403)
         listed = self.client.get('/auth/accounts/')
         self.assertEqual(listed.status_code, 200, listed.content)
         self.assertEqual(listed['Cache-Control'], 'no-store')

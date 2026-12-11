@@ -89,6 +89,8 @@ def record_account_state(sender, instance, created, using, update_fields=None, *
 
 @receiver(post_save, sender='identity.RoleAssignment', dispatch_uid='identity_record_grant_save')
 def record_grant_save(sender, instance, created, using, **kwargs):
+    if getattr(instance, '_identity_record_grant_explicitly', False):
+        return
     kind = SecurityEvent.Kind.GRANT_ASSIGNED if created else SecurityEvent.Kind.GRANT_CHANGED
     record_security_event(
         kind, subject_id=instance.user_id, role_id=instance.role_id, using=using,
@@ -97,6 +99,8 @@ def record_grant_save(sender, instance, created, using, **kwargs):
 
 @receiver(post_delete, sender='identity.RoleAssignment', dispatch_uid='identity_record_grant_delete')
 def record_grant_delete(sender, instance, using, **kwargs):
+    if getattr(instance, '_identity_record_grant_explicitly', False):
+        return
     record_security_event(
         SecurityEvent.Kind.GRANT_REMOVED,
         subject_id=instance.user_id, role_id=instance.role_id, using=using,
@@ -105,6 +109,8 @@ def record_grant_delete(sender, instance, using, **kwargs):
 
 @receiver(m2m_changed, sender=Group.permissions.through, dispatch_uid='identity_record_role_permissions')
 def record_role_permissions(sender, instance, action, using, reverse, pk_set, **kwargs):
+    if getattr(instance, '_identity_record_role_explicitly', False):
+        return
     if reverse and action == 'pre_clear':
         instance._identity_role_ids_before_clear = list(
             Role.objects.using(using).filter(

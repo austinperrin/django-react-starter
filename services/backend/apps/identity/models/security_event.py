@@ -34,6 +34,9 @@ class SecurityEvent(models.Model):
         GRANT_CHANGED = 'grant_changed'
         GRANT_REMOVED = 'grant_removed'
         ROLE_PERMISSIONS_CHANGED = 'role_permissions_changed'
+        ROLE_CREATED = 'role_created'
+        ROLE_CHANGED = 'role_changed'
+        ROLE_REMOVED = 'role_removed'
 
     kind = models.CharField(max_length=40, choices=Kind.choices, editable=False)
     subject_id = models.UUIDField(blank=True, null=True, editable=False)
