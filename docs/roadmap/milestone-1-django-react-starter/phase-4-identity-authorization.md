@@ -114,13 +114,13 @@ those routes, and verifies the public account journeys.
 
 ### 6. Verify Phase 4
 
-- [ ] Test complete registration, verification, sign-in, recovery, self-service,
+- [x] Test complete registration, verification, sign-in, recovery, self-service,
   and administrator journeys against PostgreSQL.
-- [ ] Test anonymous, permitted, and denied requests, including CSRF, account
+- [x] Test anonymous, permitted, and denied requests, including CSRF, account
   enumeration, session restart and revocation, MFA recovery and role changes,
   list filtering, and unauthorized grant attempts. Deny sessions for suspended
   accounts and accounts without roles.
-- [ ] Confirm each public account action has one implementation and no alternate
+- [x] Confirm each public account action has one implementation and no alternate
   route bypasses its limits, session checks, or MFA gate.
 
 ## Review Checklist
@@ -146,8 +146,8 @@ those routes, and verifies the public account journeys.
 
 ## Progress and Evidence
 
-**Last review:** 2026-12-11. **Status:** In progress. Groups 1 through 5 are
-complete. Group 6 verification is underway.
+**Last review:** 2026-12-11. **Status:** In progress. Groups 1 through 6 are
+implemented and verified; final review and pull-request checks remain.
 
 **Delivered on this branch:** The accepted security decisions, role assignments,
 session limits, account and claim flows, password policy, shared request limits,
@@ -240,13 +240,10 @@ cache tests skipped because that isolated run used an in-process cache; those
 two tests passed separately against the configured Valkey service. The local
 PostgreSQL cluster and its temporary credentials were removed after the run.
 
-**Current verification gap:** The isolated PostgreSQL 17 and Valkey runs
-establish separate coverage, but do not replace a combined run with the selected
-versions. The backend pull-request workflow provisions PostgreSQL 18.7 and
-Valkey 9.1.4 and runs the full suite with disposable credentials. Review its
-result for the Phase 4 closing pull request before checking off Group 6. A
-local run against the self-hosted PostgreSQL 18 service also requires the
-trusted certificate that is currently missing from this workstation.
+The Backend Checks job on draft PR #14 passed against PostgreSQL 18.7 and
+Valkey 9.1.4 together. It applied the migrations, ran all 158 backend tests
+without skips, checked backend types, and left the checkout unchanged. The
+isolated PostgreSQL 17 and Valkey runs provided earlier separate coverage.
 
 The Group 6 route audit found 37 published URL patterns with unique paths and
 names. The root configuration mounts only the curated identity routes and the
@@ -260,8 +257,14 @@ passwordless passkey sign-in, passkey signup, and trusted-browser bypasses off.
 Django's system check and the resolved django-allauth settings passed; signed
 passkey ceremonies are exposed only through the curated routes.
 
-**Next handoff:** Group 6 verifies the assembled journeys, including the
-PostgreSQL 18 and Valkey run in the closing pull request.
+**Current pull-request check:** The repository suite found that the one-time
+initializer removes the Phase 4 roadmap page but leaves seven links pointing
+to it. The draft fix redirects those links to the completed Milestone 1 record;
+all 36 local developer-script tests pass. Recheck the hosted repository suite
+after that fix is reviewed and committed.
+
+**Next handoff:** Complete the final review checklist, pass all hosted checks,
+and then prepare the Phase 4 pull request for merge.
 The Phase 4 schedule remains at risk until account management and verification
 are delivered.
 

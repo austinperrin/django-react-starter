@@ -21,6 +21,15 @@ URL_FILES = {
 }
 EMAIL_FILES = ('SECURITY.md', 'CODE_OF_CONDUCT.md')
 PROJECT_MILESTONE_PATH = 'docs/roadmap/milestone-1-django-react-baseline.md'
+PHASE_4_LINK_USERS = (
+  'docs/adr/0007-high-assurance-account-security.md',
+  'docs/adr/0008-account-authentication-implementation.md',
+  'docs/architecture/identity-security-events.md',
+  'docs/runbooks/configure-authentication-cache.md',
+  'docs/runbooks/configure-mfa-keys.md',
+  'docs/runbooks/configure-trusted-proxies.md',
+  'docs/runbooks/recover-mfa-access.md',
+)
 REMOVALS = (
   'docs/architecture/starter-verification.md',
   'docs/roadmap/milestone-1-django-react-starter/README.md',
@@ -231,6 +240,15 @@ def finish_plan(setup_date, retain_source_contact=False):
                  '| <span style="color: green;">Completed</span> |\n')
   plan[name] = ''.join(project_row if row in milestone_rows else row
                        for row in rows if row not in phase_rows)
+
+  source_link = '../roadmap/milestone-1-django-react-starter/phase-4-identity-authorization.md'
+  project_link = '../roadmap/milestone-1-django-react-baseline.md'
+  for name in PHASE_4_LINK_USERS:
+    label = ('Phase 4 identity and authorization' if name.startswith('docs/architecture/')
+             or name == 'docs/runbooks/recover-mfa-access.md' else 'Phase 4 roadmap')
+    plan[name] = replace_count(
+      name, f'[{label}]({source_link})',
+      f'[Milestone 1 baseline]({project_link})', 1)
 
   name = 'docs/runbooks/README.md'
   row = '| [Initialize a project repository](initialize-repository.md) | Turn this starter into a new project repository |\n'
