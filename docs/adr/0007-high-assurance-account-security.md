@@ -116,8 +116,8 @@ and authenticator binding. Its authentication assurance levels apply to verified
 flows and deployment conditions, not to this decision alone.
 
 This policy was approved separately from the selected package. Prove the
-full integration during Phase 4. Supply a distinct factor-encryption key through the approved secret
-boundary; do not reuse the Django session-signing key. Test key rotation and
+full integration. Supply a distinct factor-encryption key through the approved
+secret boundary; do not reuse the Django session-signing key. Test key rotation and
 decryption failure before deployment. Test first-superuser enrollment,
 promotion to a required role, loss of a required role, concurrent sessions,
 factor removal, password reset with an enrolled factor, and attempts using only

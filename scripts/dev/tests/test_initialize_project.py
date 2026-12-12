@@ -160,6 +160,20 @@ class ProjectInitializationTests(unittest.TestCase):
     self.assertNotIn('austinperrin/scaffolding', milestone_0 + milestone_1)
     self.assertNotIn('austinperrin/base', milestone_0 + milestone_1)
     self.assertNotIn('starter-verification.md', milestone_0 + milestone_1)
+    for name in (
+      'docs/adr/0002-secret-management.md',
+      'docs/adr/0006-identity-and-authorization.md',
+      'services/backend/README.md',
+    ):
+      content = (self.root / name).read_text().lower()
+      self.assertNotIn('the starter', content, name)
+      self.assertNotIn('an adopter', content, name)
+    for name in ('docs/adr/0005-django-react-application-baseline.md',
+                 'docs/adr/0007-high-assurance-account-security.md',
+                 'docs/adr/0008-account-authentication-implementation.md',
+                 'docs/runbooks/configure-mfa-keys.md'):
+      content = (self.root / name).read_text()
+      self.assertNotRegex(content, r'\bPhase [3-7]\b', name)
     self.assertNotIn('PRs #', milestone_0 + milestone_1)
     self.assertNotIn('foundation', (self.root / 'docs/runbooks/configure-github.md').read_text())
     for path in self.root.rglob('*.md'):
@@ -168,6 +182,14 @@ class ProjectInitializationTests(unittest.TestCase):
         self.assertNotIn('austinperrin/scaffolding', content, str(path))
         self.assertNotIn('austinperrin/base', content, str(path))
         self.assertNotIn('the foundation', content.lower(), str(path))
+
+  def test_starter_readme_title_blocks_finish(self):
+    self.prepare_finish()
+    (self.root / 'README.md').write_text('# Django and React Starter\n\nProject overview.\n')
+    result = self.helper('finish', '--apply', check=False)
+    self.assertNotEqual(result.returncode, 0)
+    self.assertIn('Replace the root README', result.stderr)
+    self.assertTrue((self.root / 'scripts/dev/initialize-project.py').exists())
 
   def test_modified_removal_candidate_blocks_finish(self):
     self.prepare_finish()
