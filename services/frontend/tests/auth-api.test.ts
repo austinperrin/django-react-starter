@@ -217,3 +217,20 @@ test('reads an authenticator setup key and enables the factor using CSRF', async
   assert.equal(requests[2].init?.body, JSON.stringify({ code: '123456' }))
   assert.equal((requests[2].init?.headers as Record<string, string>)['X-CSRFToken'], 'token')
 })
+
+test('retrieves the recovery-code count and uses CSRF to generate new codes', async () => {
+  const { generateRecoveryCodes, getRecoveryCodes } = await import('../src/features/auth/api.ts')
+  const requests: Array<{ path: string; init?: RequestInit }> = []
+  globalThis.fetch = async (input, init) => {
+    const path = String(input)
+    requests.push({ path, init })
+    if (path.endsWith('csrf/')) return json(200, { csrfToken: 'token' })
+    if (init?.method === 'POST') return json(200, { codes: ['code-one', 'code-two'] })
+    return json(200, { remaining: 3 })
+  }
+  assert.equal((await getRecoveryCodes()).data.remaining, 3)
+  assert.deepEqual((await generateRecoveryCodes()).data.codes, ['code-one', 'code-two'])
+  assert.equal(requests[2].path, '/api/auth/recovery-codes/')
+  assert.equal(requests[2].init?.method, 'POST')
+  assert.equal((requests[2].init?.headers as Record<string, string>)['X-CSRFToken'], 'token')
+})

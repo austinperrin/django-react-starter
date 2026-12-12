@@ -295,3 +295,20 @@ export async function getTotpSetup(): Promise<{ status: number; secret?: string;
 export function activateTotp(code: string): Promise<AuthResponse> {
   return changeSession('totp/', 'POST', { code })
 }
+
+export async function getRecoveryCodes(): Promise<ApiResult> {
+  const response = await fetch(`${AUTH_PATH}recovery-codes/`, {
+    credentials: 'same-origin', cache: 'no-store',
+  })
+  if (response.status >= 500) throw new Error('The service is unavailable.')
+  const body = await readJson(response)
+  return {
+    status: response.status,
+    data: body,
+    ...(typeof body.error === 'string' ? { errorCode: body.error } : {}),
+  }
+}
+
+export function generateRecoveryCodes(): Promise<ApiResult> {
+  return callAccountApi('recovery-codes/', 'POST')
+}

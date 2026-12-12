@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { RecoveryCodes } from './RecoveryCodes'
 import {
   changePassword, completeEmailChange, deactivateAccount, reauthenticatePassword,
   reauthenticateRecovery, reauthenticateTotp, requestEmailChange, updateProfile,
@@ -115,6 +116,7 @@ export function AccountSettings({ account, refresh }: Props) {
         <p>Confirm your identity above, then complete your email change.</p>
         <button disabled={busy}>Verify new email</button>
       </form>}
+      <RecoveryCodes onSaved={refresh} />
       <h3>Deactivate account</h3>
       <p>Deactivating signs you out. You can request a verification link to reactivate your account later.</p>
       <button type="button" disabled={busy} onClick={() => { if (window.confirm('Deactivate your account?')) void run(deactivateAccount, 'Account deactivated.') }}>Deactivate account</button>

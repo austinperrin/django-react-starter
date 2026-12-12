@@ -37,7 +37,8 @@ The app handles browser sessions, registration, email verification, password
 recovery, invitation and legacy-account setup, TOTP and recovery challenges,
 and self-service account settings.
 First-time authenticator enrollment is available when a required security method
-blocks access. Passkey ceremonies, broader factor management, and administrator
+blocks access. Accounts with an enrolled factor can generate and replace
+one-time recovery codes. Passkey ceremonies, broader factor management, and administrator
 views are tracked in
 [roadmap](../../docs/roadmap/README.md).
 
