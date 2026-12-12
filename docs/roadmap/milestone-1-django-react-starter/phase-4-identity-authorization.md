@@ -109,7 +109,7 @@ those routes, and verifies the public account journeys.
   checks in detail, list, create, update, and delete paths where applicable.
 - [x] Add protected user, group, and grant-management APIs with delegated-manager
   target limits, superuser-only grant control, self-lockout prevention, and
-  last-superuser safeguards. Require recent reauthentication and actor
+  last-superuser safeguards. Enforce session-scoped grant authorization and actor
   attribution for grant changes, and keep authorization in the API.
 
 ### 6. Verify Phase 4
@@ -222,16 +222,17 @@ username field; protected fields are rejected. Account deletion is unavailable
 because retention is a later project decision. The policy was tested against
 PostgreSQL on the list, detail, create, update, and denied delete paths.
 
-Protected account-state changes now require recent reauthentication. A delegated
-manager can suspend and restore only ordinary accounts; restoration returns an
-unverified local account to pending verification. Existing sessions are revoked
+A delegated manager can suspend and restore only ordinary accounts using their
+authorized session; restoration returns an unverified local account to pending
+verification. Existing sessions are revoked
 on state change. The service prevents self-suspension and protects the last
 active superuser. It records the manager's UUID alongside the state event in
 the same transaction.
 
 The management batch adds superuser-only role, group-permission, direct
-permission, role-assignment, and superuser controls. Changes require recent
-reauthentication, record the actor's UUID, and invalidate affected sessions.
+permission, role-assignment, and superuser controls. Changes use the
+session-scoped authorization in [ADR-0010](../../adr/0010-session-scoped-sensitive-action-verification.md),
+record the actor's UUID, and invalidate affected sessions.
 The API protects the default role, enabled assignments, and self-grant changes.
 The reviewed management batch was committed as `d52dcce`. Its 24 focused
 management, account-policy, and MFA-policy tests passed against an isolated

@@ -27,53 +27,54 @@ export function AccountSettings({ account, refresh, view, onRecoveryCodesVisibil
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [proof, setProof] = useState('')
-  const [proofType, setProofType] = useState('password')
+  const [proofType, setProofType] = useState('totp')
+  const [pending, setPending] = useState<{ action: () => Promise<ApiResult>; success: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const match = window.location.pathname.match(/^\/account\/email\/change\/([^/]+)\/?$/)
   const [emailToken, setEmailToken] = useState(() => match ? decodeURIComponent(match[1]) : '')
 
+  async function execute(action: () => Promise<ApiResult>, success: string, afterConfirmation = false) {
+    const result = await action()
+    if (result.status === 401) {
+      if (afterConfirmation) setError('That confirmation did not authorize this change. Use an enrolled security method or sign in again.')
+      setPending({ action, success })
+      return
+    }
+    setPending(null)
+    if (result.status >= 400) {
+      setError(result.errorCode && messages[result.errorCode] || result.errorMessage ||
+        'The request could not be completed. Try again.')
+    } else {
+      setMessage(success)
+      await refresh()
+    }
+  }
+
   async function run(action: () => Promise<ApiResult>, success: string) {
     if (busy) return
     setBusy(true)
     setError('')
     setMessage('')
-    try {
-      const result = await action()
-      if (result.status >= 400) {
-        setError(result.errorCode && messages[result.errorCode] || result.errorMessage ||
-          (result.status === 401 ? 'Your session may have expired. Sign in again.' :
-            'The request could not be completed. Confirm your identity and try again.'))
-      } else {
-        setMessage(success)
-        await refresh()
-      }
-    } catch {
-      setError('The account service is unavailable. Try again.')
-    } finally {
-      setBusy(false)
-    }
+    try { await execute(action, success) }
+    catch { setError('The account service is unavailable. Try again.') }
+    finally { setBusy(false) }
   }
 
   async function confirmIdentity(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy) return
+    if (busy || !pending) return
     setBusy(true)
     setError('')
-    setMessage('')
     try {
       const action = proofType === 'totp' ? reauthenticateTotp :
         proofType === 'recovery' ? reauthenticateRecovery : reauthenticatePassword
       const result = await action(proof)
-      if (result.status >= 400) setError(result.errorMessage ?? 'Identity confirmation failed.')
-      else setMessage('Identity confirmed. You can now make sensitive changes.')
-    } catch {
-      setError('The account service is unavailable. Try again.')
-    } finally {
-      setProof('')
-      setBusy(false)
-    }
+      if (result.status !== 200) setError(result.errorMessage ?? 'Identity confirmation failed. Sign in again if your session has expired.')
+      else await execute(pending.action, pending.success, true)
+    } catch { setError('The account service is unavailable. Try again.') }
+    finally { setProof(''); setBusy(false) }
   }
 
   return (
@@ -81,6 +82,21 @@ export function AccountSettings({ account, refresh, view, onRecoveryCodesVisibil
       <h2 id="settings-heading">{view === 'profile' ? 'Profile' : 'Security'}</h2>
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
+      {pending && <form onSubmit={confirmIdentity}>
+        <h3>Confirm your identity</h3>
+        <p>Confirm this change with an enrolled security method. Use your password if no method is enrolled.</p>
+        <label htmlFor="proof-type">Confirmation method</label>
+        <select id="proof-type" value={proofType} onChange={(event) => { setProofType(event.target.value); setProof('') }}>
+          <option value="totp">Authenticator code</option>
+          <option value="recovery">Recovery code</option>
+          <option value="password">Password</option>
+        </select>
+        <label htmlFor="proof">{proofType === 'password' ? 'Password' : 'Code'}</label>
+        <input autoFocus id="proof" type={proofType === 'password' ? 'password' : 'text'} autoComplete={proofType === 'password' ? 'current-password' : 'one-time-code'} required value={proof} onChange={(event) => setProof(event.target.value)} />
+        <button type="submit" disabled={busy}>Confirm and continue</button>
+        <button type="button" disabled={busy} onClick={() => { setPending(null); setProof(''); setError('') }}>Cancel</button>
+      </form>}
+
       <div hidden={view !== 'profile'}>
         <p>Email: {account.profile.email ?? 'Not set'}</p>
         <form onSubmit={(event) => { event.preventDefault(); void run(() => updateProfile(username), 'Profile updated.') }}>
@@ -89,14 +105,14 @@ export function AccountSettings({ account, refresh, view, onRecoveryCodesVisibil
           <button disabled={busy}>Save username</button>
         </form>
         <h3>Change email</h3>
-        <p>Confirm your identity in Security before changing your email or deactivating your account.</p>
+        <p>You will be asked to confirm your identity when making this change.</p>
         <form onSubmit={(event) => { event.preventDefault(); void run(() => requestEmailChange(email), 'Check your new email address for a verification link.') }}>
           <label htmlFor="new-email">New email</label>
           <input id="new-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
           <button disabled={busy}>Send verification link</button>
         </form>
         {emailToken && <form onSubmit={(event) => { event.preventDefault(); void run(async () => { const result = await completeEmailChange(emailToken); if (result.status < 400) { setEmailToken(''); window.history.replaceState(null, '', '/') } return result }, 'Email changed. Sign in again if prompted.') }}>
-          <p>Confirm your identity in Security, then return here to complete your email change.</p>
+          <p>Confirm your identity when prompted to complete your email change.</p>
           <button disabled={busy}>Verify new email</button>
         </form>}
         <h3>Deactivate account</h3>
@@ -104,19 +120,6 @@ export function AccountSettings({ account, refresh, view, onRecoveryCodesVisibil
         <button type="button" disabled={busy} onClick={() => { if (window.confirm('Deactivate your account?')) void run(deactivateAccount, 'Account deactivated.') }}>Deactivate account</button>
       </div>
       <div hidden={view !== 'security'}>
-        <h3>Confirm your identity</h3>
-        <p>Confirm your identity before changing your password or email, or deactivating your account. If you have a security method enrolled, use an authenticator or recovery code.</p>
-        <form onSubmit={confirmIdentity}>
-          <label htmlFor="proof-type">Confirmation method</label>
-          <select id="proof-type" value={proofType} onChange={(event) => { setProofType(event.target.value); setProof('') }}>
-            <option value="password">Password</option>
-            <option value="totp">Authenticator code</option>
-            <option value="recovery">Recovery code</option>
-          </select>
-          <label htmlFor="proof">{proofType === 'password' ? 'Password' : 'Code'}</label>
-          <input id="proof" type={proofType === 'password' ? 'password' : 'text'} autoComplete={proofType === 'password' ? 'current-password' : 'one-time-code'} required value={proof} onChange={(event) => setProof(event.target.value)} />
-          <button disabled={busy}>Confirm identity</button>
-        </form>
         <h3>Change password</h3>
         <form onSubmit={(event) => { event.preventDefault(); void run(() => changePassword(currentPassword, newPassword), 'Password changed. Sign in again.'); setCurrentPassword(''); setNewPassword('') }}>
           <label htmlFor="current-password">Current password</label>

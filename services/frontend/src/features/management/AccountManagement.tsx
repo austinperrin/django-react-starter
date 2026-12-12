@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { createManagedAccount, getManagedAccounts, updateManagedAccount } from '../auth/api'
+import { createManagedAccount, getManagedAccounts, getRolePage, updateManagedAccount } from '../auth/api'
+import { AccountRoles } from './AccountRoles'
 
 type ManagedAccount = { id: string; email: string | null; username: string | null; state: string }
 type Props = { currentUserId: string; onAccessDenied: () => void }
@@ -27,6 +28,8 @@ export function AccountManagement({ currentUserId, onAccessDenied }: Props) {
   const [username, setUsername] = useState('')
   const [selected, setSelected] = useState('')
   const [editedUsername, setEditedUsername] = useState('')
+  const [canManageRoles, setCanManageRoles] = useState(false)
+  const [roleAccount, setRoleAccount] = useState<ManagedAccount | null>(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
@@ -58,6 +61,19 @@ export function AccountManagement({ currentUserId, onAccessDenied }: Props) {
     return () => { active = false }
   }, [onAccessDenied])
 
+  useEffect(() => {
+    let active = true
+    getRolePage().then((result) => { if (active) setCanManageRoles(result.status === 200) })
+      .catch(() => { if (active) setCanManageRoles(false) })
+    return () => { active = false }
+  }, [])
+
+  const roleAccessDenied = useCallback(() => {
+    setCanManageRoles(false)
+    setRoleAccount(null)
+    setError('Role management is no longer available for this session.')
+  }, [])
+
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
@@ -84,11 +100,11 @@ export function AccountManagement({ currentUserId, onAccessDenied }: Props) {
       const result = await updateManagedAccount(id, payload)
       if (result.status === 401 || result.status === 403 || result.status === 404) {
         await load()
-        setError('The action was denied or requires fresh identity confirmation. Review your access and try again.')
+        setError('The action was denied or the account is no longer available. Review your access and try again.')
         return
       }
       if (result.status !== 200) {
-        setError(result.errorMessage ?? 'The account could not be updated. Confirm your identity and try again.')
+        setError(result.errorMessage ?? 'The account could not be updated. Try again.')
         return
       }
       setSelected('')
@@ -104,7 +120,6 @@ export function AccountManagement({ currentUserId, onAccessDenied }: Props) {
       <h2 id="manage-accounts-heading">Manage accounts</h2>
         {error && <p role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
-        <p>Confirm your identity in Security before suspending or restoring an account.</p>
         <form onSubmit={create}>
           <h3>Create an account</h3>
           <label htmlFor="managed-email">Email</label>
@@ -142,6 +157,7 @@ export function AccountManagement({ currentUserId, onAccessDenied }: Props) {
                       ) : (
                         <div className="account-actions">
                           <button type="button" disabled={busy} aria-label={`Edit username for ${account.email ?? 'account'}`} onClick={() => { setSelected(account.id); setEditedUsername(account.username ?? '') }}>Edit username</button>
+                          {canManageRoles && account.id !== currentUserId && <button type="button" disabled={busy} aria-label={`Manage roles for ${account.email ?? 'account'}`} onClick={() => setRoleAccount(account)}>Manage roles</button>}
                           {account.id !== currentUserId && account.state !== 'suspended' && <button type="button" disabled={busy} aria-label={`Suspend ${account.email ?? 'account'}`} onClick={() => void update(account.id, { state: 'suspended' })}>Suspend</button>}
                           {account.id !== currentUserId && account.state === 'suspended' && <button type="button" disabled={busy} aria-label={`Restore ${account.email ?? 'account'}`} onClick={() => void update(account.id, { state: 'active' })}>Restore</button>}
                         </div>
@@ -153,6 +169,7 @@ export function AccountManagement({ currentUserId, onAccessDenied }: Props) {
             </table>
           </div>
         )}
+        {roleAccount && <AccountRoles key={roleAccount.id} accountId={roleAccount.id} email={roleAccount.email ?? 'account'} onClose={() => setRoleAccount(null)} onDenied={roleAccessDenied} />}
         {nextOffset !== null && <button type="button" disabled={busy} onClick={() => { setBusy(true); void load(nextOffset, true).catch(() => setError('More accounts could not be loaded.')).finally(() => setBusy(false)) }}>Load more</button>}
     </section>
   )

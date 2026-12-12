@@ -127,6 +127,8 @@ class SelfServiceTests(TestCase):
         link = re.search(r'https?://[^\s<>]+', str(mail.outbox[-1].body))
         assert link is not None
         token = unquote(urlsplit(link.group(0)).path.rsplit('/', 1)[-1])
+        self.assertEqual(self.post('/auth/email/change/complete/', {'token': token}).status_code, 401)
+        self.assertEqual(self.post('/auth/reauthenticate/', {'password': TEST_PASSWORD}).status_code, 200)
         changed = self.post('/auth/email/change/complete/', {'token': token})
         self.assertEqual(changed.status_code, 200, changed.content)
         self.user.refresh_from_db()
@@ -153,6 +155,16 @@ class SelfServiceTests(TestCase):
         self.assertEqual(self.post('/auth/email/change/complete/', {
             'token': token,
         }).status_code, 400)
+
+    def test_personal_confirmation_cannot_be_reused_for_another_action(self):
+        self.login()
+        self.assertEqual(self.post('/auth/reauthenticate/', {'password': TEST_PASSWORD}).status_code, 200)
+        self.assertEqual(self.post('/auth/email/change/request/', {'email': 'new@example.test'}).status_code, 200)
+        self.assertEqual(self.post('/auth/deactivate/', {}).status_code, 401)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.state, User.State.ACTIVE)
+        self.assertEqual(self.post('/auth/reauthenticate/', {'password': TEST_PASSWORD}).status_code, 200)
+        self.assertEqual(self.post('/auth/deactivate/', {}).status_code, 200)
 
     def test_email_change_rejects_address_owned_by_another_account(self):
         other = User.objects.create_user('taken@example.test', TEST_PASSWORD)

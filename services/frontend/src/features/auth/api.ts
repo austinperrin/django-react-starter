@@ -100,7 +100,7 @@ async function csrfToken(): Promise<string> {
 async function requestWithCsrf(
   path: string,
   method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
-  payload?: Record<string, string>,
+  payload?: Record<string, unknown>,
 ): Promise<Response> {
   const token = await csrfToken()
   const response = await fetch(`${AUTH_PATH}${path}`, {
@@ -119,7 +119,7 @@ async function requestWithCsrf(
 async function changeSession(
   path: string,
   method: 'POST' | 'DELETE',
-  payload?: Record<string, string>,
+  payload?: Record<string, unknown>,
 ): Promise<AuthResponse> {
   return readAuth(await requestWithCsrf(path, method, payload))
 }
@@ -127,7 +127,7 @@ async function changeSession(
 async function callAccountApi(
   path: string,
   method: 'POST' | 'PUT' | 'PATCH',
-  payload?: Record<string, string>,
+  payload?: Record<string, unknown>,
 ): Promise<ApiResult> {
   const response = await requestWithCsrf(path, method, payload)
   const body = await readJson(response)
@@ -332,4 +332,28 @@ export function createManagedAccount(email: string, username: string): Promise<A
 
 export function updateManagedAccount(id: string, payload: { username: string } | { state: string }): Promise<ApiResult> {
   return callAccountApi(`accounts/${encodeURIComponent(id)}/`, 'PATCH', payload)
+}
+
+export async function getRolePage(afterId = 0): Promise<ApiResult> {
+  const response = await fetch(`${AUTH_PATH}roles/?after_id=${afterId}`, {
+    credentials: 'same-origin', cache: 'no-store',
+  })
+  if (response.status >= 500) throw new Error('The service is unavailable.')
+  return { status: response.status, data: await readJson(response) }
+}
+
+export async function getAccountRoles(accountId: string): Promise<ApiResult> {
+  const response = await fetch(`${AUTH_PATH}accounts/${encodeURIComponent(accountId)}/roles/`, {
+    credentials: 'same-origin', cache: 'no-store',
+  })
+  if (response.status >= 500) throw new Error('The service is unavailable.')
+  return { status: response.status, data: await readJson(response) }
+}
+
+export function setAccountRoles(accountId: string, roleIds: number[], expectedRoleIds: number[]): Promise<ApiResult> {
+  return callAccountApi(`accounts/${encodeURIComponent(accountId)}/roles/`, 'PUT', { role_ids: roleIds, expected_role_ids: expectedRoleIds })
+}
+
+export function authorizeGrantChanges(): Promise<ApiResult> {
+  return callAccountApi('grant-authorization/', 'POST')
 }

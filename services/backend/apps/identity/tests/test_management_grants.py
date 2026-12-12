@@ -48,6 +48,17 @@ class ManagementGrantTests(TestCase):
             'password': PASSWORD,
         })
         self.assertEqual(response.status_code, 200, response.content)
+        authorized = self.request('post', '/auth/grant-authorization/', {})
+        self.assertEqual(authorized.status_code, 200, authorized.content)
+
+    def test_grant_confirmation_cannot_be_reused_for_a_personal_change(self):
+        self.login(self.admin)
+        self.reauthenticate()
+        response = self.request('post', '/auth/email/change/request/', {'email': 'new-admin@example.test'})
+        self.assertEqual(response.status_code, 401, response.content)
+        created = self.request('post', '/auth/roles/', {'name': 'Auditors'})
+        self.assertEqual(created.status_code, 201, created.content)
+        self.assertEqual(self.request('post', '/auth/grant-authorization/', {}).status_code, 401)
 
     def test_role_management_requires_superuser_and_fresh_proof(self):
         self.assertEqual(self.client.get('/auth/roles/').status_code, 401)
@@ -110,6 +121,29 @@ class ManagementGrantTests(TestCase):
             kind=SecurityEvent.Kind.ROLE_REMOVED, role_id=role_id,
             actor_id=self.admin.pk,
         ).exists())
+
+    def test_role_replacement_rejects_stale_expected_assignments(self):
+        self.login(self.admin)
+        self.reauthenticate()
+        default_id = Role.objects.get(is_default=True).pk
+        other = Role.objects.exclude(is_default=True).first()
+        assert other is not None
+        path = f'/auth/accounts/{self.owner.pk}/roles/'
+        stale = self.request('put', path, {
+            'role_ids': [default_id, other.pk], 'expected_role_ids': [],
+        })
+        self.assertEqual(stale.status_code, 409, stale.content)
+        self.assertEqual(stale.json()['error'], 'stale_roles')
+        self.assertEqual(list(RoleAssignment.objects.filter(
+            user=self.owner, enabled=True,
+        ).values_list('role_id', flat=True)), [default_id])
+        updated = self.request('put', path, {
+            'role_ids': [default_id, other.pk], 'expected_role_ids': [default_id],
+        })
+        self.assertEqual(updated.status_code, 200, updated.content)
+        self.assertEqual(set(RoleAssignment.objects.filter(
+            user=self.owner, enabled=True,
+        ).values_list('role_id', flat=True)), {default_id, other.pk})
 
     def test_role_and_direct_grants_revoke_target_session(self):
         owner_client = Client()

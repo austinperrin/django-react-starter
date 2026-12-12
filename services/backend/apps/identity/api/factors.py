@@ -16,7 +16,9 @@ from apps.identity.models import RecoveryCode
 from apps.identity.services.mfa_policy import (
     FACTOR_TYPES, has_enrolled_factor, policy_requires_mfa,
 )
-from apps.identity.services.recent_authentication import recently_authorized_factor_change
+from apps.identity.services.recent_authentication import (
+    consume_factor_confirmation, recently_authorized_factor_change,
+)
 from apps.identity.services.recovery_codes import replace_recovery_codes
 
 
@@ -39,7 +41,9 @@ def _finish_factor_change(request, response):
 
 class RecentFactorChangeMixin(AuthenticatedAPIView):
     def handle(self, request, *args, **kwargs):
-        if not recently_authorized_factor_change(request):
+        authorized = (recently_authorized_factor_change(request) if request.method == 'GET'
+                      else consume_factor_confirmation(request))
+        if not authorized:
             raise ReauthenticationRequired()
         return super().handle(request, *args, **kwargs)
 
@@ -130,7 +134,7 @@ class ManageRecoveryCodesView(AuthenticatedAPIView):
     def post(self, request, *args, **kwargs):
         if not has_enrolled_factor(request.user):
             return JsonResponse({'error': 'factor_required'}, status=409)
-        if not recently_authorized_factor_change(request):
+        if not consume_factor_confirmation(request):
             raise ReauthenticationRequired()
         if not request.user.email or not EmailAddress.objects.filter(
             user=request.user, email__iexact=request.user.email, verified=True,

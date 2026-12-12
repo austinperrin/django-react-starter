@@ -1,6 +1,5 @@
 """Expose safe account records through the identity management policy."""
 
-from allauth.core.exceptions import ReauthenticationRequired
 from allauth.headless.base.views import AuthenticatedAPIView
 from allauth.headless.internal.restkit import inputs
 from django.db import IntegrityError, transaction
@@ -12,7 +11,6 @@ from apps.identity.policies.account_management import (
     may_manage_accounts, may_manage_target, visible_accounts,
 )
 from apps.identity.services.account_states import ManagedStateError, change_managed_state
-from apps.identity.services.recent_authentication import recently_authorized_factor_change
 
 
 PAGE_SIZE = 50
@@ -101,8 +99,6 @@ class ManagedAccountView(ManagedAccountAPIView):
         if fields not in ({'username'}, {'state'}):
             return JsonResponse({'error': 'invalid_account_fields'}, status=400)
         if 'state' in fields:
-            if not recently_authorized_factor_change(request):
-                raise ReauthenticationRequired()
             try:
                 updated = change_managed_state(
                     request.user, user_id, self.input.cleaned_data['state'],

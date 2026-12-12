@@ -45,8 +45,13 @@ class AccountRolesView(SystemAdministratorView):
 
     def put(self, request, user_id, *args, **kwargs):
         try:
-            ids = _ids(self.data, 'role_ids')
-            replace_account_roles(request.user, user_id, ids)
+            data = self.data
+            expected = None
+            if isinstance(data, dict) and set(data) == {'role_ids', 'expected_role_ids'}:
+                expected = _ids({'role_ids': data['expected_role_ids']}, 'role_ids')
+                data = {'role_ids': data['role_ids']}
+            ids = _ids(data, 'role_ids')
+            replace_account_roles(request.user, user_id, ids, expected_ids=expected)
         except GrantError as exc:
             return _error(exc)
         return self.get(request, user_id)

@@ -254,3 +254,38 @@ test('uses the protected account API with pagination and CSRF on account changes
   assert.equal(requests[4].init?.method, 'PATCH')
   assert.equal((requests[4].init?.headers as Record<string, string>)['X-CSRFToken'], 'token')
 })
+
+test('loads and replaces account roles through protected endpoints', async () => {
+  const { getAccountRoles, getRolePage, setAccountRoles } = await import('../src/features/auth/api.ts')
+  const requests: Array<{ path: string; init?: RequestInit }> = []
+  globalThis.fetch = async (input, init) => {
+    const path = String(input)
+    requests.push({ path, init })
+    if (path.endsWith('csrf/')) return json(200, { csrfToken: 'token' })
+    if (path.includes('/roles/?')) return json(200, { roles: [{ id: 5, name: 'Example' }], next_id: null })
+    return json(200, { roles: [{ role_id: 5, enabled: true }] })
+  }
+  assert.equal((await getRolePage(10)).status, 200)
+  assert.equal(requests[0].path, '/api/auth/roles/?after_id=10')
+  assert.equal((await getAccountRoles('account-id')).status, 200)
+  assert.equal(requests[1].path, '/api/auth/accounts/account-id/roles/')
+  await setAccountRoles('account-id', [5, 7], [5])
+  assert.equal(requests[3].init?.method, 'PUT')
+  assert.equal(requests[3].init?.body, JSON.stringify({ role_ids: [5, 7], expected_role_ids: [5] }))
+  assert.equal((requests[3].init?.headers as Record<string, string>)['X-CSRFToken'], 'token')
+})
+
+
+test('authorizes grant changes with CSRF after confirmation', async () => {
+  const { authorizeGrantChanges } = await import('../src/features/auth/api.ts')
+  const requests: Array<{ path: string; init?: RequestInit }> = []
+  globalThis.fetch = async (input, init) => {
+    const path = String(input)
+    requests.push({ path, init })
+    return path.endsWith('csrf/') ? json(200, { csrfToken: 'token' }) : json(200, { status: 'authorized' })
+  }
+  assert.equal((await authorizeGrantChanges()).status, 200)
+  assert.equal(requests[1].path, '/api/auth/grant-authorization/')
+  assert.equal(requests[1].init?.method, 'POST')
+  assert.equal((requests[1].init?.headers as Record<string, string>)['X-CSRFToken'], 'token')
+})

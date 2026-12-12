@@ -16,7 +16,7 @@ from django.http import JsonResponse
 from django.utils.crypto import constant_time_compare
 
 from apps.identity.models import RoleAssignment, User
-from apps.identity.services.recent_authentication import recently_authorized_factor_change
+from apps.identity.services.recent_authentication import consume_factor_confirmation
 
 
 REACTIVATION_SALT = 'apps.identity.account_reactivation'
@@ -70,7 +70,7 @@ def _target(token):
 
 class DeactivateView(AuthenticatedAPIView):
     def post(self, request, *args, **kwargs):
-        if not recently_authorized_factor_change(request):
+        if not consume_factor_confirmation(request):
             raise ReauthenticationRequired()
         with transaction.atomic():
             active_admins = list(User.objects.select_for_update().filter(

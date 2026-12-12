@@ -239,3 +239,17 @@
   min-width: 12rem;
   margin: 0;
 }
+
+.app-shell .role-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-weight: 400;
+}
+
+.app-shell .role-choice input {
+  width: 1.125rem;
+  min-height: 1.125rem;
+  margin: 0;
+  accent-color: var(--color-primary);
+}

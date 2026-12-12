@@ -54,9 +54,13 @@ email verification, password recovery, account settings, identity confirmation,
 deactivation, and reactivation are implemented on the branch. Email-first
 registration replaces the prior password-first signup flow as recorded in
 [ADR-0009](../../adr/0009-email-first-registration.md). Administrator
-role and permission management, broader factor management, and phase-level
-verification remain. The current account-management work adds account listing,
-invitations, username updates, suspension, and restoration.
+role definition, permission management, broader factor management, and phase-level
+verification remain. The current work supports assigning existing roles to
+accounts with a server-side check against concurrent changes. The account
+management screen also supports listing, invitations, username updates,
+suspension, and restoration. Grant changes use session-scoped authorization
+from [ADR-0010](../../adr/0010-session-scoped-sensitive-action-verification.md);
+personal security actions request separate confirmation.
 The current work adds first-time authenticator enrollment for accounts restricted
 until they establish a required security method, plus recovery-code generation
 for eligible signed-in accounts. The phase is not complete until its exit

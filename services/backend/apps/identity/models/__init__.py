@@ -9,8 +9,9 @@ from .role import Role
 from .role_assignment import RoleAssignment
 from .security_event import SecurityEvent
 from .user import User
+from .used_authentication_proof import UsedAuthenticationProof
 
 __all__ = [
     'FactorFailure', 'PasswordFailure', 'RecoveryCode', 'RecoveryFailure',
-    'RegistrationRequest', 'Role', 'RoleAssignment', 'SecurityEvent', 'User',
+    'RegistrationRequest', 'Role', 'RoleAssignment', 'SecurityEvent', 'User', 'UsedAuthenticationProof',
 ]

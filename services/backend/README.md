@@ -41,11 +41,12 @@ defines the account-state and authorization boundaries.
 The account-management routes use a dedicated permission and target-attribute
 checks. They can create a pending account for the existing claim flow and permit
 safe account lookup and username updates. Account deletion is not exposed.
-Protected suspension and restoration use the same policy and require recent
-reauthentication. System administrators can manage Django-backed roles, their
+Protected suspension and restoration use the same account-management policy.
+System administrators can manage Django-backed roles, their
 permissions, account role assignments, direct permissions, and superuser status
 through protected routes. Grant changes record the actor and revoke affected
-sessions.
+sessions. The [sensitive-action decision](../../docs/adr/0010-session-scoped-sensitive-action-verification.md)
+defines session-scoped grant authorization and personal confirmation.
 
 ## Service Layout
 

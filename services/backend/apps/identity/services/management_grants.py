@@ -122,7 +122,7 @@ def delete_role(actor, role_id):
         )
 
 
-def replace_account_roles(actor, user_id, ids):
+def replace_account_roles(actor, user_id, ids, *, expected_ids=None):
     """Replace enabled role assignments without deleting historical rows."""
     with transaction.atomic():
         target = User.objects.select_for_update().filter(pk=user_id).first()
@@ -136,6 +136,10 @@ def replace_account_roles(actor, user_id, ids):
         desired = set(ids)
         assignments = list(RoleAssignment.objects.select_for_update().filter(user=target))
         existing = {assignment.role_id: assignment for assignment in assignments}
+        if expected_ids is not None and {
+            assignment.role_id for assignment in assignments if assignment.enabled
+        } != set(expected_ids):
+            raise GrantError('stale_roles', 409)
         for assignment in assignments:
             enabled = assignment.role_id in desired
             if assignment.enabled == enabled:

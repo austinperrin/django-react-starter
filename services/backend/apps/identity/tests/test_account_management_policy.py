@@ -170,11 +170,6 @@ class AccountManagementPolicyTests(TestCase):
     def test_delegated_manager_suspends_and_restores_only_ordinary_accounts(self):
         self.login(self.manager)
         path = f'/auth/accounts/{self.owner.pk}/'
-        denied = self.request('patch', path, {'state': 'suspended'})
-        self.assertNotEqual(denied.status_code, 200)
-        self.assertEqual(self.request('post', '/auth/reauthenticate/', {
-            'password': TEST_PASSWORD,
-        }).status_code, 200)
         suspended = self.request('patch', path, {'state': 'suspended'})
         self.assertEqual(suspended.status_code, 200, suspended.content)
         self.owner.refresh_from_db()

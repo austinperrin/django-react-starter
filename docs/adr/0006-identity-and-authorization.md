@@ -2,7 +2,7 @@
 
 [Docs](../README.md) > [ADR](README.md) > ADR-0006
 
-* **Status**: Accepted
+* **Status**: Superseded by [ADR-0010](0010-session-scoped-sensitive-action-verification.md) for sensitive-action verification; other decisions remain applicable
 * **Date**: 2026-11-28
 * **Authors**: @austinperrin
 * **Deciders**: @austinperrin
