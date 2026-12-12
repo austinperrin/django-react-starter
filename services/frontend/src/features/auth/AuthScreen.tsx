@@ -1,4 +1,4 @@
-import { AccountSettings } from './AccountSettings'
+import { SignedInWorkspace } from './SignedInWorkspace'
 import { TotpSetup } from './TotpSetup'
 import { completeReactivation, requestReactivation } from './api'
 import { useEffect, useState, type FormEvent } from 'react'
@@ -34,6 +34,7 @@ function initialResetKey(): string {
 export function AuthScreen() {
   const prefilledKey = initialResetKey()
   const [account, setAccount] = useState<AccountState | null>(null)
+  const [recoveryCodesVisible, setRecoveryCodesVisible] = useState(false)
   const claimMatch = window.location.pathname.match(/^\/account\/claim\/([^/]+)\/?$/)
   const [claimToken] = useState(() => claimMatch ? decodeURIComponent(claimMatch[1]) : '')
   const registrationMatch = window.location.pathname.match(/^\/account\/register\/([^/]+)\/?$/)
@@ -143,7 +144,7 @@ export function AuthScreen() {
     event.preventDefault()
     if (busy) return
     if (password !== confirmation) {
-      setError('The passphrases do not match. Please try again.')
+      setError('The passwords do not match. Please try again.')
       setConfirmation('')
       return
     }
@@ -163,7 +164,7 @@ export function AuthScreen() {
     event.preventDefault()
     if (busy) return
     if (mode === 'claim' && password !== confirmation) {
-      setError('The passphrases do not match. Please try again.')
+      setError('The passwords do not match. Please try again.')
       setConfirmation('')
       return
     }
@@ -197,7 +198,7 @@ export function AuthScreen() {
   function handleReset(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (password !== confirmation) {
-      setError('The passphrases do not match. Please try again.')
+      setError('The passwords do not match. Please try again.')
       setConfirmation('')
       return
     }
@@ -287,10 +288,10 @@ export function AuthScreen() {
       {account?.kind === 'signed-out' && mode === 'registration-complete' && (
         <form onSubmit={handleRegistrationComplete}>
           <h2>Finish account setup</h2>
-          <p>Choose a passphrase to confirm this registration.</p>
-          <label htmlFor="signup-password">Passphrase</label>
+          <p>Choose a password to confirm this registration.</p>
+          <label htmlFor="signup-password">Password</label>
           <input autoFocus id="signup-password" type="password" autoComplete="new-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
-          <label htmlFor="signup-confirmation">Confirm passphrase</label>
+          <label htmlFor="signup-confirmation">Confirm password</label>
           <input id="signup-confirmation" type="password" autoComplete="new-password" required value={confirmation} onChange={(event) => setConfirmation(event.target.value)} />
           <button type="submit" disabled={busy}>Complete account setup</button>
         </form>
@@ -303,10 +304,10 @@ export function AuthScreen() {
           {claimStatus === 'unavailable' && <p role="alert">The setup link could not be checked. Please try again later.</p>}
           {claimStatus === 'valid' && <form onSubmit={handleClaim}>
             <h2>Complete account setup</h2>
-            <p>Choose a new passphrase to verify your email and complete setup.</p>
-            <label htmlFor="claim-password">Passphrase</label>
+            <p>Choose a new password to verify your email and complete setup.</p>
+            <label htmlFor="claim-password">Password</label>
             <input autoFocus id="claim-password" type="password" autoComplete="new-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
-            <label htmlFor="claim-confirmation">Confirm passphrase</label>
+            <label htmlFor="claim-confirmation">Confirm password</label>
             <input id="claim-confirmation" type="password" autoComplete="new-password" required value={confirmation} onChange={(event) => setConfirmation(event.target.value)} />
             <button disabled={busy}>Complete account setup</button>
           </form>}
@@ -376,11 +377,11 @@ export function AuthScreen() {
         <>
           <form onSubmit={handleReset}>
             <h2>Choose a new password</h2>
-            <label htmlFor="reset-password">New passphrase</label>
+            <label htmlFor="reset-password">New password</label>
             <input autoFocus id="reset-password" type="password" autoComplete="new-password"
               required value={password}
               onChange={(event) => setPassword(event.target.value)} />
-            <label htmlFor="reset-confirmation">Confirm new passphrase</label>
+            <label htmlFor="reset-confirmation">Confirm new password</label>
             <input id="reset-confirmation" type="password" autoComplete="new-password" required
               value={confirmation} onChange={(event) => setConfirmation(event.target.value)} />
             <button type="submit" disabled={busy}>Update password</button>
@@ -446,10 +447,7 @@ export function AuthScreen() {
       )}
 
       {account?.kind === 'signed-in' && (
-        <>
-          <p>Signed in as {account.user.display ?? account.user.email ?? 'your account'}.</p>
-          <AccountSettings account={account} refresh={async () => setAccount(await loadAccountState())} />
-        </>
+        <SignedInWorkspace account={account} refresh={async () => setAccount(await loadAccountState())} recoveryCodesVisible={recoveryCodesVisible} onRecoveryCodesVisibilityChange={setRecoveryCodesVisible} />
       )}
       {account?.kind === 'restricted' && (
         <>
@@ -465,7 +463,7 @@ export function AuthScreen() {
         <p>Account access is currently unavailable.</p>
       )}
       {account && account.kind !== 'signed-out' && (
-        <button type="button" disabled={busy} onClick={handleSignOut}>
+        <button type="button" disabled={busy || recoveryCodesVisible} onClick={handleSignOut}>
           {account.kind === 'verify-email' ? 'Cancel verification' : account.kind === 'mfa-challenge' ? 'Cancel sign in' : 'Sign out'}
         </button>
       )}

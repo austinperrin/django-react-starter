@@ -234,3 +234,23 @@ test('retrieves the recovery-code count and uses CSRF to generate new codes', as
   assert.equal(requests[2].init?.method, 'POST')
   assert.equal((requests[2].init?.headers as Record<string, string>)['X-CSRFToken'], 'token')
 })
+
+test('uses the protected account API with pagination and CSRF on account changes', async () => {
+  const { createManagedAccount, getManagedAccounts, updateManagedAccount } = await import('../src/features/auth/api.ts')
+  const requests: Array<{ path: string; init?: RequestInit }> = []
+  globalThis.fetch = async (input, init) => {
+    const path = String(input)
+    requests.push({ path, init })
+    if (path.endsWith('csrf/')) return json(200, { csrfToken: 'token' })
+    if (!init?.method) return json(200, { accounts: [], next_offset: null })
+    return json(init.method === 'POST' ? 201 : 200, { id: 'account-id' })
+  }
+  assert.equal((await getManagedAccounts(50)).status, 200)
+  assert.equal(requests[0].path, '/api/auth/accounts/?offset=50')
+  assert.equal((await createManagedAccount('new@example.test', 'name')).status, 201)
+  assert.equal(requests[2].init?.body, JSON.stringify({ email: 'new@example.test', username: 'name' }))
+  await updateManagedAccount('account-id', { state: 'suspended' })
+  assert.equal(requests[4].path, '/api/auth/accounts/account-id/')
+  assert.equal(requests[4].init?.method, 'PATCH')
+  assert.equal((requests[4].init?.headers as Record<string, string>)['X-CSRFToken'], 'token')
+})

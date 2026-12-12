@@ -38,13 +38,15 @@ recovery, invitation and legacy-account setup, TOTP and recovery challenges,
 and self-service account settings.
 First-time authenticator enrollment is available when a required security method
 blocks access. Accounts with an enrolled factor can generate and replace
-one-time recovery codes. Passkey ceremonies, broader factor management, and administrator
-views are tracked in
-[roadmap](../../docs/roadmap/README.md).
+one-time recovery codes. Signed-in navigation separates profile and security
+settings; authorized users can also view, invite, and update accounts.
+Passkey ceremonies, broader factor management, and role and permission views
+are tracked in the [roadmap](../../docs/roadmap/README.md).
 
 ## Layout
 
-- `src/` contains browser application code and styles.
+- `src/` contains browser application code. `src/index.css` owns theme tokens,
+  and `src/App.css` owns shared layout and control styles.
 - `tests/` checks the browser-to-API session boundary.
 - `vite.config.ts` owns the local server and API proxy configuration.
 - `package.json` and `package-lock.json` own direct and resolved dependencies.

@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { generateRecoveryCodes, getRecoveryCodes, reauthenticateRecovery, reauthenticateTotp } from './api'
 
-type Props = { onSaved: () => Promise<void> }
+type Props = { onSaved: () => Promise<void>; onVisibilityChange: (visible: boolean) => void }
 
-export function RecoveryCodes({ onSaved }: Props) {
+export function RecoveryCodes({ onSaved, onVisibilityChange }: Props) {
   const [remaining, setRemaining] = useState<number | null>(null)
   const [available, setAvailable] = useState(false)
   const [method, setMethod] = useState('totp')
@@ -51,6 +51,7 @@ export function RecoveryCodes({ onSaved }: Props) {
         return
       }
       setCodes(result.data.codes as string[])
+      onVisibilityChange(true)
     } catch {
       setError('The account service is unavailable. Try again.')
     } finally {
@@ -65,7 +66,7 @@ export function RecoveryCodes({ onSaved }: Props) {
       <h3 id="recovery-codes-heading">Save your recovery codes</h3>
       <p>Store these codes somewhere safe. Each code works once. They will not be shown again after you leave this screen.</p>
       <ul>{codes.map((code) => <li key={code}><code>{code}</code></li>)}</ul>
-      <button type="button" onClick={() => { setCodes([]); void onSaved() }}>I saved my codes</button>
+      <button type="button" onClick={() => { setCodes([]); onVisibilityChange(false); void onSaved() }}>I saved my codes</button>
     </section>
   )
 

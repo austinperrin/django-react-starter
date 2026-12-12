@@ -1,11 +1,44 @@
 :root {
-  font-family: system-ui, sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   line-height: 1.5;
-  color: #202124;
-  background: #fff;
+  font-weight: 400;
+  color: #1c1b1f;
+  background: #f5f3f9;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+
+  --color-primary: #4459a8;
+  --color-on-primary: #fff;
+  --color-primary-hover: #35498e;
+  --color-surface: #fff;
+  --color-surface-muted: #f5f4fa;
+  --color-text: #1c1b1f;
+  --color-text-muted: #53515b;
+  --color-outline: #c6c5d0;
+  --color-error: #a42924;
+  --color-error-surface: #fff0ed;
+  --radius-control: 0.5rem;
+  --radius-card: 1.25rem;
+}
+
+* {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
   min-width: 320px;
+}
+
+button, input, select {
+  font: inherit;
+}
+
+button, select {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 3px;
 }

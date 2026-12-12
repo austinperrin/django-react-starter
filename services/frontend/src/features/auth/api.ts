@@ -99,7 +99,7 @@ async function csrfToken(): Promise<string> {
 
 async function requestWithCsrf(
   path: string,
-  method: 'POST' | 'PUT' | 'DELETE',
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   payload?: Record<string, string>,
 ): Promise<Response> {
   const token = await csrfToken()
@@ -126,7 +126,7 @@ async function changeSession(
 
 async function callAccountApi(
   path: string,
-  method: 'POST' | 'PUT',
+  method: 'POST' | 'PUT' | 'PATCH',
   payload?: Record<string, string>,
 ): Promise<ApiResult> {
   const response = await requestWithCsrf(path, method, payload)
@@ -311,4 +311,25 @@ export async function getRecoveryCodes(): Promise<ApiResult> {
 
 export function generateRecoveryCodes(): Promise<ApiResult> {
   return callAccountApi('recovery-codes/', 'POST')
+}
+
+export async function getManagedAccounts(offset = 0): Promise<ApiResult> {
+  const response = await fetch(`${AUTH_PATH}accounts/?offset=${offset}`, {
+    credentials: 'same-origin', cache: 'no-store',
+  })
+  if (response.status >= 500) throw new Error('The service is unavailable.')
+  const body = await readJson(response)
+  return {
+    status: response.status,
+    data: body,
+    ...(typeof body.error === 'string' ? { errorCode: body.error } : {}),
+  }
+}
+
+export function createManagedAccount(email: string, username: string): Promise<ApiResult> {
+  return callAccountApi('accounts/', 'POST', { email, username })
+}
+
+export function updateManagedAccount(id: string, payload: { username: string } | { state: string }): Promise<ApiResult> {
+  return callAccountApi(`accounts/${encodeURIComponent(id)}/`, 'PATCH', payload)
 }
