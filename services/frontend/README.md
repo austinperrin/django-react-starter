@@ -40,8 +40,9 @@ First-time authenticator enrollment is available when a required security method
 blocks access. Accounts with an enrolled factor can generate and replace
 one-time recovery codes. Signed-in navigation separates profile and security
 settings; authorized users can also view, invite, and update accounts.
-System administrators can assign existing roles to accounts. Passkey ceremonies,
-broader factor management, and role and permission definition views are tracked
+System administrators can list and create roles and assign existing roles to
+accounts. New roles start without permissions. Passkey ceremonies, broader factor
+management, and role editing and permission management are tracked
 in the [roadmap](../../docs/roadmap/README.md).
 
 ## Layout

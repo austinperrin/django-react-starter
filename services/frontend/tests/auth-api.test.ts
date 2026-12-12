@@ -289,3 +289,18 @@ test('authorizes grant changes with CSRF after confirmation', async () => {
   assert.equal(requests[1].init?.method, 'POST')
   assert.equal((requests[1].init?.headers as Record<string, string>)['X-CSRFToken'], 'token')
 })
+
+test('creates a role through the protected endpoint with CSRF', async () => {
+  const { createRole } = await import('../src/features/auth/api.ts')
+  const requests: Array<{ path: string; init?: RequestInit }> = []
+  globalThis.fetch = async (input, init) => {
+    const path = String(input)
+    requests.push({ path, init })
+    return path.endsWith('csrf/') ? json(200, { csrfToken: 'token' }) : json(201, { id: 9, name: 'Analyst' })
+  }
+  assert.equal((await createRole('Analyst', true)).status, 201)
+  assert.equal(requests[1].path, '/api/auth/roles/')
+  assert.equal(requests[1].init?.method, 'POST')
+  assert.equal(requests[1].init?.body, JSON.stringify({ name: 'Analyst', requires_mfa: true }))
+  assert.equal((requests[1].init?.headers as Record<string, string>)['X-CSRFToken'], 'token')
+})

@@ -342,6 +342,10 @@ export async function getRolePage(afterId = 0): Promise<ApiResult> {
   return { status: response.status, data: await readJson(response) }
 }
 
+export function createRole(name: string, requiresMfa: boolean): Promise<ApiResult> {
+  return callAccountApi('roles/', 'POST', { name, requires_mfa: requiresMfa })
+}
+
 export async function getAccountRoles(accountId: string): Promise<ApiResult> {
   const response = await fetch(`${AUTH_PATH}accounts/${encodeURIComponent(accountId)}/roles/`, {
     credentials: 'same-origin', cache: 'no-store',

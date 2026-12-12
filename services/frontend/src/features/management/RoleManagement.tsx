@@ -1,0 +1,130 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { authorizeGrantChanges, createRole, getRolePage, reauthenticatePassword, reauthenticateRecovery, reauthenticateTotp } from '../auth/api'
+
+type Role = { id: number; name: string; isDefault: boolean; requiresMfa: boolean; permissionCount: number }
+type Props = { onAccessDenied: () => void }
+
+function readRoles(value: unknown): Role[] {
+  if (!Array.isArray(value)) throw new Error('Invalid role list')
+  return value.map((item: unknown) => {
+    if (!item || typeof item !== 'object') throw new Error('Invalid role')
+    const row = item as Record<string, unknown>
+    if (!Number.isSafeInteger(row.id) || typeof row.name !== 'string' ||
+        typeof row.is_default !== 'boolean' || typeof row.requires_mfa !== 'boolean' ||
+        !Array.isArray(row.permission_ids)) throw new Error('Invalid role')
+    return { id: row.id as number, name: row.name, isDefault: row.is_default,
+      requiresMfa: row.requires_mfa, permissionCount: row.permission_ids.length }
+  })
+}
+
+export function RoleManagement({ onAccessDenied }: Props) {
+  const [roles, setRoles] = useState<Role[]>([])
+  const [nextId, setNextId] = useState<number | null>(null)
+  const [loaded, setLoaded] = useState(false)
+  const [name, setName] = useState('')
+  const [requiresMfa, setRequiresMfa] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const [method, setMethod] = useState('totp')
+  const [proof, setProof] = useState('')
+  const [notice, setNotice] = useState('')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    getRolePage().then((result) => {
+      if (!active) return
+      if (result.status === 401 || result.status === 403) { onAccessDenied(); return }
+      if (result.status !== 200) throw new Error('Roles unavailable')
+      setRoles(readRoles(result.data.roles))
+      setNextId(typeof result.data.next_id === 'number' ? result.data.next_id : null)
+      setLoaded(true)
+    }).catch(() => { if (active) setError('Roles could not be loaded. Try again later.') })
+    return () => { active = false }
+  }, [onAccessDenied])
+
+  async function reload(afterId = 0) {
+    const result = await getRolePage(afterId)
+    if (result.status === 401 || result.status === 403) { onAccessDenied(); return }
+    if (result.status !== 200) throw new Error('Roles unavailable')
+    const rows = readRoles(result.data.roles)
+    setRoles((current) => afterId ? [...current, ...rows] : rows)
+    setLoaded(true)
+    setNextId(typeof result.data.next_id === 'number' ? result.data.next_id : null)
+  }
+
+  async function submitRole() {
+    const result = await createRole(name.trim(), requiresMfa)
+    if (result.status === 403) { onAccessDenied(); return }
+    if (result.status === 401) { setConfirming(true); return }
+    setConfirming(false)
+    if (result.status !== 201) {
+      setError(result.errorCode === 'role_unavailable' ? 'A role with that name already exists.' : 'The role could not be created. Check the name and try again.')
+      return
+    }
+    setName(''); setRequiresMfa(false)
+    setNotice('Role created. It has no permissions until they are assigned.')
+    try { await reload() } catch { setError('The role was created, but the list could not be refreshed.') }
+  }
+
+  async function create(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy || !name.trim()) return
+    setBusy(true); setError(''); setNotice('')
+    try { await submitRole() }
+    catch { setError('The role service is unavailable. Check the list before trying again.') }
+    finally { setBusy(false) }
+  }
+
+  async function confirm(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy) return
+    setBusy(true); setError('')
+    try {
+      const authenticate = method === 'recovery' ? reauthenticateRecovery : method === 'password' ? reauthenticatePassword : reauthenticateTotp
+      const result = await authenticate(method === 'password' ? proof : proof.trim())
+      if (result.status !== 200) { setError(result.errorMessage ?? 'Identity confirmation failed. Try again.'); return }
+      const authorization = await authorizeGrantChanges()
+      if (authorization.status === 403) { onAccessDenied(); return }
+      if (authorization.status !== 200) { setError('Administrator verification could not be completed. Sign in and try again.'); return }
+      await submitRole()
+    } catch { setError('The role service is unavailable. Check the list before trying again.') }
+    finally { setProof(''); setBusy(false) }
+  }
+
+  return <section aria-labelledby="manage-roles-heading">
+    <h2 id="manage-roles-heading">Manage roles</h2>
+    {error && <p role="alert">{error}</p>}
+    {notice && <p role="status">{notice}</p>}
+    <form onSubmit={create}>
+      <h3>Create a role</h3>
+      <p>New roles have no permissions and can be assigned to accounts after creation.</p>
+      <label htmlFor="role-name">Role name</label>
+      <input id="role-name" required maxLength={150} value={name} disabled={busy || confirming} onChange={(event) => setName(event.target.value)} />
+      <label className="role-choice" htmlFor="role-requires-mfa">
+        <input id="role-requires-mfa" type="checkbox" checked={requiresMfa} disabled={busy || confirming} onChange={(event) => setRequiresMfa(event.target.checked)} />
+        Require a security method for this role
+      </label>
+      <button type="submit" disabled={busy || confirming}>Create role</button>
+    </form>
+    {confirming && <form onSubmit={confirm}>
+      <h3>Confirm your identity</h3>
+      <p>Confirm to create this role and authorize grant management in this session for one hour.</p>
+      <label htmlFor="role-confirm-method">Confirmation method</label>
+      <select id="role-confirm-method" value={method} onChange={(event) => { setMethod(event.target.value); setProof('') }}>
+        <option value="totp">Authenticator code</option><option value="recovery">Recovery code</option><option value="password">Password</option>
+      </select>
+      <label htmlFor="role-confirm-proof">{method === 'password' ? 'Password' : 'Code'}</label>
+      <input autoFocus id="role-confirm-proof" type={method === 'password' ? 'password' : 'text'} autoComplete={method === 'password' ? 'current-password' : 'one-time-code'} required value={proof} onChange={(event) => setProof(event.target.value)} />
+      <button type="submit" disabled={busy}>Confirm and create role</button>
+      <button type="button" disabled={busy} onClick={() => { setConfirming(false); setProof(''); setError('') }}>Cancel</button>
+    </form>}
+    <h3 id="roles-table-heading">Roles</h3>
+    {!loaded && !error && <p role="status">Loading roles…</p>}
+    {loaded && (roles.length === 0 ? <p>No roles are available.</p> : <div className="account-table-scroll" role="region" aria-labelledby="roles-table-heading" tabIndex={0}>
+      <table className="account-table" aria-labelledby="roles-table-heading"><thead><tr><th scope="col">Name</th><th scope="col">Security method</th><th scope="col">Permissions</th><th scope="col">Default</th></tr></thead>
+        <tbody>{roles.map((role) => <tr key={role.id}><th scope="row">{role.name}</th><td>{role.requiresMfa ? 'Required' : 'Optional'}</td><td>{role.permissionCount}</td><td>{role.isDefault ? 'Yes' : 'No'}</td></tr>)}</tbody>
+      </table></div>)}
+    {nextId !== null && <button type="button" disabled={busy} onClick={() => { setBusy(true); void reload(nextId).catch(() => setError('More roles could not be loaded.')).finally(() => setBusy(false)) }}>Load more</button>}
+  </section>
+}
