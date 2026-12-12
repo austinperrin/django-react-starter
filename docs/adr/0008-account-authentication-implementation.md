@@ -209,7 +209,7 @@ bypass the project recovery-code store or the failure ceiling, including if a
 legacy package recovery-code row exists. Confirm password reset cannot clear an
 enrolled factor. Review the internal `record_authentication` call on each
 django-allauth update. The decision owner approved this direction with those implementation checks
-tracked in Phase 4.
+tracked in the roadmap.
 
 ## Related Documents
 

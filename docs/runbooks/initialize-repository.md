@@ -89,7 +89,7 @@ documentation after setup.
    [ownership standard](../standards/ownership.md#codeowners) for precedence and
    verification.
 
-### Continue the Project's Decisions and Roadmap
+### Review Architecture Decisions
 
 8. Review the working OpenBao integration in
    [ADR-0002](../adr/0002-secret-management.md) and follow the
@@ -101,16 +101,25 @@ documentation after setup.
    the project has release requirements; its outcome remains Proposed. Update
    that ADR and its index when the decision is approved. Do not add sample
    secret files merely to complete setup.
-9. The cleanup step retains the completed [Milestone 0](../roadmap/milestone-0-repository-scaffolding.md)
-   record and turns the Milestone 1 planning pages into a concise completed
-   application-baseline record. It keeps both estimates and records the cleanup
-   date as the actual start and end of both milestones. Plan Milestone 2 for the
-   next project goal through the [roadmap delivery rules](../roadmap/README.md#delivery-rules).
-   Record this repository's checks and settings in the initialization PR.
+9. Review retained decision records for applicability and assign responsibility
+   for future decisions to the project's maintainers. Preserve the original
+   authorship and approval history; record any changed decisions using the
+   [ADR standards](../standards/architecture-decisions.md).
+
+### Prepare the Project Roadmap
+
+10. Review the [roadmap](../roadmap/README.md) and the completed
+    [Milestone 0](../roadmap/milestone-0-repository-scaffolding.md) record. After
+    the application baseline is complete, the cleanup step retains Milestone 0
+    and replaces the detailed Milestone 1 planning pages with a concise baseline
+    record. It keeps both estimates and records the cleanup date as the actual
+    start and end of both milestones. After cleanup, plan the next project goal
+    as Milestone 2 using the
+    [roadmap delivery rules](../roadmap/README.md#delivery-rules).
 
 ### Verify and Complete Repository Setup
 
-10. Run [local developer setup](../../scripts/README.md) in the new checkout to
+11. Run [local developer setup](../../scripts/README.md) in the new checkout to
     enable the commit hook, then run the local repository suite:
 
     ```bash
@@ -118,13 +127,14 @@ documentation after setup.
     ./scripts/ci/test.sh
     ```
 
-11. Commit and push the setup changes on the topic branch, then open a draft
+12. Commit and push the setup changes on the topic branch, then open a draft
     initialization PR. Use it to observe hosted checks. For GitHub, follow the
     [GitHub configuration runbook](configure-github.md), which applies the
     [repository settings checklist](../architecture/repository-settings.md).
     Verify workflow permissions, review owners, merge rules, and private reporting.
-    A copied workflow file does not activate branch protection.
-12. After the setup and settings are verified, confirm the copied Milestone 1
+    Record this repository's checks and settings in the initialization PR. A
+    copied workflow file does not activate branch protection.
+13. After the setup and settings are verified, confirm the copied Milestone 1
     and all its phases are marked Completed with recorded actual end dates in the
     [roadmap schedule](../roadmap/README.md#schedule). Then preview the one-time
     cleanup and roadmap conversion:
@@ -142,7 +152,7 @@ documentation after setup.
     The helper refuses modified files scheduled for replacement or removal and
     unexpected incoming links. It rolls back its changes if documentation checks
     fail.
-13. Review the final diff, run local checks, and push the cleanup commit to the
+14. Review the final diff, run local checks, and push the cleanup commit to the
     draft PR. Record the selected history path, contacts, links, local and hosted
     results, settings, and remaining follow-ups. After the updated hosted checks
     pass, complete review and merge under the
