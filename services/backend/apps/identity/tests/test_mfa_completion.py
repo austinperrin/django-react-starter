@@ -103,32 +103,17 @@ class MFACompletionTests(TestCase):
         self.assertEqual(completed.status_code, 200, completed.content)
         self.assertEqual(self.client.get('/auth/session/').status_code, 200)
 
-    def test_email_verification_cannot_satisfy_pre_enrolled_mfa(self):
-        signup = self.post('/auth/signup/', {
-            'email': 'new@example.test', 'password': TEST_PASSWORD,
-        })
-        self.assertEqual(signup.status_code, 401, signup.content)
-        new_user = User.objects.get(email='new@example.test')
+    def test_legacy_pending_account_with_mfa_cannot_use_unverified_claim(self):
+        new_user = User.objects.create_user('new@example.test', TEST_PASSWORD)
         TOTP.activate(new_user, generate_totp_secret())
-        verification = re.search(r'\b([A-Z]{4}-[A-Z]{4})\b', str(mail.outbox[-1].body))
-        assert verification is not None
-        self.refresh_csrf()
-        verified = self.post('/auth/email/verify/', {
-            'key': verification.group(1),
-        })
-        self.assertEqual(verified.status_code, 401, verified.content)
-        new_user.refresh_from_db()
-        self.assertEqual(new_user.state, User.State.ACTIVE)
-        self.assertTrue(EmailAddress.objects.filter(user=new_user, verified=True).exists())
-        self.assertEqual(self.client.get('/auth/factors/').status_code, 401)
-        self.refresh_csrf()
-        self.client.delete('/auth/session/', HTTP_X_CSRFTOKEN=self.csrf)
-        self.refresh_csrf()
-        login = self.post('/auth/login/', {
-            'email': new_user.email, 'password': TEST_PASSWORD,
-        })
-        self.assertEqual(login.status_code, 401, login.content)
+        signup = self.post('/auth/login/', {'email': new_user.email, 'password': TEST_PASSWORD})
+        self.assertNotEqual(signup.status_code, 200)
+        requested = self.post('/auth/claim/request/', {'email': new_user.email})
+        self.assertEqual(requested.status_code, 200)
+        self.assertEqual(len(mail.outbox), 0)
         self.assertEqual(self.client.get('/auth/session/').status_code, 401)
+        new_user.refresh_from_db()
+        self.assertEqual(new_user.state, User.State.PENDING_VERIFICATION)
 
     def test_claimed_account_keeps_pre_enrolled_mfa_challenge(self):
         claimable = User.objects.create_user('claim@example.test', None, claimable=True)

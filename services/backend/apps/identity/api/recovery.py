@@ -14,23 +14,27 @@ from apps.identity.models import SecurityEvent
 from apps.identity.services.security_events import record_security_event
 
 
+def _eligible_for_password_reset(user):
+    return user.has_usable_password() and user.email_verified_at is not None
+
+
 class ExistingPasswordRequestInput(RequestPasswordResetInput):
-    """Send ordinary reset links only for accounts with a local password."""
+    """Send ordinary reset links only for verified accounts with a local password."""
 
     def clean_email(self):
         email = super().clean_email()
         self.users: list[User] = [
-            user for user in self.users if user.has_usable_password()
+            user for user in self.users if _eligible_for_password_reset(user)
         ]
         return email
 
 
 class ExistingPasswordResetInput(ResetPasswordInput):
-    """Reject a reset token if its account has no local password."""
+    """Reject a reset token if its account has no local password or verified email."""
 
     def clean_key(self):
         key = super().clean_key()
-        if self.user and not self.user.has_usable_password():
+        if self.user and not _eligible_for_password_reset(self.user):
             raise get_adapter().validation_error('invalid_password_reset')
         return key
 
@@ -40,7 +44,7 @@ class ExistingPasswordResetKeyInput(ResetPasswordKeyInput):
 
     def clean_key(self):
         key = super().clean_key()
-        if self.user and not self.user.has_usable_password():
+        if self.user and not _eligible_for_password_reset(self.user):
             raise get_adapter().validation_error('invalid_password_reset')
         return key
 

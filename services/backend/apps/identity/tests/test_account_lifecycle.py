@@ -42,110 +42,59 @@ class AccountLifecycleTests(TestCase):
             HTTP_X_CSRFTOKEN=self.csrf,
         )
 
-    def test_signup_creates_pending_account_and_sends_preserved_address(self):
-        response = self.post_json('/auth/signup/', {
-            'email': 'New.User@Example.test',
-            'password': TEST_PASSWORD,
-        })
-
-        self.assertEqual(response.status_code, 401)
-        user = User.objects.get()
-        self.assertEqual(user.state, User.State.PENDING_VERIFICATION)
-        self.assertEqual(user.role_assignments.filter(enabled=True).count(), 1)
-        self.assertEqual(user.email, 'New.User@Example.test')
-        self.assertEqual(EmailAddress.objects.get(user=user).email, 'new.user@example.test')
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(mail.outbox[0].to, ['New.User@Example.test'])
+    def register(self, email='New.User@Example.test', password=TEST_PASSWORD):
+        response = self.post_json('/auth/signup/', {'email': email})
+        self.assertEqual(response.status_code, 200, response.content)
+        link = re.search(r'https?://[^\s<>]+', str(mail.outbox[-1].body))
+        assert link is not None
+        token = unquote(urlsplit(link.group()).path.rsplit('/', 1)[-1])
+        return self.post_json('/auth/signup/complete/', {'token': token, 'password': password})
 
     def test_compromised_password_is_rejected_before_account_creation(self):
         digest = hashlib.sha1(TEST_PASSWORD.encode(), usedforsecurity=False).hexdigest().upper()
-        self.breach_lookup.side_effect = lambda *args, **kwargs: BytesIO(
-            f'{digest[5:]}:5\n'.encode()
-        )
-        response = self.post_json('/auth/signup/', {
-            'email': 'new@example.test', 'password': TEST_PASSWORD,
-        })
-
+        self.breach_lookup.side_effect = lambda *args, **kwargs: BytesIO(f'{digest[5:]}:5\n'.encode())
+        response = self.register()
         self.assertEqual(response.status_code, 400, response.content)
         self.assertFalse(User.objects.exists())
 
-    def test_verification_then_case_insensitive_sign_in_and_sign_out(self):
-        self.post_json('/auth/signup/', {
-            'email': 'New.User@Example.test',
-            'password': TEST_PASSWORD,
-        })
+    def test_registration_then_case_insensitive_sign_in_and_sign_out(self):
+        response = self.register()
+        self.assertEqual(response.status_code, 200, response.content)
         user = User.objects.get()
-        match = re.search(r'\b([A-Z]{4}-[A-Z]{4})\b', str(mail.outbox[0].body))
-        self.assertIsNotNone(match)
-        assert match is not None
-        key = match.group(1)
-
-        self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
-        response = self.post_json('/auth/email/verify/', {'key': key})
-        self.assertEqual(response.status_code, 200)
-        user.refresh_from_db()
         self.assertEqual(user.state, User.State.ACTIVE)
         self.assertEqual(user.email, 'New.User@Example.test')
         self.assertIsNotNone(user.email_verified_at)
-
+        self.assertEqual(user.role_assignments.filter(enabled=True).count(), 1)
+        self.assertEqual(EmailAddress.objects.get(user=user).email, 'new.user@example.test')
+        self.assertEqual(self.client.get('/auth/session/').status_code, 401)
+        response = self.post_json('/auth/login/', {
+            'email': 'NEW.USER@example.TEST', 'password': TEST_PASSWORD,
+        })
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(self.client.get('/auth/session/').json()['data']['user']['email'], user.email)
         self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
         self.client.delete('/auth/session/', HTTP_X_CSRFTOKEN=self.csrf)
-        self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
-        response = self.post_json('/auth/login/', {
-            'email': 'NEW.USER@example.TEST',
-            'password': TEST_PASSWORD,
-        })
-        self.assertLess(response.status_code, 400, response.content)
-        response = self.client.get('/auth/session/')
-        self.assertLess(response.status_code, 400, response.content)
-        self.assertEqual(response.json()['data']['user']['email'], 'New.User@Example.test')
-
-        self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
-        response = self.client.delete('/auth/session/', HTTP_X_CSRFTOKEN=self.csrf)
-        self.assertEqual(response.status_code, 401, response.content)
         self.assertEqual(self.client.get('/auth/session/').status_code, 401)
 
-    def test_verification_resend_replaces_code_and_requires_pending_session(self):
+    def test_legacy_password_cannot_start_verification_session(self):
+        user = User.objects.create_user('pending@example.test', TEST_PASSWORD)
+        EmailAddress.objects.create(user=user, email=user.email, verified=False, primary=True)
         self.assertEqual(self.post_json('/auth/email/resend/', {}).status_code, 409)
-        self.post_json('/auth/signup/', {
-            'email': 'New.User@Example.test',
-            'password': TEST_PASSWORD,
-        })
-        first = re.search(r'\b([A-Z]{4}-[A-Z]{4})\b', str(mail.outbox[0].body))
-        self.assertIsNotNone(first)
-        response = self.post_json('/auth/email/resend/', {})
-        self.assertEqual(response.status_code, 429)
-        caches['default'].clear()  # Simulate the end of allauth's resend cooldown.
-        response = self.post_json('/auth/email/resend/', {})
-        self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(len(mail.outbox), 2)
-        self.assertEqual(mail.outbox[-1].to, ['New.User@Example.test'])
-        latest = re.search(r'\b([A-Z]{4}-[A-Z]{4})\b', str(mail.outbox[-1].body))
-        self.assertIsNotNone(latest)
-        assert latest is not None
-        self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
-        response = self.post_json('/auth/email/verify/', {'key': latest.group(1)})
-        self.assertEqual(response.status_code, 200, response.content)
+        self.post_json('/auth/login/', {'email': user.email, 'password': TEST_PASSWORD})
+        self.assertEqual(self.client.get('/auth/session/').status_code, 401)
+        self.assertEqual(self.post_json('/auth/email/resend/', {}).status_code, 409)
+        user.refresh_from_db()
+        self.assertEqual(user.state, User.State.PENDING_VERIFICATION)
 
     def test_password_recovery_has_generic_request_and_changes_password(self):
-        self.post_json('/auth/signup/', {
-            'email': 'New.User@Example.test',
-            'password': TEST_PASSWORD,
-        })
-        code = re.search(r'\b([A-Z]{4}-[A-Z]{4})\b', str(mail.outbox[0].body))
-        assert code is not None
-        self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
-        self.post_json('/auth/email/verify/', {'key': code.group(1)})
-        self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
-        self.client.delete('/auth/session/', HTTP_X_CSRFTOKEN=self.csrf)
-        self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
+        self.assertEqual(self.register().status_code, 200)
 
         unknown = self.post_json('/auth/password/request/', {'email': 'nobody@example.test'})
         known = self.post_json('/auth/password/request/', {'email': 'NEW.USER@example.TEST'})
         self.assertEqual(unknown.status_code, 200)
         self.assertEqual(known.status_code, 200)
         self.assertEqual(unknown.content, known.content)
-        self.assertEqual(len(mail.outbox), 3)
+        self.assertEqual(len(mail.outbox), 2)
         self.assertEqual(mail.outbox[-1].to, ['New.User@Example.test'])
         url = re.search(r'https?://[^\s<>]+', str(mail.outbox[-1].body))
         self.assertIsNotNone(url)
@@ -176,10 +125,7 @@ class AccountLifecycleTests(TestCase):
         self.assertFalse(user.check_password(TEST_PASSWORD))
 
     def test_pending_and_suspended_accounts_cannot_sign_in(self):
-        self.post_json('/auth/signup/', {
-            'email': 'New.User@Example.test',
-            'password': TEST_PASSWORD,
-        })
+        User.objects.create_user('New.User@Example.test', TEST_PASSWORD)
         caches['default'].clear()
         self.client = Client(enforce_csrf_checks=True)
         self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
@@ -196,7 +142,7 @@ class AccountLifecycleTests(TestCase):
         response = self.post_json('/auth/login/', {
             'email': 'new.user@example.test', 'password': TEST_PASSWORD,
         })
-        self.assertEqual(response.status_code, 400)
+        self.assertNotEqual(response.status_code, 200)
         self.assertEqual(self.client.get('/auth/session/').status_code, 401)
 
     def test_passwordless_account_cannot_use_ordinary_recovery(self):

@@ -7,6 +7,7 @@ from django.db import IntegrityError, transaction
 from django.http import JsonResponse
 
 from apps.identity.models import User
+from .claim import send_claim_link
 from apps.identity.policies.account_management import (
     may_manage_accounts, may_manage_target, visible_accounts,
 )
@@ -74,9 +75,11 @@ class ManagedAccountsView(ManagedAccountAPIView):
         email = self.data['email'].strip()
         username = self.input.cleaned_data.get('username') or None
         try:
-            user = User.objects.create_user(
-                email, None, username=username, claimable=True,
-            )
+            with transaction.atomic():
+                user = User.objects.create_user(
+                    email, None, username=username, claimable=True,
+                )
+                send_claim_link(request, user)
         except IntegrityError:
             return JsonResponse({'error': 'account_unavailable'}, status=409)
         return JsonResponse(_account_data(user), status=201)

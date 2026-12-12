@@ -108,17 +108,13 @@ class MountedIdentityTests(TestCase):
         self.assertEqual(denied.status_code, 403)
         self.assertFalse(User.objects.exists())
 
-        signup = self.post('/api/auth/signup/', {
-            'email': 'new@example.test', 'password': TEST_PASSWORD,
-        })
-        self.assertEqual(signup.status_code, 401, signup.content)
-        code = re.search(r'\b([A-Z]{4}-[A-Z]{4})\b', str(mail.outbox[-1].body))
-        assert code is not None
-        self.refresh_csrf()
-        verified = self.post('/api/auth/email/verify/', {'key': code.group(1)})
+        signup = self.post('/api/auth/signup/', {'email': 'new@example.test'})
+        self.assertEqual(signup.status_code, 200, signup.content)
+        url = re.search(r'https?://[^\s<>]+', str(mail.outbox[-1].body))
+        assert url is not None
+        token = unquote(urlsplit(url.group()).path.rsplit('/', 1)[-1])
+        verified = self.post('/api/auth/signup/complete/', {'token': token, 'password': TEST_PASSWORD})
         self.assertEqual(verified.status_code, 200, verified.content)
-        self.refresh_csrf()
-        self.client.delete('/api/auth/session/', HTTP_X_CSRFTOKEN=self.csrf)
         self.refresh_csrf()
         login = self.post('/api/auth/login/', {
             'email': 'NEW@example.TEST', 'password': TEST_PASSWORD,

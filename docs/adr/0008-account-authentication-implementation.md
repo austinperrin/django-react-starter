@@ -2,7 +2,7 @@
 
 [Docs](../README.md) > [ADR](README.md) > ADR-0008
 
-* **Status**: Accepted
+* **Status**: Superseded by [ADR-0009](0009-email-first-registration.md)
 * **Date**: 2026-12-08
 * **Authors**: Repository maintainers
 * **Deciders**: @austinperrin

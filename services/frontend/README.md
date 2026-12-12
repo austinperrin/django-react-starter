@@ -33,10 +33,11 @@ npm run typecheck
 npm run build
 ```
 
-The app currently handles browser sessions, password sign-in, TOTP and recovery
-challenges, sign-out, and restricted-account states. Registration, account
-settings, passkey ceremonies, and management views are tracked in
-[Phase 5](../../docs/roadmap/milestone-1-django-react-starter/phase-5-frontend.md).
+The app handles browser sessions, registration, email verification, password
+recovery, invitation and legacy-account setup, TOTP and recovery challenges,
+and self-service account settings.
+Passkey ceremonies, factor enrollment, and management views are tracked in
+[roadmap](../../docs/roadmap/README.md).
 
 ## Layout
 
@@ -49,4 +50,4 @@ settings, passkey ceremonies, and management views are tracked in
 
 - [Backend](../backend/README.md) - API startup and prerequisites.
 - [Application baseline](../../docs/adr/0005-django-react-application-baseline.md) - Selected runtime and service boundaries.
-- [Phase 5](../../docs/roadmap/milestone-1-django-react-starter/phase-5-frontend.md) - Frontend delivery and verification.
+- [Roadmap](../../docs/roadmap/README.md) - Frontend delivery and verification.

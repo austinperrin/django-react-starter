@@ -11,13 +11,14 @@ from ..services.security_events import record_security_event
 
 @receiver(email_confirmed, dispatch_uid='identity_activate_verified_local_account')
 def activate_verified_local_account(sender, request, email_address, **kwargs):
-    """Activate only a pending account's verified local login address."""
+    """Activate a pending bootstrap administrator after email verification."""
     user = email_address.user
     if (
         email_address.verified
         and user.email
         and user.email.casefold() == email_address.email.casefold()
         and user.state == user.State.PENDING_VERIFICATION
+        and user.is_superuser
         and user.has_usable_password()
     ):
         user.email_verified_at = timezone.now()

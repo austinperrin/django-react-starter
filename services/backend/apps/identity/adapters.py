@@ -78,6 +78,7 @@ class AccountAdapter(DefaultAccountAdapter):
         """Allow pending accounts to enter mandatory email verification only."""
         if (
             user.state == user.State.PENDING_VERIFICATION
+            and user.is_superuser
             and kwargs.get('email_verification') == EmailVerificationMethod.MANDATORY
             and not has_verified_email(user, kwargs.get('email'))
         ):

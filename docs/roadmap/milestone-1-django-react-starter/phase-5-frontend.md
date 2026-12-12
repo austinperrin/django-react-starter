@@ -48,7 +48,14 @@ accounts and access grants through the local API.
 
 ## Progress and Evidence
 
-Planned. Link reviewed pull requests and checks here.
+Started 2026-12-11 on the frontend baseline branch. The React/Vite application,
+local API proxy, session and MFA challenge screens, email-first registration,
+email verification, password recovery, account settings, identity confirmation,
+deactivation, and reactivation are implemented on the branch. Email-first registration replaces the
+prior password-first signup flow as recorded in
+[ADR-0009](../../adr/0009-email-first-registration.md). Administrator
+management, factor management, and phase-level verification remain. The phase is
+not complete until its exit criteria are reviewed and supported by evidence.
 
 ## Related Documents
 

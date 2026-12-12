@@ -175,10 +175,14 @@ ACCOUNT_EMAIL_VERIFICATION = 'mandatory'
 ACCOUNT_EMAIL_VERIFICATION_BY_CODE_ENABLED = True
 ACCOUNT_EMAIL_VERIFICATION_SUPPORTS_RESEND = True
 ACCOUNT_PREVENT_ENUMERATION = True
+ACCOUNT_EMAIL_UNKNOWN_ACCOUNTS = False
 ACCOUNT_REAUTHENTICATION_METHODS = {'password', 'mfa'}
 ACCOUNT_REAUTHENTICATION_TIMEOUT = 5 * 60
 ACCOUNT_RATE_LIMITS = {
+    'registration_request': '20/h/ip,3/h/key',
+    'registration_complete': '20/m/ip',
     'claim_request': '10/h/ip,3/h/key',
+    'claim_check': '40/m/ip',
     'claim_complete': '20/m/ip',
     'recovery_codes_replace': '5/h/user',
     'email_change_request': '5/h/user',
@@ -189,10 +193,12 @@ ACCOUNT_RATE_LIMITS = {
 HEADLESS_ONLY = True
 HEADLESS_ADAPTER = 'apps.identity.headless.HeadlessAdapter'
 HEADLESS_CLIENTS = ('browser',)
+# Vite and Django use separate ports locally; deployed routing is same-origin.
+FRONTEND_ORIGIN = 'http://127.0.0.1:5173' if DEBUG else ''
 HEADLESS_FRONTEND_URLS = {
-    'account_reset_password': '/account/password/reset',
-    'account_reset_password_from_key': '/account/password/reset/key/{key}',
-    'account_signup': '/account/signup',
+    'account_reset_password': f'{FRONTEND_ORIGIN}/account/password/reset',
+    'account_reset_password_from_key': f'{FRONTEND_ORIGIN}/account/password/reset/key/{{key}}',
+    'account_signup': f'{FRONTEND_ORIGIN}/account/signup',
 }
 MFA_ADAPTER = 'apps.identity.mfa_adapter.MFAAdapter'
 MFA_SUPPORTED_TYPES = ['totp', 'webauthn']

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
 import {
+  completeRegistration,
   loadAccountState,
   requestPasswordReset,
   resendVerification,
@@ -81,27 +82,23 @@ test('uses CSRF and DELETE for sign-out', async () => {
   assert.equal((requests[1].init?.headers as Record<string, string>)['X-CSRFToken'], 'signout-token')
 })
 
-test('submits registration, email verification, and resend with CSRF', async () => {
+test('submits registration requests and legacy verification with CSRF', async () => {
   const requests: Array<{ path: string; init?: RequestInit }> = []
   globalThis.fetch = async (input, init) => {
     requests.push({ path: String(input), init })
     const path = String(input)
     if (path === '/api/auth/csrf/') return json(200, { csrfToken: 'csrf-tok' })
     if (path === '/api/auth/signup/') {
-      return json(401, {
-        data: { flows: [{ id: 'verify_email', is_pending: true }] },
-        meta: { is_authenticated: false },
-      })
+      return json(200, { status: 200 })
     }
     return json(200, { data: { flows: [] }, meta: { is_authenticated: true } })
   }
 
-  const signup = await signUp('new@example.test', 'long-passphrase-value')
-  assert.equal(signup.status, 401)
+  const signup = await signUp('new@example.test')
+  assert.equal(signup.status, 200)
   assert.equal(requests[1].path, '/api/auth/signup/')
   assert.equal(requests[1].init?.body, JSON.stringify({
     email: 'new@example.test',
-    password: 'long-passphrase-value',
   }))
 
   await verifyEmail('ABCD-EFGH')
@@ -131,4 +128,72 @@ test('submits password recovery request and reset with CSRF and surfaces validat
   assert.equal(resetRes.status, 400)
   assert.equal(resetRes.errorMessage, 'Invalid reset key.')
   assert.equal(requests[3].path, '/api/auth/password/reset/')
+})
+
+test('loads a signed-in profile and submits only the editable username with CSRF', async () => {
+  const { updateProfile } = await import('../src/features/auth/api.ts')
+  const requests: Array<{ path: string; init?: RequestInit }> = []
+  globalThis.fetch = async (input, init) => {
+    const path = String(input)
+    requests.push({ path, init })
+    if (path.endsWith('session/')) return json(200, {
+      data: { user: { id: 'user-id', email: 'user@example.test' } },
+      meta: { is_authenticated: true },
+    })
+    if (path.endsWith('csrf/')) return json(200, { csrfToken: 'profile-token' })
+    return json(200, { id: 'user-id', email: 'user@example.test', username: 'old', state: 'active' })
+  }
+  const state = await loadAccountState()
+  assert.equal(state.kind, 'signed-in')
+  if (state.kind === 'signed-in') assert.equal(state.profile.username, 'old')
+  await updateProfile('new')
+  assert.equal(requests[3].init?.method, 'PUT')
+  assert.equal(requests[3].init?.body, JSON.stringify({ username: 'new' }))
+  assert.equal((requests[3].init?.headers as Record<string, string>)['X-CSRFToken'], 'profile-token')
+})
+
+test('surfaces account API errors and sends reactivation tokens', async () => {
+  const { completeReactivation, requestEmailChange } = await import('../src/features/auth/api.ts')
+  const requests: Array<{ path: string; init?: RequestInit }> = []
+  globalThis.fetch = async (input, init) => {
+    const path = String(input)
+    requests.push({ path, init })
+    if (path.endsWith('csrf/')) return json(200, { csrfToken: 'token' })
+    if (path.endsWith('email/change/request/')) return json(409, { error: 'address_unavailable' })
+    return json(200, { status: 'reactivated' })
+  }
+  assert.equal((await requestEmailChange('used@example.test')).errorCode, 'address_unavailable')
+  assert.equal((await completeReactivation('verification-token')).status, 200)
+  assert.equal(requests[3].path, '/api/auth/reactivate/complete/')
+  assert.equal(requests[3].init?.body, JSON.stringify({ token: 'verification-token' }))
+})
+
+
+test('completes registration using the email link token and a new password', async () => {
+  const requests: Array<{ path: string; init?: RequestInit }> = []
+  globalThis.fetch = async (input, init) => {
+    const path = String(input)
+    requests.push({ path, init })
+    return path.endsWith('csrf/') ? json(200, { csrfToken: 'token' }) : json(200, { status: 200 })
+  }
+  const result = await completeRegistration('link-token', 'new-passphrase')
+  assert.equal(result.status, 200)
+  assert.equal(requests[1].path, '/api/auth/signup/complete/')
+  assert.equal(requests[1].init?.body, JSON.stringify({ token: 'link-token', password: 'new-passphrase' }))
+})
+
+test('requests and completes account setup using CSRF-protected claim endpoints', async () => {
+  const { requestClaim, completeClaim } = await import('../src/features/auth/api.ts')
+  const requests: Array<{ path: string; init?: RequestInit }> = []
+  globalThis.fetch = async (input, init) => {
+    const path = String(input)
+    requests.push({ path, init })
+    return path.endsWith('csrf/') ? json(200, { csrfToken: 'token' }) : json(200, { status: 200 })
+  }
+  assert.equal((await requestClaim('owner@example.test')).status, 200)
+  assert.equal(requests[1].path, '/api/auth/claim/request/')
+  assert.equal(requests[1].init?.body, JSON.stringify({ email: 'owner@example.test' }))
+  assert.equal((await completeClaim('claim-token', 'new-passphrase')).status, 200)
+  assert.equal(requests[3].path, '/api/auth/claim/complete/')
+  assert.equal(requests[3].init?.body, JSON.stringify({ token: 'claim-token', password: 'new-passphrase' }))
 })

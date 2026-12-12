@@ -1,6 +1,12 @@
+import { AccountSettings } from './AccountSettings'
+import { completeReactivation, requestReactivation } from './api'
 import { useEffect, useState, type FormEvent } from 'react'
 import {
   completeRecovery,
+  completeRegistration,
+  completeClaim,
+  checkClaim,
+  requestClaim,
   completeTotp,
   loadAccountState,
   requestPasswordReset,
@@ -14,7 +20,7 @@ import {
 } from './api'
 
 type Action = () => Promise<{ status: number; errorMessage?: string }>
-type SignedOutMode = 'signin' | 'signup' | 'forgot' | 'reset'
+type SignedOutMode = 'signin' | 'signup' | 'forgot' | 'reset' | 'reactivate' | 'registration-complete' | 'registration-sent' | 'reset-sent' | 'reset-done' | 'registration-done' | 'reactivation-sent' | 'reactivation-done' | 'claim' | 'claim-request' | 'claim-sent'
 
 function initialResetKey(): string {
   const params = new URLSearchParams(window.location.search)
@@ -27,9 +33,17 @@ function initialResetKey(): string {
 export function AuthScreen() {
   const prefilledKey = initialResetKey()
   const [account, setAccount] = useState<AccountState | null>(null)
-  const [mode, setMode] = useState<SignedOutMode>(prefilledKey ? 'reset' : 'signin')
+  const claimMatch = window.location.pathname.match(/^\/account\/claim\/([^/]+)\/?$/)
+  const [claimToken] = useState(() => claimMatch ? decodeURIComponent(claimMatch[1]) : '')
+  const registrationMatch = window.location.pathname.match(/^\/account\/register\/([^/]+)\/?$/)
+  const [registrationToken] = useState(() => registrationMatch ? decodeURIComponent(registrationMatch[1]) : '')
+  const reactivationMatch = window.location.pathname.match(/^\/account\/reactivate\/([^/]+)\/?$/)
+  const [reactivationToken, setReactivationToken] = useState(() => reactivationMatch ? decodeURIComponent(reactivationMatch[1]) : '')
+  const [mode, setMode] = useState<SignedOutMode>(prefilledKey ? 'reset' : claimMatch ? 'claim' : registrationMatch ? 'registration-complete' : reactivationMatch ? 'reactivate' : window.location.pathname.replace(/\/$/, '') === '/account/password/reset' ? 'forgot' : 'signin')
+  const [claimStatus, setClaimStatus] = useState<'checking' | 'valid' | 'invalid' | 'unavailable'>('checking')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmation, setConfirmation] = useState('')
   const [code, setCode] = useState('')
   const [resetKey, setResetKey] = useState(prefilledKey)
   const [useRecovery, setUseRecovery] = useState(false)
@@ -47,9 +61,19 @@ export function AuthScreen() {
     return () => { active = false }
   }, [])
 
+  useEffect(() => {
+    if (!claimToken) return
+    let active = true
+    checkClaim(claimToken).then((result) => {
+      if (active) setClaimStatus(result.status === 200 ? 'valid' : result.status === 400 ? 'invalid' : 'unavailable')
+    }).catch(() => { if (active) setClaimStatus('unavailable') })
+    return () => { active = false }
+  }, [claimToken])
+
   function switchMode(next: SignedOutMode) {
     setMode(next)
     setPassword('')
+    setConfirmation('')
     setCode('')
     setError('')
     setNotice('')
@@ -72,11 +96,12 @@ export function AuthScreen() {
         response.status === 401 &&
         (state.kind === 'mfa-challenge' || state.kind === 'verify-email')
       const signedOut = operation === 'logout' && state.kind === 'signed-out'
+      if (signedOut) setMode('signin')
       const resetCompleted = operation === 'reset' && response.status === 401
       if (resetCompleted) {
-        setMode('signin')
+        setMode('reset-done')
         setResetKey('')
-        setNotice('Your password has been updated. Sign in with your new password.')
+        window.history.replaceState(null, '', '/')
         return
       }
       if (response.status >= 400 && !pendingStep && !signedOut) {
@@ -86,7 +111,7 @@ export function AuthScreen() {
       if (operation === 'resend') {
         setNotice('A new verification code has been sent if your session is pending.')
       } else if (operation === 'forgot') {
-        setNotice('If an account with a password exists for that email, a reset link has been sent.')
+        setMode('reset-sent')
       }
     } catch {
       setError('The account service is unavailable. Try again.')
@@ -101,10 +126,56 @@ export function AuthScreen() {
     setPassword('')
   }
 
-  function handleSignUp(event: FormEvent<HTMLFormElement>) {
+  async function handleSignUp(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    void submit(() => signUp(email, password), 'Registration could not be completed.', 'signup')
-    setPassword('')
+    if (busy) return
+    setBusy(true); setError(''); setNotice('')
+    try {
+      const result = await signUp(email)
+      if (result.status >= 400) setError(result.errorMessage ?? 'Registration request could not be completed.')
+      else setMode('registration-sent')
+    } catch { setError('The account service is unavailable. Try again.') }
+    finally { setBusy(false) }
+  }
+
+  async function handleRegistrationComplete(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy) return
+    if (password !== confirmation) {
+      setError('The passphrases do not match. Please try again.')
+      setConfirmation('')
+      return
+    }
+    setBusy(true); setError(''); setNotice('')
+    try {
+      const result = await completeRegistration(registrationToken, password)
+      if (result.status >= 400) setError(result.errorMessage ?? 'The link is invalid or expired, or the account could not be created.')
+      else {
+        window.history.replaceState(null, '', '/')
+        setMode('registration-done')
+      }
+    } catch { setError('The account service is unavailable. Try again.') }
+    finally { setPassword(''); setConfirmation(''); setBusy(false) }
+  }
+
+  async function handleClaim(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy) return
+    if (mode === 'claim' && password !== confirmation) {
+      setError('The passphrases do not match. Please try again.')
+      setConfirmation('')
+      return
+    }
+    setBusy(true); setError(''); setNotice('')
+    try {
+      const result = mode === 'claim' ? await completeClaim(claimToken, password) : await requestClaim(email)
+      if (result.status >= 400) setError(result.errorMessage ?? 'The link may be invalid or expired. Request a new link below.')
+      else if (mode === 'claim') {
+        window.history.replaceState(null, '', '/')
+        setMode('registration-done')
+      } else setMode('claim-sent')
+    } catch { setError('The account service is unavailable. Try again.') }
+    finally { setPassword(''); setConfirmation(''); setBusy(false) }
   }
 
   function handleVerifyEmail(event: FormEvent<HTMLFormElement>) {
@@ -124,8 +195,14 @@ export function AuthScreen() {
 
   function handleReset(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (password !== confirmation) {
+      setError('The passphrases do not match. Please try again.')
+      setConfirmation('')
+      return
+    }
     void submit(() => resetPassword(resetKey.trim(), password), 'Password reset could not be completed.', 'reset')
     setPassword('')
+    setConfirmation('')
   }
 
   function handleChallenge(event: FormEvent<HTMLFormElement>) {
@@ -133,6 +210,20 @@ export function AuthScreen() {
     const action = useRecovery ? completeRecovery : completeTotp
     void submit(() => action(code), 'The code could not be verified.', 'challenge')
     setCode('')
+  }
+
+  async function handleReactivation(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy) return
+    setBusy(true); setError(''); setNotice('')
+    try {
+      const result = reactivationToken ? await completeReactivation(reactivationToken) : await requestReactivation(email)
+      if (result.status >= 400) setError(result.errorMessage ?? 'The request could not be completed. The link may be invalid or expired.')
+      else if (reactivationToken) {
+        setReactivationToken(''); window.history.replaceState(null, '', '/'); setMode('reactivation-done')
+      } else setMode('reactivation-sent')
+    } catch { setError('The account service is unavailable. Try again.') }
+    finally { setBusy(false) }
   }
 
   function handleSignOut() {
@@ -164,6 +255,7 @@ export function AuthScreen() {
             <button type="button" disabled={busy} onClick={() => switchMode('signup')}>
               Create account
             </button>
+            <button type="button" disabled={busy} onClick={() => switchMode('reactivate')}>Reactivate account</button>
             <button type="button" disabled={busy} onClick={() => switchMode('forgot')}>
               Reset password
             </button>
@@ -176,17 +268,89 @@ export function AuthScreen() {
           <form onSubmit={handleSignUp}>
             <h2>Create account</h2>
             <label htmlFor="signup-email">Email</label>
-            <input id="signup-email" type="email" autoComplete="email" required
-              value={email} onChange={(event) => setEmail(event.target.value)} />
-            <label htmlFor="signup-password">Passphrase</label>
-            <input id="signup-password" type="password" autoComplete="new-password"
-              required value={password}
-              onChange={(event) => setPassword(event.target.value)} />
-            <button type="submit" disabled={busy}>Create account</button>
+            <input id="signup-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
+            <button type="submit" disabled={busy}>Continue with setup</button>
           </form>
-          <button type="button" disabled={busy} onClick={() => switchMode('signin')}>
-            Back to sign in
-          </button>
+          <button type="button" disabled={busy} onClick={() => switchMode('signin')}>Back to sign in</button>
+        </>
+      )}
+
+      {account?.kind === 'signed-out' && mode === 'registration-sent' && (
+        <>
+          <h2>Check your email</h2>
+          <p>If this address can be used, we will send instructions to continue. Follow the instructions in the email to finish account setup or recover an existing account.</p>
+          <button type="button" disabled={busy} onClick={() => switchMode('signin')}>Back to sign in</button>
+        </>
+      )}
+
+      {account?.kind === 'signed-out' && mode === 'registration-complete' && (
+        <form onSubmit={handleRegistrationComplete}>
+          <h2>Finish account setup</h2>
+          <p>Choose a passphrase to confirm this registration.</p>
+          <label htmlFor="signup-password">Passphrase</label>
+          <input id="signup-password" type="password" autoComplete="new-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
+          <label htmlFor="signup-confirmation">Confirm passphrase</label>
+          <input id="signup-confirmation" type="password" autoComplete="new-password" required value={confirmation} onChange={(event) => setConfirmation(event.target.value)} />
+          <button type="submit" disabled={busy}>Complete account setup</button>
+        </form>
+      )}
+
+      {account?.kind === 'signed-out' && mode === 'claim' && (
+        <>
+          {claimStatus === 'checking' && <p role="status">Checking your setup link…</p>}
+          {claimStatus === 'invalid' && <p>This setup link is invalid or expired. Request a new link to continue.</p>}
+          {claimStatus === 'unavailable' && <p role="alert">The setup link could not be checked. Please try again later.</p>}
+          {claimStatus === 'valid' && <form onSubmit={handleClaim}>
+            <h2>Complete account setup</h2>
+            <p>Choose a new passphrase to verify your email and complete setup.</p>
+            <label htmlFor="claim-password">Passphrase</label>
+            <input id="claim-password" type="password" autoComplete="new-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
+            <label htmlFor="claim-confirmation">Confirm passphrase</label>
+            <input id="claim-confirmation" type="password" autoComplete="new-password" required value={confirmation} onChange={(event) => setConfirmation(event.target.value)} />
+            <button disabled={busy}>Complete account setup</button>
+          </form>}
+          <button type="button" disabled={busy} onClick={() => switchMode('claim-request')}>Request a new setup link</button>
+        </>
+      )}
+
+      {account?.kind === 'signed-out' && mode === 'claim-request' && (
+        <form onSubmit={handleClaim}>
+          <h2>Request a new setup link</h2>
+          <label htmlFor="claim-email">Email</label>
+          <input id="claim-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
+          <button disabled={busy}>Send setup link</button>
+        </form>
+      )}
+
+      {account?.kind === 'signed-out' && mode === 'claim-sent' && (
+        <>
+          <h2>Check your email</h2>
+          <p>If your account is eligible, a new setup link has been sent.</p>
+          <button type="button" onClick={() => switchMode('signin')}>Back to sign in</button>
+        </>
+      )}
+
+      {account?.kind === 'signed-out' && mode === 'reset-sent' && (
+        <>
+          <h2>Check your email</h2>
+          <p>If the account is eligible, a password reset link has been sent. Follow the instructions in the email to continue.</p>
+          <button type="button" onClick={() => switchMode('signin')}>Back to sign in</button>
+        </>
+      )}
+
+      {account?.kind === 'signed-out' && mode === 'reactivation-sent' && (
+        <>
+          <h2>Check your email</h2>
+          <p>If the account is eligible, a reactivation link has been sent. Suspended accounts require administrator assistance.</p>
+          <button type="button" onClick={() => switchMode('signin')}>Back to sign in</button>
+        </>
+      )}
+
+      {account?.kind === 'signed-out' && (mode === 'reset-done' || mode === 'registration-done' || mode === 'reactivation-done') && (
+        <>
+          <h2>{mode === 'reset-done' ? 'Password updated' : mode === 'registration-done' ? 'Account setup complete' : 'Account reactivated'}</h2>
+          <p>You can now sign in.</p>
+          <button type="button" onClick={() => switchMode('signin')}>Back to sign in</button>
         </>
       )}
 
@@ -200,9 +364,6 @@ export function AuthScreen() {
             <button type="submit" disabled={busy}>Send reset link</button>
           </form>
           <div>
-            <button type="button" disabled={busy} onClick={() => switchMode('reset')}>
-              I have a reset key
-            </button>
             <button type="button" disabled={busy} onClick={() => switchMode('signin')}>
               Back to sign in
             </button>
@@ -214,13 +375,13 @@ export function AuthScreen() {
         <>
           <form onSubmit={handleReset}>
             <h2>Choose a new password</h2>
-            <label htmlFor="reset-key">Reset key</label>
-            <input id="reset-key" type="text" required
-              value={resetKey} onChange={(event) => setResetKey(event.target.value)} />
             <label htmlFor="reset-password">New passphrase</label>
             <input id="reset-password" type="password" autoComplete="new-password"
               required value={password}
               onChange={(event) => setPassword(event.target.value)} />
+            <label htmlFor="reset-confirmation">Confirm new passphrase</label>
+            <input id="reset-confirmation" type="password" autoComplete="new-password" required
+              value={confirmation} onChange={(event) => setConfirmation(event.target.value)} />
             <button type="submit" disabled={busy}>Update password</button>
           </form>
           <button type="button" disabled={busy} onClick={() => switchMode('signin')}>
@@ -229,10 +390,26 @@ export function AuthScreen() {
         </>
       )}
 
+      {account?.kind === 'signed-out' && mode === 'reactivate' && (
+        <>
+          <form onSubmit={handleReactivation}>
+            <h2>Reactivate account</h2>
+            {reactivationToken ? <p>Confirm your account reactivation.</p> : <>
+              <label htmlFor="reactivate-email">Email</label>
+              <input id="reactivate-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
+              <p>Suspended accounts require administrator assistance.</p>
+            </>}
+            <button disabled={busy}>{reactivationToken ? 'Reactivate account' : 'Send reactivation link'}</button>
+          </form>
+          <button type="button" disabled={busy} onClick={() => switchMode('signin')}>Back to sign in</button>
+        </>
+      )}
+
       {account?.kind === 'verify-email' && (
         <>
           <h2>Verify your email</h2>
-          <p>Check your email for the verification code before signing in.</p>
+          <p>Check your email for a message about this request. If it contains a verification code, enter it below. If you already have an account, use the sign-in or password reset option instead.</p>
+          <p>You are not signed in while verification is pending.</p>
           <form onSubmit={handleVerifyEmail}>
             <label htmlFor="verify-code">Verification code</label>
             <input id="verify-code" type="text" autoComplete="one-time-code" required
@@ -268,7 +445,10 @@ export function AuthScreen() {
       )}
 
       {account?.kind === 'signed-in' && (
-        <p>Signed in as {account.user.display ?? account.user.email ?? 'your account'}.</p>
+        <>
+          <p>Signed in as {account.user.display ?? account.user.email ?? 'your account'}.</p>
+          <AccountSettings account={account} refresh={async () => setAccount(await loadAccountState())} />
+        </>
       )}
       {account?.kind === 'restricted' && (
         <p>Your account needs a security method before access is available.</p>
@@ -277,7 +457,9 @@ export function AuthScreen() {
         <p>Account access is currently unavailable.</p>
       )}
       {account && account.kind !== 'signed-out' && (
-        <button type="button" disabled={busy} onClick={handleSignOut}>Sign out</button>
+        <button type="button" disabled={busy} onClick={handleSignOut}>
+          {account.kind === 'verify-email' ? 'Cancel verification' : account.kind === 'mfa-challenge' ? 'Cancel sign in' : 'Sign out'}
+        </button>
       )}
     </section>
   )

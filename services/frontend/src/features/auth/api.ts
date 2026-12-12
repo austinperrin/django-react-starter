@@ -1,15 +1,28 @@
 const AUTH_PATH = '/api/auth/'
 
 export type AuthUser = { id: string; email?: string; display?: string }
+export type UserProfile = {
+  id: string
+  email: string | null
+  username: string | null
+  state: string
+}
 type AuthFlow = { id: string; is_pending: boolean; types: string[] }
 
 export type AccountState =
   | { kind: 'signed-out' }
   | { kind: 'verify-email' }
   | { kind: 'mfa-challenge'; types: string[] }
-  | { kind: 'signed-in'; user: AuthUser }
+  | { kind: 'signed-in'; user: AuthUser; profile: UserProfile }
   | { kind: 'restricted'; user: AuthUser }
   | { kind: 'denied' }
+
+export type ApiResult = {
+  status: number
+  data: Record<string, unknown>
+  errorCode?: string
+  errorMessage?: string
+}
 
 type AuthResponse = {
   status: number
@@ -84,11 +97,11 @@ async function csrfToken(): Promise<string> {
   return body.csrfToken
 }
 
-async function changeSession(
+async function requestWithCsrf(
   path: string,
-  method: 'POST' | 'DELETE',
+  method: 'POST' | 'PUT' | 'DELETE',
   payload?: Record<string, string>,
-): Promise<AuthResponse> {
+): Promise<Response> {
   const token = await csrfToken()
   const response = await fetch(`${AUTH_PATH}${path}`, {
     method,
@@ -100,7 +113,32 @@ async function changeSession(
     body: payload ? JSON.stringify(payload) : undefined,
   })
   if (response.status >= 500) throw new Error('The service is unavailable.')
-  return readAuth(response)
+  return response
+}
+
+async function changeSession(
+  path: string,
+  method: 'POST' | 'DELETE',
+  payload?: Record<string, string>,
+): Promise<AuthResponse> {
+  return readAuth(await requestWithCsrf(path, method, payload))
+}
+
+async function callAccountApi(
+  path: string,
+  method: 'POST' | 'PUT',
+  payload?: Record<string, string>,
+): Promise<ApiResult> {
+  const response = await requestWithCsrf(path, method, payload)
+  const body = await readJson(response)
+  const errors = Array.isArray(body.errors) ? body.errors : []
+  const firstError = errors.map(record).find((item) => typeof item.message === 'string')
+  return {
+    status: response.status,
+    data: body,
+    ...(typeof body.error === 'string' ? { errorCode: body.error } : {}),
+    ...(typeof firstError?.message === 'string' ? { errorMessage: firstError.message } : {}),
+  }
 }
 
 export async function loadAccountState(): Promise<AccountState> {
@@ -133,15 +171,29 @@ export async function loadAccountState(): Promise<AccountState> {
   }
   if (profile.status === 401) return { kind: 'signed-out' }
   if (!profile.ok) throw new Error('The account could not be loaded.')
-  return { kind: 'signed-in', user: auth.user }
+  const profileBody = await readJson(profile)
+  return {
+    kind: 'signed-in',
+    user: auth.user,
+    profile: {
+      id: typeof profileBody.id === 'string' ? profileBody.id : auth.user.id,
+      email: typeof profileBody.email === 'string' ? profileBody.email : null,
+      username: typeof profileBody.username === 'string' ? profileBody.username : null,
+      state: typeof profileBody.state === 'string' ? profileBody.state : 'active',
+    },
+  }
 }
 
 export function signIn(email: string, password: string): Promise<AuthResponse> {
   return changeSession('login/', 'POST', { email, password })
 }
 
-export function signUp(email: string, password: string): Promise<AuthResponse> {
-  return changeSession('signup/', 'POST', { email, password })
+export function signUp(email: string): Promise<AuthResponse> {
+  return changeSession('signup/', 'POST', { email })
+}
+
+export function completeRegistration(token: string, password: string): Promise<ApiResult> {
+  return callAccountApi('signup/complete/', 'POST', { token, password })
 }
 
 export function verifyEmail(key: string): Promise<AuthResponse> {
@@ -170,4 +222,59 @@ export function completeRecovery(code: string): Promise<AuthResponse> {
 
 export function signOut(): Promise<AuthResponse> {
   return changeSession('session/', 'DELETE')
+}
+
+export function updateProfile(username: string): Promise<ApiResult> {
+  return callAccountApi('profile/', 'PUT', { username })
+}
+
+export function changePassword(currentPassword: string, newPassword: string): Promise<ApiResult> {
+  return callAccountApi('password/change/', 'POST', {
+    current_password: currentPassword,
+    new_password: newPassword,
+  })
+}
+
+export function requestEmailChange(email: string): Promise<ApiResult> {
+  return callAccountApi('email/change/request/', 'POST', { email })
+}
+
+export function completeEmailChange(token: string): Promise<ApiResult> {
+  return callAccountApi('email/change/complete/', 'POST', { token })
+}
+
+export function deactivateAccount(): Promise<ApiResult> {
+  return callAccountApi('deactivate/', 'POST')
+}
+
+export function requestReactivation(email: string): Promise<ApiResult> {
+  return callAccountApi('reactivate/request/', 'POST', { email })
+}
+
+export function completeReactivation(token: string): Promise<ApiResult> {
+  return callAccountApi('reactivate/complete/', 'POST', { token })
+}
+
+export function reauthenticatePassword(password: string): Promise<AuthResponse> {
+  return changeSession('reauthenticate/', 'POST', { password })
+}
+
+export function reauthenticateTotp(code: string): Promise<AuthResponse> {
+  return changeSession('mfa/reauthenticate/', 'POST', { code })
+}
+
+export function reauthenticateRecovery(code: string): Promise<AuthResponse> {
+  return changeSession('mfa/recovery/reauthenticate/', 'POST', { code })
+}
+
+export function requestClaim(email: string): Promise<ApiResult> {
+  return callAccountApi('claim/request/', 'POST', { email })
+}
+
+export function checkClaim(token: string): Promise<ApiResult> {
+  return callAccountApi('claim/check/', 'POST', { token })
+}
+
+export function completeClaim(token: string, password: string): Promise<ApiResult> {
+  return callAccountApi('claim/complete/', 'POST', { token, password })
 }
