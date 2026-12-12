@@ -278,3 +278,20 @@ export function checkClaim(token: string): Promise<ApiResult> {
 export function completeClaim(token: string, password: string): Promise<ApiResult> {
   return callAccountApi('claim/complete/', 'POST', { token, password })
 }
+
+export async function getTotpSetup(): Promise<{ status: number; secret?: string; totpUrl?: string }> {
+  const response = await fetch(`${AUTH_PATH}totp/`, { credentials: 'same-origin', cache: 'no-store' })
+  if (response.status >= 500) throw new Error('The service is unavailable.')
+  const body = await readJson(response)
+  const meta = record(body.meta)
+  return {
+    status: response.status,
+    ...(typeof meta.secret === 'string' ? { secret: meta.secret } : {}),
+    ...(typeof meta.totp_url === 'string' && meta.totp_url.startsWith('otpauth://totp/')
+      ? { totpUrl: meta.totp_url } : {}),
+  }
+}
+
+export function activateTotp(code: string): Promise<AuthResponse> {
+  return changeSession('totp/', 'POST', { code })
+}

@@ -197,3 +197,23 @@ test('requests and completes account setup using CSRF-protected claim endpoints'
   assert.equal(requests[3].path, '/api/auth/claim/complete/')
   assert.equal(requests[3].init?.body, JSON.stringify({ token: 'claim-token', password: 'new-passphrase' }))
 })
+
+test('reads an authenticator setup key and enables the factor using CSRF', async () => {
+  const { activateTotp, getTotpSetup } = await import('../src/features/auth/api.ts')
+  const requests: Array<{ path: string; init?: RequestInit }> = []
+  globalThis.fetch = async (input, init) => {
+    const path = String(input)
+    requests.push({ path, init })
+    if (path.endsWith('csrf/')) return json(200, { csrfToken: 'token' })
+    if (init?.method === 'POST') return json(200, { data: {}, meta: { is_authenticated: true } })
+    return json(404, { meta: { secret: 'EXAMPLESETUPKEY', totp_url: 'otpauth://totp/Example?secret=EXAMPLESETUPKEY' } })
+  }
+  assert.deepEqual(await getTotpSetup(), {
+    status: 404, secret: 'EXAMPLESETUPKEY',
+    totpUrl: 'otpauth://totp/Example?secret=EXAMPLESETUPKEY',
+  })
+  assert.equal((await activateTotp('123456')).status, 200)
+  assert.equal(requests[2].path, '/api/auth/totp/')
+  assert.equal(requests[2].init?.body, JSON.stringify({ code: '123456' }))
+  assert.equal((requests[2].init?.headers as Record<string, string>)['X-CSRFToken'], 'token')
+})

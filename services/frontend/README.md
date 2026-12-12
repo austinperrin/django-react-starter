@@ -36,7 +36,9 @@ npm run build
 The app handles browser sessions, registration, email verification, password
 recovery, invitation and legacy-account setup, TOTP and recovery challenges,
 and self-service account settings.
-Passkey ceremonies, factor enrollment, and management views are tracked in
+First-time authenticator enrollment is available when a required security method
+blocks access. Passkey ceremonies, broader factor management, and administrator
+views are tracked in
 [roadmap](../../docs/roadmap/README.md).
 
 ## Layout

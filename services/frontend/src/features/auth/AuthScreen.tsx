@@ -1,4 +1,5 @@
 import { AccountSettings } from './AccountSettings'
+import { TotpSetup } from './TotpSetup'
 import { completeReactivation, requestReactivation } from './api'
 import { useEffect, useState, type FormEvent } from 'react'
 import {
@@ -243,7 +244,7 @@ export function AuthScreen() {
           <form onSubmit={handleSignIn}>
             <h2>Sign in</h2>
             <label htmlFor="email">Email</label>
-            <input id="email" type="email" autoComplete="username" required
+            <input autoFocus id="email" type="email" autoComplete="username" required
               value={email} onChange={(event) => setEmail(event.target.value)} />
             <label htmlFor="password">Password</label>
             <input id="password" type="password" autoComplete="current-password"
@@ -268,7 +269,7 @@ export function AuthScreen() {
           <form onSubmit={handleSignUp}>
             <h2>Create account</h2>
             <label htmlFor="signup-email">Email</label>
-            <input id="signup-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
+            <input autoFocus id="signup-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
             <button type="submit" disabled={busy}>Continue with setup</button>
           </form>
           <button type="button" disabled={busy} onClick={() => switchMode('signin')}>Back to sign in</button>
@@ -288,7 +289,7 @@ export function AuthScreen() {
           <h2>Finish account setup</h2>
           <p>Choose a passphrase to confirm this registration.</p>
           <label htmlFor="signup-password">Passphrase</label>
-          <input id="signup-password" type="password" autoComplete="new-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
+          <input autoFocus id="signup-password" type="password" autoComplete="new-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
           <label htmlFor="signup-confirmation">Confirm passphrase</label>
           <input id="signup-confirmation" type="password" autoComplete="new-password" required value={confirmation} onChange={(event) => setConfirmation(event.target.value)} />
           <button type="submit" disabled={busy}>Complete account setup</button>
@@ -304,7 +305,7 @@ export function AuthScreen() {
             <h2>Complete account setup</h2>
             <p>Choose a new passphrase to verify your email and complete setup.</p>
             <label htmlFor="claim-password">Passphrase</label>
-            <input id="claim-password" type="password" autoComplete="new-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
+            <input autoFocus id="claim-password" type="password" autoComplete="new-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
             <label htmlFor="claim-confirmation">Confirm passphrase</label>
             <input id="claim-confirmation" type="password" autoComplete="new-password" required value={confirmation} onChange={(event) => setConfirmation(event.target.value)} />
             <button disabled={busy}>Complete account setup</button>
@@ -317,7 +318,7 @@ export function AuthScreen() {
         <form onSubmit={handleClaim}>
           <h2>Request a new setup link</h2>
           <label htmlFor="claim-email">Email</label>
-          <input id="claim-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
+          <input autoFocus id="claim-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
           <button disabled={busy}>Send setup link</button>
         </form>
       )}
@@ -359,7 +360,7 @@ export function AuthScreen() {
           <form onSubmit={handleForgot}>
             <h2>Reset password</h2>
             <label htmlFor="forgot-email">Email</label>
-            <input id="forgot-email" type="email" autoComplete="email" required
+            <input autoFocus id="forgot-email" type="email" autoComplete="email" required
               value={email} onChange={(event) => setEmail(event.target.value)} />
             <button type="submit" disabled={busy}>Send reset link</button>
           </form>
@@ -376,7 +377,7 @@ export function AuthScreen() {
           <form onSubmit={handleReset}>
             <h2>Choose a new password</h2>
             <label htmlFor="reset-password">New passphrase</label>
-            <input id="reset-password" type="password" autoComplete="new-password"
+            <input autoFocus id="reset-password" type="password" autoComplete="new-password"
               required value={password}
               onChange={(event) => setPassword(event.target.value)} />
             <label htmlFor="reset-confirmation">Confirm new passphrase</label>
@@ -396,7 +397,7 @@ export function AuthScreen() {
             <h2>Reactivate account</h2>
             {reactivationToken ? <p>Confirm your account reactivation.</p> : <>
               <label htmlFor="reactivate-email">Email</label>
-              <input id="reactivate-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
+              <input autoFocus id="reactivate-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
               <p>Suspended accounts require administrator assistance.</p>
             </>}
             <button disabled={busy}>{reactivationToken ? 'Reactivate account' : 'Send reactivation link'}</button>
@@ -412,7 +413,7 @@ export function AuthScreen() {
           <p>You are not signed in while verification is pending.</p>
           <form onSubmit={handleVerifyEmail}>
             <label htmlFor="verify-code">Verification code</label>
-            <input id="verify-code" type="text" autoComplete="one-time-code" required
+            <input autoFocus id="verify-code" type="text" autoComplete="one-time-code" required
               value={code} onChange={(event) => setCode(event.target.value)} />
             <button type="submit" disabled={busy}>Verify email</button>
           </form>
@@ -430,7 +431,7 @@ export function AuthScreen() {
               <label htmlFor="code">
                 {useRecovery ? 'Recovery code' : 'Authenticator code'}
               </label>
-              <input id="code" type="text" autoComplete="one-time-code"
+              <input autoFocus key={useRecovery ? 'recovery' : 'totp'} id="code" type="text" autoComplete="one-time-code"
                 required value={code}
                 onChange={(event) => setCode(event.target.value)} />
               <button type="submit" disabled={busy}>Continue</button>
@@ -451,7 +452,14 @@ export function AuthScreen() {
         </>
       )}
       {account?.kind === 'restricted' && (
-        <p>Your account needs a security method before access is available.</p>
+        <>
+          <p>Your account needs a security method before access is available.</p>
+          <TotpSetup onComplete={async () => {
+            setAccount(await loadAccountState())
+            setMode('signin')
+            setNotice('Authenticator enabled. Sign in again to continue.')
+          }} />
+        </>
       )}
       {account?.kind === 'denied' && (
         <p>Account access is currently unavailable.</p>
