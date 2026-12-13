@@ -51,13 +51,16 @@ def recent_factor_confirmation(request):
     return None
 
 
-def consume_factor_confirmation(request):
+def consume_factor_confirmation(request, *, purpose=None):
     """Consume a fresh proof once, across concurrent requests and workers."""
     proof = recent_factor_confirmation(request)
     session_key = request.session.session_key
     if proof is None or not session_key:
         return None
-    value = f"{request.user.pk}:{proof['at']}".encode('utf-8')
+    value = f"{request.user.pk}:{proof['at']}"
+    if purpose is not None:
+        value += f":{purpose}"
+    value = value.encode('utf-8')
     digest = hashlib.sha256(value).hexdigest()
     now = timezone.now()
     try:

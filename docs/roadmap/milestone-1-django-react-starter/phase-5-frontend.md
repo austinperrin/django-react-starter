@@ -40,8 +40,8 @@ complete journeys, including denied access and changed permissions.
 
 ### 3. Security methods
 
-- [x] Support required TOTP enrollment, authentication challenges, and recovery
-  code generation for eligible accounts.
+- [x] Support first-time TOTP enrollment for eligible accounts, authentication
+  challenges, security-method listing, and recovery code generation.
 - [ ] Add broader factor management and passkey ceremonies.
 
 ### 4. Administration
@@ -103,9 +103,9 @@ management screen also supports listing, invitations, username updates,
 suspension, and restoration. Grant changes use session-scoped authorization
 from [ADR-0010](../../adr/0010-session-scoped-sensitive-action-verification.md);
 personal security actions request separate confirmation.
-The current work adds first-time authenticator enrollment for accounts restricted
-until they establish a required security method, plus recovery-code generation
-for eligible signed-in accounts. The phase is not complete until its exit
+First-time authenticator enrollment is available both to eligible signed-in
+accounts and to accounts restricted until they establish a required method.
+Signed-in accounts can list their methods and generate recovery codes when eligible. The phase is not complete until its exit
 criteria are reviewed and supported by evidence.
 
 ## Related Documents

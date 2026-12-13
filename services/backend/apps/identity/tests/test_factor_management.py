@@ -71,6 +71,31 @@ class FactorManagementTests(TestCase):
     def current_code(self, secret, *, offset=0):
         return format_hotp_value(hotp_value(secret, int(time.time()) // 30 + offset))
 
+    def test_security_method_list_is_private_and_not_cached(self):
+        self.assertEqual(self.client.get('/auth/factors/').status_code, 401)
+        other = User.objects.create_user('other-factor@example.test', TEST_PASSWORD)
+        TOTP.activate(other, generate_totp_secret())
+        self.assertEqual(self.login().status_code, 200)
+        response = self.client.get('/auth/factors/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['factors'], [])
+        self.assertEqual(response['Cache-Control'], 'no-store')
+
+    def test_security_method_list_contains_only_owned_methods(self):
+        secret = generate_totp_secret()
+        factor = TOTP.activate(self.user, secret).instance
+        other = User.objects.create_user('other-factor@example.test', TEST_PASSWORD)
+        TOTP.activate(other, generate_totp_secret())
+        self.assertEqual(self.login().status_code, 401)
+        with override_settings(MFA_TOTP_TOLERANCE=1):
+            self.assertEqual(self.post('/auth/mfa/authenticate/', {
+                'code': self.current_code(secret),
+            }).status_code, 200)
+        response = self.client.get('/auth/factors/')
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()['factors'], [{'id': factor.pk, 'type': 'totp'}])
+        self.assertEqual(response['Cache-Control'], 'no-store')
+
     def test_first_totp_enrollment_requires_password_reauthentication(self):
         self.assertEqual(self.login().status_code, 200)
         self.assertEqual(self.client.get('/auth/totp/').status_code, 401)
@@ -82,6 +107,9 @@ class FactorManagementTests(TestCase):
         self.assertEqual(setup.status_code, 404, setup.content)
         self.assertEqual(setup['Cache-Control'], 'no-store')
         secret = setup.json()['meta']['secret']
+        self.assertEqual(self.post('/auth/email/change/request/', {
+            'email': 'new-factor@example.test',
+        }).status_code, 401)
         with self.captureOnCommitCallbacks(execute=True):
             activated = self.post('/auth/totp/', {'code': self.current_code(secret)})
         self.assertEqual(activated.status_code, 200, activated.content)
@@ -94,6 +122,20 @@ class FactorManagementTests(TestCase):
             user=self.user, type=Authenticator.Type.RECOVERY_CODES,
         ).exists())
         self.assertEqual(self.client.get('/auth/recovery-codes/').status_code, 401)
+
+    def test_totp_setup_confirmation_cannot_be_reused_after_an_attempt(self):
+        self.assertEqual(self.login().status_code, 200)
+        self.assertEqual(self.post('/auth/reauthenticate/', {
+            'password': TEST_PASSWORD,
+        }).status_code, 200)
+        setup = self.client.get('/auth/totp/')
+        self.assertEqual(setup.status_code, 404, setup.content)
+        secret = setup.json()['meta']['secret']
+        invalid = self.post('/auth/totp/', {'code': 'not-a-code'})
+        self.assertEqual(invalid.status_code, 400, invalid.content)
+        retry = self.post('/auth/totp/', {'code': self.current_code(secret)})
+        self.assertEqual(retry.status_code, 401, retry.content)
+        self.assertFalse(Authenticator.objects.filter(user=self.user, type=Authenticator.Type.TOTP).exists())
 
     def test_required_account_can_reauthenticate_for_first_factor_setup(self):
         self.user.is_superuser = True

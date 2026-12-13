@@ -402,3 +402,16 @@ test('loads and replaces direct account permissions with CSRF and stale protecti
   assert.equal(requests[2].init?.body, JSON.stringify({ permission_ids: [3], expected_permission_ids: [] }))
   assert.equal((requests[2].init?.headers as Record<string, string>)['X-CSRFToken'], 'token')
 })
+
+test('loads security methods without caching', async () => {
+  const { getSecurityMethods } = await import('../src/features/auth/api.ts')
+  let request: { path: string; init?: RequestInit } | undefined
+  globalThis.fetch = async (input, init) => {
+    request = { path: String(input), init }
+    return json(200, { factors: [{ id: 5, type: 'totp' }] })
+  }
+  assert.equal((await getSecurityMethods()).status, 200)
+  assert.equal(request?.path, '/api/auth/factors/')
+  assert.equal(request?.init?.cache, 'no-store')
+  assert.equal(request?.init?.credentials, 'same-origin')
+})

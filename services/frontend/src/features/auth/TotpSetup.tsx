@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
+import { Dialog } from '../../components/Dialog'
 import { activateTotp, getTotpSetup, reauthenticatePassword } from './api'
 
-type Props = { onComplete: () => Promise<void> }
+type Props = { onComplete: () => Promise<void>; onCancel?: () => void }
 
-export function TotpSetup({ onComplete }: Props) {
+export function TotpSetup({ onComplete, onCancel }: Props) {
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
   const [secret, setSecret] = useState('')
@@ -43,30 +44,37 @@ export function TotpSetup({ onComplete }: Props) {
     if (busy) return
     setBusy(true)
     setError('')
+    let activated = false
     try {
       const result = await activateTotp(code.trim())
       if (result.status !== 200) {
-        setError(result.errorMessage ?? 'The authenticator code could not be verified.')
+        setSecret(''); setTotpUrl('')
+        setError(result.status === 401
+          ? 'Setup expired. Confirm your password to start again.'
+          : 'The authenticator code could not be verified. Confirm your password to start again.')
         return
       }
+      activated = true
       setSecret('')
       setTotpUrl('')
       await onComplete()
     } catch {
-      setError('The account service is unavailable. Try again.')
+      setSecret(''); setTotpUrl('')
+      setError(activated ? 'Authenticator enabled. Sign in again to continue.' :
+        'The account service is unavailable. Sign in again and check your security methods before retrying.')
     } finally {
       setCode('')
       setBusy(false)
     }
   }
 
-  return (
+  const content = (
     <section aria-labelledby="totp-setup-heading">
       <h2 id="totp-setup-heading">Set up an authenticator</h2>
       {error && <p role="alert">{error}</p>}
       {!secret ? (
         <form onSubmit={begin}>
-          <p>Confirm your password to begin setting up your first security method.</p>
+          <p>Confirm your password to begin setting up your first security method. After enabling it, you will sign in again.</p>
           <label htmlFor="setup-password">Password</label>
           <input autoFocus id="setup-password" type="password" autoComplete="current-password" required
             value={password} onChange={(event) => setPassword(event.target.value)} />
@@ -86,6 +94,8 @@ export function TotpSetup({ onComplete }: Props) {
           <button disabled={busy}>Verify and enable</button>
         </form>
       )}
+      {onCancel && <button type="button" disabled={busy} onClick={onCancel}>Cancel</button>}
     </section>
   )
+  return onCancel ? <Dialog labelledBy="totp-setup-heading" busy={busy} onCancel={onCancel}>{content}</Dialog> : content
 }

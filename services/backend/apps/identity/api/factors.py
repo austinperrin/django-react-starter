@@ -17,7 +17,7 @@ from apps.identity.services.mfa_policy import (
     FACTOR_TYPES, has_enrolled_factor, policy_requires_mfa,
 )
 from apps.identity.services.recent_authentication import (
-    consume_factor_confirmation, recently_authorized_factor_change,
+    consume_factor_confirmation, recent_factor_confirmation, recently_authorized_factor_change,
 )
 from apps.identity.services.recovery_codes import replace_recovery_codes
 
@@ -40,17 +40,34 @@ def _finish_factor_change(request, response):
 
 
 class RecentFactorChangeMixin(AuthenticatedAPIView):
+    def consume_confirmation(self, request):
+        return consume_factor_confirmation(request)
+
     def handle(self, request, *args, **kwargs):
         authorized = (recently_authorized_factor_change(request) if request.method == 'GET'
-                      else consume_factor_confirmation(request))
+                      else self.consume_confirmation(request))
         if not authorized:
             raise ReauthenticationRequired()
         return super().handle(request, *args, **kwargs)
 
 
 class ManageTOTPView(RecentFactorChangeMixin, views.ManageTOTPView):
+    """Reserve setup proof before exposing a secret and consume the attempt once."""
+
+    def consume_confirmation(self, request):
+        if request.method == 'POST':
+            proof = recent_factor_confirmation(request)
+            if proof and proof['at'] == request.session.get('identity_totp_setup_proof_at'):
+                return consume_factor_confirmation(request, purpose='totp_setup')
+        return super().consume_confirmation(request)
+
     def get(self, request, *args, **kwargs):
         response = super().get(request, *args, **kwargs)
+        if response.status_code == 404:
+            proof = consume_factor_confirmation(request)
+            if proof is None:
+                raise ReauthenticationRequired()
+            request.session['identity_totp_setup_proof_at'] = proof['at']
         response['Cache-Control'] = 'no-store'
         return response
 
@@ -112,12 +129,14 @@ class ManageWebAuthnView(RecentFactorChangeMixin, views.ManageWebAuthnView):
 
 class AuthenticatorsView(AuthenticatedAPIView):
     def get(self, request, *args, **kwargs):
-        if not has_enrolled_factor(request.user):
-            return JsonResponse({'factors': []})
-        factors = Authenticator.objects.filter(
-            user=request.user, type__in=FACTOR_TYPES,
-        ).values('id', 'type')
-        return JsonResponse({'factors': list(factors)})
+        factors = []
+        if has_enrolled_factor(request.user):
+            factors = list(Authenticator.objects.filter(
+                user=request.user, type__in=FACTOR_TYPES,
+            ).values('id', 'type'))
+        response = JsonResponse({'factors': factors})
+        response['Cache-Control'] = 'no-store'
+        return response
 
 
 class ManageRecoveryCodesView(AuthenticatedAPIView):

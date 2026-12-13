@@ -36,7 +36,8 @@ npm run build
 The app handles browser sessions, registration, email verification, password
 recovery, invitation and legacy-account setup, TOTP and recovery challenges,
 and self-service account settings.
-First-time authenticator enrollment is available when a required security method
+Eligible signed-in accounts can list security methods and set up their first
+authenticator. First-time enrollment is also available when a required method
 blocks access. Accounts with an enrolled factor can generate and replace
 one-time recovery codes. Signed-in navigation separates profile and security
 settings; authorized users can also view, invite, and update accounts.

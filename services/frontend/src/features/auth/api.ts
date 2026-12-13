@@ -279,6 +279,14 @@ export function completeClaim(token: string, password: string): Promise<ApiResul
   return callAccountApi('claim/complete/', 'POST', { token, password })
 }
 
+export async function getSecurityMethods(): Promise<ApiResult> {
+  const response = await fetch(`${AUTH_PATH}factors/`, {
+    credentials: 'same-origin', cache: 'no-store',
+  })
+  if (response.status >= 500) throw new Error('The service is unavailable.')
+  return { status: response.status, data: await readJson(response) }
+}
+
 export async function getTotpSetup(): Promise<{ status: number; secret?: string; totpUrl?: string }> {
   const response = await fetch(`${AUTH_PATH}totp/`, { credentials: 'same-origin', cache: 'no-store' })
   if (response.status >= 500) throw new Error('The service is unavailable.')

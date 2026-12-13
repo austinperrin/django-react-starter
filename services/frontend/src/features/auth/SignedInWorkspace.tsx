@@ -9,11 +9,12 @@ type Props = {
   account: Extract<AccountState, { kind: 'signed-in' }>
   refresh: () => Promise<void>
   refreshAfterGrant: () => Promise<void>
+  onSecuritySetupComplete: () => Promise<void>
   recoveryCodesVisible: boolean
   onRecoveryCodesVisibilityChange: (visible: boolean) => void
 }
 
-export function SignedInWorkspace({ account, refresh, refreshAfterGrant, recoveryCodesVisible, onRecoveryCodesVisibilityChange }: Props) {
+export function SignedInWorkspace({ account, refresh, refreshAfterGrant, onSecuritySetupComplete, recoveryCodesVisible, onRecoveryCodesVisibilityChange }: Props) {
   const [page, setPage] = useState<Page>('profile')
   const [canManage, setCanManage] = useState(false)
   const [canManageRoles, setCanManageRoles] = useState(false)
@@ -62,7 +63,7 @@ export function SignedInWorkspace({ account, refresh, refreshAfterGrant, recover
       </nav>
       {accessMessage && <p role="alert">{accessMessage}</p>}
       <div hidden={page === 'administration' || page === 'roles'}>
-        <AccountSettings account={account} refresh={refresh} view={page === 'security' ? 'security' : 'profile'} onRecoveryCodesVisibilityChange={onRecoveryCodesVisibilityChange} />
+        <AccountSettings account={account} refresh={refresh} onSecuritySetupComplete={onSecuritySetupComplete} view={page === 'security' ? 'security' : 'profile'} onRecoveryCodesVisibilityChange={onRecoveryCodesVisibilityChange} />
       </div>
       {page === 'administration' && canManage && <AccountManagement currentUserId={account.user.id} onAccessDenied={accessDenied} />}
       {page === 'roles' && canManageRoles && <RoleManagement currentUserId={account.user.id} onAccessDenied={roleAccessDenied} refreshSession={refreshAfterGrant} />}

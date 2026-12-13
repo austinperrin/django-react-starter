@@ -454,6 +454,10 @@ export function AuthScreen() {
             setMode('signin')
             setNotice('Your session ended because your access changed. Sign in again to continue.')
           }
+        }} onSecuritySetupComplete={async () => {
+          setAccount(await loadAccountState())
+          setMode('signin')
+          setNotice('Authenticator enabled. Sign in again to continue.')
         }} recoveryCodesVisible={recoveryCodesVisible} onRecoveryCodesVisibilityChange={setRecoveryCodesVisible} />
       )}
       {account?.kind === 'restricted' && (

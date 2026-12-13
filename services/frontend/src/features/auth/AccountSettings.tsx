@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { RecoveryCodes } from './RecoveryCodes'
+import { SecurityMethods } from './SecurityMethods'
 import { Dialog } from '../../components/Dialog'
 import {
   changePassword, completeEmailChange, deactivateAccount, reauthenticatePassword,
@@ -10,6 +11,7 @@ import {
 type Props = {
   account: Extract<AccountState, { kind: 'signed-in' }>
   refresh: () => Promise<void>
+  onSecuritySetupComplete: () => Promise<void>
   view: 'profile' | 'security'
   onRecoveryCodesVisibilityChange: (visible: boolean) => void
 }
@@ -22,7 +24,7 @@ const messages: Record<string, string> = {
   invalid_verification: 'The verification link is invalid or has expired.',
 }
 
-export function AccountSettings({ account, refresh, view, onRecoveryCodesVisibilityChange }: Props) {
+export function AccountSettings({ account, refresh, onSecuritySetupComplete, view, onRecoveryCodesVisibilityChange }: Props) {
   const [username, setUsername] = useState(account.profile.username ?? '')
   const [email, setEmail] = useState('')
   const [currentPassword, setCurrentPassword] = useState('')
@@ -131,6 +133,7 @@ export function AccountSettings({ account, refresh, view, onRecoveryCodesVisibil
           <input id="new-password" type="password" autoComplete="new-password" required value={newPassword} onChange={(event) => setNewPassword(event.target.value)} />
           <button disabled={busy}>Change password</button>
         </form>
+        <SecurityMethods onSetupComplete={onSecuritySetupComplete} />
         <RecoveryCodes onSaved={refresh} onVisibilityChange={onRecoveryCodesVisibilityChange} />
       </div>
     </section>
