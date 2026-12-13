@@ -42,6 +42,8 @@ complete journeys, including denied access and changed permissions.
 
 - [x] Support first-time TOTP enrollment for eligible accounts, authentication
   challenges, security-method listing, and recovery code generation.
+- [x] Let users remove an authenticator after fresh verification, subject to
+  the required-security-method policy.
 - [ ] Add broader factor management and passkey ceremonies.
 
 ### 4. Administration

@@ -214,6 +214,7 @@ class FactorManagementTests(TestCase):
         )
         blocked = self.client.delete('/auth/totp/', HTTP_X_CSRFTOKEN=self.csrf)
         self.assertEqual(blocked.status_code, 409, blocked.content)
+        self.assertEqual(blocked.json()['error'], 'last_required_factor')
         self.assertTrue(Authenticator.objects.filter(
             user=self.user, type=Authenticator.Type.TOTP,
         ).exists())

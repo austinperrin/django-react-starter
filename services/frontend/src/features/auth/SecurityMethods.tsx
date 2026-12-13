@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { getSecurityMethods } from './api'
 import { TotpSetup } from './TotpSetup'
+import { RemoveTotp } from './RemoveTotp'
 
 type Method = { id: number; type: string }
-type Props = { onSetupComplete: () => Promise<void> }
+type Props = { onChangeComplete: (action: 'enabled' | 'removed') => Promise<void> }
 
-export function SecurityMethods({ onSetupComplete }: Props) {
+export function SecurityMethods({ onChangeComplete }: Props) {
   const [methods, setMethods] = useState<Method[] | null>(null)
   const [setup, setSetup] = useState(false)
+  const [removing, setRemoving] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -30,10 +32,16 @@ export function SecurityMethods({ onSetupComplete }: Props) {
     <h3 id="security-methods-heading">Security methods</h3>
     {error && <p role="alert">{error}</p>}
     {!methods && !error && <p role="status">Loading security methods…</p>}
-    {methods && (methods.length ? <ul>{methods.map((method) => <li key={method.id}>{method.type === 'totp' ? 'Authenticator app' : method.type === 'webauthn' ? 'Security key or passkey' : 'Security method'}</li>)}</ul> : <>
+    {methods && (methods.length ? <ul className="security-method-list">{methods.map((method) => (
+      <li key={method.id} className="security-method-item">
+        <span className="security-method-name">{method.type === 'totp' ? 'Authenticator app' : method.type === 'webauthn' ? 'Security key or passkey' : 'Security method'}</span>
+        {method.type === 'totp' && <button type="button" onClick={() => setRemoving(true)}>Remove authenticator</button>}
+      </li>
+    ))}</ul> : <>
       <p>No security method is set up. You can add an authenticator app for an additional sign-in check.</p>
       <button type="button" onClick={() => setSetup(true)}>Set up an authenticator</button>
     </>)}
-    {setup && <TotpSetup onCancel={() => setSetup(false)} onComplete={onSetupComplete} />}
+    {setup && <TotpSetup onCancel={() => setSetup(false)} onComplete={() => onChangeComplete('enabled')} />}
+    {removing && <RemoveTotp onCancel={() => setRemoving(false)} onComplete={() => onChangeComplete('removed')} />}
   </section>
 }

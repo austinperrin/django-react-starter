@@ -300,6 +300,10 @@ export async function getTotpSetup(): Promise<{ status: number; secret?: string;
   }
 }
 
+export function removeTotp(): Promise<ApiResult> {
+  return callAccountApi('totp/', 'DELETE')
+}
+
 export function activateTotp(code: string): Promise<AuthResponse> {
   return changeSession('totp/', 'POST', { code })
 }

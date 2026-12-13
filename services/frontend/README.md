@@ -37,8 +37,8 @@ The app handles browser sessions, registration, email verification, password
 recovery, invitation and legacy-account setup, TOTP and recovery challenges,
 and self-service account settings.
 Eligible signed-in accounts can list security methods and set up their first
-authenticator. First-time enrollment is also available when a required method
-blocks access. Accounts with an enrolled factor can generate and replace
+authenticator or remove an eligible authenticator after verification. First-time
+enrollment is also available when a required method blocks access. Accounts with an enrolled factor can generate and replace
 one-time recovery codes. Signed-in navigation separates profile and security
 settings; authorized users can also view, invite, and update accounts.
 System administrators can list and create roles, edit their names and security
