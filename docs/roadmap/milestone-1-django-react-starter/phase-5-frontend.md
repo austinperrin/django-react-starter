@@ -56,7 +56,8 @@ registration replaces the prior password-first signup flow as recorded in
 [ADR-0009](../../adr/0009-email-first-registration.md). Administrator
 role editing, permission management, broader factor management, and phase-level
 verification remain. Administrators can list and create roles with an optional
-security-method requirement; new roles start without permissions. The current
+security-method requirement; new roles start without permissions. The seed data
+uses four domain-neutral example roles, with Viewer as the default. The current
 work also supports assigning existing roles to
 accounts with a server-side check against concurrent changes. The account
 management screen also supports listing, invitations, username updates,

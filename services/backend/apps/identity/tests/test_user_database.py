@@ -33,7 +33,7 @@ class UserDatabaseTests(TestCase):
         self.assertIsNone(user.email_verified_at)
         self.assertFalse(user.is_active)
         self.assertEqual(user.role_assignments.count(), 1)
-        self.assertEqual(user.role_assignments.get().role.group.name, 'Role 1')
+        self.assertEqual(user.role_assignments.get().role.group.name, 'Viewer')
         self.assertEqual(User.objects.get_by_natural_key('owner@example.TEST'), user)
 
     def test_case_only_duplicate_email_is_rejected_by_postgresql(self):
@@ -42,6 +42,17 @@ class UserDatabaseTests(TestCase):
         with self.assertRaises(IntegrityError):
             with transaction.atomic():
                 User.objects.create_user('owner@example.TEST', TEST_PASSWORD)
+
+    def test_system_administrator_role_does_not_make_a_user_superuser(self):
+        user = User.objects.create_user('owner@example.test', TEST_PASSWORD)
+        user.state = User.State.ACTIVE
+        user.email_verified_at = timezone.now()
+        user.save(update_fields=['state', 'email_verified_at'])
+        RoleAssignment.objects.create(
+            user=user, role=Role.objects.get(group__name='System Administrator'),
+        )
+        self.assertFalse(user.is_superuser)
+        self.assertFalse(user.has_perm('identity.manage_user'))
 
     def test_active_user_receives_group_permission(self):
         user = User.objects.create_user('owner@example.test', TEST_PASSWORD)
@@ -69,6 +80,8 @@ class UserDatabaseTests(TestCase):
         self.assertNotIn(user, list(cast(RoleBackend, get_backends()[0]).with_perm('identity.view_user')))
 
     def test_example_roles_have_no_permissions_and_one_default(self):
+        self.assertEqual(set(Role.objects.values_list('group__name', flat=True)),
+                         {'Viewer', 'Contributor', 'Manager', 'System Administrator'})
         self.assertEqual(Role.objects.count(), 4)
         self.assertEqual(Role.objects.filter(is_default=True).count(), 1)
         self.assertFalse(any(role.group.permissions.exists() for role in Role.objects.all()))

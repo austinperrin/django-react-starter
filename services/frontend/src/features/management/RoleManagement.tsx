@@ -120,6 +120,7 @@ export function RoleManagement({ onAccessDenied }: Props) {
       <button type="button" disabled={busy} onClick={() => { setConfirming(false); setProof(''); setError('') }}>Cancel</button>
     </form>}
     <h3 id="roles-table-heading">Roles</h3>
+    <p>Role names do not grant permissions by themselves. System administrator access is managed separately.</p>
     {!loaded && !error && <p role="status">Loading roles…</p>}
     {loaded && (roles.length === 0 ? <p>No roles are available.</p> : <div className="account-table-scroll" role="region" aria-labelledby="roles-table-heading" tabIndex={0}>
       <table className="account-table" aria-labelledby="roles-table-heading"><thead><tr><th scope="col">Name</th><th scope="col">Security method</th><th scope="col">Permissions</th><th scope="col">Default</th></tr></thead>

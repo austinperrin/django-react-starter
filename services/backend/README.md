@@ -70,6 +70,23 @@ Follow [Configure MFA keys](../../docs/runbooks/configure-mfa-keys.md) before
 TOTP enrollment. Implementation progress is tracked in the
 [roadmap](../../docs/roadmap/README.md).
 
+## Example Roles
+
+New databases include four permission-free example roles: Viewer (the default),
+Contributor, Manager, and System Administrator. Their names suggest potential
+application responsibilities, but they do not grant access to product data or
+administration on their own. Signed-in users can manage their own accounts.
+
+A project can define permissions for its own resources and assign them to
+roles. Viewer could read permitted data; Contributor could create or update it;
+Manager could oversee permitted work. System Administrator is a role name, not
+a superuser grant. The `is_superuser` flag is managed separately and controls
+the privileged administration routes described in the
+[identity decision](../../docs/adr/0006-identity-and-authorization.md).
+Role assignments are global: tenant, organizational, and resource scopes are
+not implemented. Projects that need isolation must design and enforce it in
+the backend. Roles do not automatically inherit permissions from other roles.
+
 ## First Administrator
 
 After configuring runtime secrets and applying database migrations, run the
