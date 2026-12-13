@@ -1,7 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { RecoveryCodes } from './RecoveryCodes'
 import { SecurityMethods } from './SecurityMethods'
-import { Dialog } from '../../components/Dialog'
+import { AccountConfirmation } from './AccountConfirmation'
+import type { ConfirmationMethod } from './confirmationMethods'
 import {
   changePassword, completeEmailChange, deactivateAccount, reauthenticatePassword,
   reauthenticateRecovery, reauthenticateTotp, reauthenticateWebAuthn, requestEmailChange, updateProfile, webAuthnError,
@@ -32,8 +33,6 @@ export function AccountSettings({ account, refresh, onSecurityChangeComplete, vi
   const [confirmPassword, setConfirmPassword] = useState('')
   const [passwordError, setPasswordError] = useState('')
   const confirmPasswordRef = useRef<HTMLInputElement>(null)
-  const [proof, setProof] = useState('')
-  const [proofType, setProofType] = useState('totp')
   const [pending, setPending] = useState<{ action: () => Promise<ApiResult>; success: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -82,8 +81,7 @@ export function AccountSettings({ account, refresh, onSecurityChangeComplete, vi
     setCurrentPassword(''); setNewPassword(''); setConfirmPassword('')
   }
 
-  async function confirmIdentity(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function confirmIdentity(proofType: ConfirmationMethod, proof: string) {
     if (busy || !pending) return
     setBusy(true)
     setError('')
@@ -95,7 +93,7 @@ export function AccountSettings({ account, refresh, onSecurityChangeComplete, vi
       if (result.status !== 200) setError(result.errorMessage ?? 'Identity confirmation failed. Sign in again if your session has expired.')
       else { verified = true; await execute(pending.action, pending.success, true) }
     } catch (cause) { setError(proofType === 'webauthn' && !verified ? webAuthnError(cause) : 'The request could not be completed. Check your account before trying again.') }
-    finally { setProof(''); setBusy(false) }
+    finally { setBusy(false) }
   }
 
   return (
@@ -103,23 +101,7 @@ export function AccountSettings({ account, refresh, onSecurityChangeComplete, vi
       <h2 id="settings-heading">{view === 'profile' ? 'Profile' : 'Security'}</h2>
       {error && !pending && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
-      {pending && <Dialog labelledBy="account-verification-heading" busy={busy} onCancel={() => { setPending(null); setProof(''); setError('') }}><form onSubmit={confirmIdentity}>
-        <h3 id="account-verification-heading">Additional verification needed</h3>
-        <p>Verify your identity to continue. Your change has not been saved yet.</p>
-        <p>Use an enrolled security method, or your password if no method is enrolled.</p>
-        {error && <p role="alert">{error}</p>}
-        <label htmlFor="proof-type">Confirmation method</label>
-        <select id="proof-type" value={proofType} onChange={(event) => { setProofType(event.target.value); setProof('') }}>
-          <option value="totp">Authenticator code</option>
-          <option value="webauthn">Security key or passkey</option>
-          <option value="recovery">Recovery code</option>
-          <option value="password">Password</option>
-        </select>
-        {proofType !== 'webauthn' && <><label htmlFor="proof">{proofType === 'password' ? 'Password' : 'Code'}</label>
-        <input autoFocus id="proof" type={proofType === 'password' ? 'password' : 'text'} autoComplete={proofType === 'password' ? 'current-password' : 'one-time-code'} required value={proof} onChange={(event) => setProof(event.target.value)} /></>}
-        <button type="submit" disabled={busy}>Verify and continue</button>
-        <button type="button" disabled={busy} onClick={() => { setPending(null); setProof(''); setError('') }}>Cancel</button>
-      </form></Dialog>}
+      {pending && <AccountConfirmation busy={busy} error={error} onCancel={() => { setPending(null); setError('') }} onConfirm={(method, proof) => { void confirmIdentity(method, proof) }} />}
 
       <div hidden={view !== 'profile'}>
         <p>Email: {account.profile.email ?? 'Not set'}</p>

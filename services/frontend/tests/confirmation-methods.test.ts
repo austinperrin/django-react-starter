@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
-import { enrollmentConfirmationMethods } from '../src/features/auth/confirmationMethods.ts'
+import { afterEach, test } from 'node:test'
+import { enrollmentConfirmationMethods, loadConfirmationMethods } from '../src/features/auth/confirmationMethods.ts'
+
+const originalFetch = globalThis.fetch
+afterEach(() => { globalThis.fetch = originalFetch })
 
 test('selects password only when no security method is enrolled', () => {
   assert.deepEqual(enrollmentConfirmationMethods([], 0), ['password'])
@@ -16,4 +19,32 @@ test('offers enrolled usable methods and existing recovery codes', () => {
 test('does not offer a disabled method or password as an MFA fallback', () => {
   assert.deepEqual(enrollmentConfirmationMethods([{ type: 'totp', available: false }], 2), ['recovery'])
   assert.deepEqual(enrollmentConfirmationMethods([{ type: 'totp', available: false }], 0), [])
+})
+
+test('loads a fresh list and recovery status for an enrolled account', async () => {
+  const paths: string[] = []
+  globalThis.fetch = async (input) => {
+    const path = String(input); paths.push(path)
+    return path.endsWith('factors/')
+      ? Response.json({ factors: [{ type: 'totp', available: false }, { type: 'webauthn', available: true }] })
+      : Response.json({ remaining: 1 })
+  }
+  assert.deepEqual(await loadConfirmationMethods(), ['webauthn', 'recovery'])
+  assert.deepEqual(paths, ['/api/auth/factors/', '/api/auth/recovery-codes/'])
+})
+
+test('fails closed if availability or recovery status cannot be loaded', async () => {
+  globalThis.fetch = async (input) => String(input).endsWith('factors/')
+    ? Response.json({ factors: [{ type: 'totp', available: true }] })
+    : Response.json({ error: 'unavailable' }, { status: 401 })
+  await assert.rejects(loadConfirmationMethods(), /Recovery status unavailable/)
+  globalThis.fetch = async () => Response.json({ factors: [{ type: 'totp' }] })
+  await assert.rejects(loadConfirmationMethods(), /Invalid security method/)
+})
+
+test('loads password confirmation without requesting recovery status for an unenrolled account', async () => {
+  let requests = 0
+  globalThis.fetch = async () => { requests += 1; return Response.json({ factors: [] }) }
+  assert.deepEqual(await loadConfirmationMethods(), ['password'])
+  assert.equal(requests, 1)
 })
