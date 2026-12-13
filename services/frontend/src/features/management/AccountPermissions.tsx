@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Dialog } from '../../components/Dialog'
-import { authorizeGrantChanges, getAccountPermissions, getPermissions, reauthenticatePassword, reauthenticateRecovery, reauthenticateTotp, setAccountPermissions } from '../auth/api'
+import { authorizeGrantChanges, getAccountPermissions, getPermissions, reauthenticatePassword, reauthenticateRecovery, reauthenticateTotp, reauthenticateWebAuthn, webAuthnError, setAccountPermissions } from '../auth/api'
 
 type Props = { accountId: string; email: string; onDenied: () => void; onClose: () => void; onSaved: () => void }
 type Permission = { id: number; name: string; app: string; code: string }
@@ -83,15 +83,17 @@ export function AccountPermissions({ accountId, email, onDenied, onClose, onSave
     event.preventDefault()
     if (busy) return
     setBusy(true); setError('')
+    let verified = false
     try {
       const authenticate = method === 'recovery' ? reauthenticateRecovery : method === 'password' ? reauthenticatePassword : reauthenticateTotp
-      const result = await authenticate(method === 'password' ? proof : proof.trim())
+      const result = method === 'webauthn' ? await reauthenticateWebAuthn() : await authenticate(method === 'password' ? proof : proof.trim())
       if (result.status !== 200) { setError(result.errorMessage ?? 'Identity confirmation failed. Try again.'); return }
+      verified = true
       const authorized = await authorizeGrantChanges()
       if (authorized.status === 403) { onDenied(); return }
       if (authorized.status !== 200) { setError('Administrator verification could not be completed. Sign in and try again.'); return }
       await savePermissions()
-    } catch { setError('The account service is unavailable. Check the account before trying again.') }
+    } catch (cause) { setError(method === 'webauthn' && !verified ? webAuthnError(cause) : 'The account service is unavailable. Check the account before trying again.') }
     finally { setProof(''); setBusy(false) }
   }
 
@@ -134,9 +136,9 @@ export function AccountPermissions({ accountId, email, onDenied, onClose, onSave
       <h3>Additional verification needed</h3>
       <p>Verify your identity to save these permissions. Your changes have not been saved yet. Verification authorizes grant management in this session for one hour.</p>
       <label htmlFor="permissions-method">Confirmation method</label>
-      <select id="permissions-method" value={method} onChange={(event) => { setMethod(event.target.value); setProof('') }}><option value="totp">Authenticator code</option><option value="recovery">Recovery code</option><option value="password">Password</option></select>
-      <label htmlFor="permissions-proof">{method === 'password' ? 'Password' : 'Code'}</label>
-      <input autoFocus id="permissions-proof" type={method === 'password' ? 'password' : 'text'} autoComplete={method === 'password' ? 'current-password' : 'one-time-code'} required value={proof} onChange={(event) => setProof(event.target.value)} />
+      <select id="permissions-method" value={method} onChange={(event) => { setMethod(event.target.value); setProof('') }}><option value="totp">Authenticator code</option><option value="webauthn">Security key or passkey</option><option value="recovery">Recovery code</option><option value="password">Password</option></select>
+      {method !== 'webauthn' && <><label htmlFor="permissions-proof">{method === 'password' ? 'Password' : 'Code'}</label>
+      <input autoFocus id="permissions-proof" type={method === 'password' ? 'password' : 'text'} autoComplete={method === 'password' ? 'current-password' : 'one-time-code'} required value={proof} onChange={(event) => setProof(event.target.value)} /></>}
       <button type="submit" disabled={busy}>Verify and save changes</button>
       <button type="button" disabled={busy} onClick={() => { setConfirming(false); setReviewing(true); setProof(''); setError('') }}>Back to review</button>
       <button type="button" disabled={busy} onClick={onClose}>Cancel</button>

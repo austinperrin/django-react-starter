@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Dialog } from '../../components/Dialog'
-import { authorizeGrantChanges, getRole, reauthenticatePassword, reauthenticateRecovery, reauthenticateTotp, updateRole } from '../auth/api'
+import { authorizeGrantChanges, getRole, reauthenticatePassword, reauthenticateRecovery, reauthenticateTotp, reauthenticateWebAuthn, webAuthnError, updateRole } from '../auth/api'
 
 type Props = { roleId: number; onDenied: () => void; onClose: () => void; onSaved: () => void }
 type Original = { name: string; requires_mfa: boolean }
@@ -55,15 +55,17 @@ export function RoleEditor({ roleId, onDenied, onClose, onSaved }: Props) {
     event.preventDefault()
     if (busy) return
     setBusy(true); setError('')
+    let verified = false
     try {
       const authenticate = method === 'recovery' ? reauthenticateRecovery : method === 'password' ? reauthenticatePassword : reauthenticateTotp
-      const result = await authenticate(method === 'password' ? proof : proof.trim())
+      const result = method === 'webauthn' ? await reauthenticateWebAuthn() : await authenticate(method === 'password' ? proof : proof.trim())
       if (result.status !== 200) { setError(result.errorMessage ?? 'Identity confirmation failed. Try again.'); return }
+      verified = true
       const authorized = await authorizeGrantChanges()
       if (authorized.status === 403) { onDenied(); return }
       if (authorized.status !== 200) { setError('Administrator verification could not be completed. Sign in and try again.'); return }
       await saveRole()
-    } catch { setError('The role service is unavailable. Check the role before trying again.') }
+    } catch (cause) { setError(method === 'webauthn' && !verified ? webAuthnError(cause) : 'The role service is unavailable. Check the role before trying again.') }
     finally { setProof(''); setBusy(false) }
   }
 
@@ -82,9 +84,9 @@ export function RoleEditor({ roleId, onDenied, onClose, onSaved }: Props) {
       <h3>Additional verification needed</h3>
       <p>Verify your identity to save this role. Your changes have not been saved yet.</p>
       <label htmlFor="edit-role-method">Confirmation method</label>
-      <select id="edit-role-method" value={method} onChange={(event) => { setMethod(event.target.value); setProof('') }}><option value="totp">Authenticator code</option><option value="recovery">Recovery code</option><option value="password">Password</option></select>
-      <label htmlFor="edit-role-proof">{method === 'password' ? 'Password' : 'Code'}</label>
-      <input autoFocus id="edit-role-proof" type={method === 'password' ? 'password' : 'text'} autoComplete={method === 'password' ? 'current-password' : 'one-time-code'} required value={proof} onChange={(event) => setProof(event.target.value)} />
+      <select id="edit-role-method" value={method} onChange={(event) => { setMethod(event.target.value); setProof('') }}><option value="totp">Authenticator code</option><option value="webauthn">Security key or passkey</option><option value="recovery">Recovery code</option><option value="password">Password</option></select>
+      {method !== 'webauthn' && <><label htmlFor="edit-role-proof">{method === 'password' ? 'Password' : 'Code'}</label>
+      <input autoFocus id="edit-role-proof" type={method === 'password' ? 'password' : 'text'} autoComplete={method === 'password' ? 'current-password' : 'one-time-code'} required value={proof} onChange={(event) => setProof(event.target.value)} /></>}
       <button type="submit" disabled={busy}>Verify and save role</button>
       <button type="button" disabled={busy} onClick={() => { setConfirming(false); setProof(''); setError('') }}>Back to editing</button>
       <button type="button" disabled={busy} onClick={onClose}>Cancel</button>

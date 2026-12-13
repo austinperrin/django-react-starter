@@ -3,7 +3,7 @@ import { RoleEditor } from './RoleEditor'
 import { RoleDelete } from './RoleDelete'
 import { RolePermissions } from './RolePermissions'
 import { Dialog } from '../../components/Dialog'
-import { authorizeGrantChanges, createRole, getPermissions, getRole, getRolePage, reauthenticatePassword, reauthenticateRecovery, reauthenticateTotp } from '../auth/api'
+import { authorizeGrantChanges, createRole, getPermissions, getRole, getRolePage, reauthenticatePassword, reauthenticateRecovery, reauthenticateTotp, reauthenticateWebAuthn, webAuthnError } from '../auth/api'
 
 type Role = { id: number; name: string; isDefault: boolean; requiresMfa: boolean; permissionCount: number }
 type Props = { currentUserId: string; onAccessDenied: () => void; refreshSession: () => Promise<void> }
@@ -121,15 +121,17 @@ export function RoleManagement({ currentUserId, onAccessDenied, refreshSession }
     event.preventDefault()
     if (busy) return
     setBusy(true); setError('')
+    let verified = false
     try {
       const authenticate = method === 'recovery' ? reauthenticateRecovery : method === 'password' ? reauthenticatePassword : reauthenticateTotp
-      const result = await authenticate(method === 'password' ? proof : proof.trim())
+      const result = method === 'webauthn' ? await reauthenticateWebAuthn() : await authenticate(method === 'password' ? proof : proof.trim())
       if (result.status !== 200) { setError(result.errorMessage ?? 'Identity confirmation failed. Try again.'); return }
+      verified = true
       const authorization = await authorizeGrantChanges()
       if (authorization.status === 403) { onAccessDenied(); return }
       if (authorization.status !== 200) { setError('Administrator verification could not be completed. Sign in and try again.'); return }
       await submitRole()
-    } catch { setError('The role service is unavailable. Check the list before trying again.') }
+    } catch (cause) { setError(method === 'webauthn' && !verified ? webAuthnError(cause) : 'The role service is unavailable. Check the list before trying again.') }
     finally { setProof(''); setBusy(false) }
   }
 
@@ -154,10 +156,10 @@ export function RoleManagement({ currentUserId, onAccessDenied, refreshSession }
       {error && <p role="alert">{error}</p>}
       <label htmlFor="role-confirm-method">Confirmation method</label>
       <select id="role-confirm-method" value={method} onChange={(event) => { setMethod(event.target.value); setProof('') }}>
-        <option value="totp">Authenticator code</option><option value="recovery">Recovery code</option><option value="password">Password</option>
+        <option value="totp">Authenticator code</option><option value="webauthn">Security key or passkey</option><option value="recovery">Recovery code</option><option value="password">Password</option>
       </select>
-      <label htmlFor="role-confirm-proof">{method === 'password' ? 'Password' : 'Code'}</label>
-      <input autoFocus id="role-confirm-proof" type={method === 'password' ? 'password' : 'text'} autoComplete={method === 'password' ? 'current-password' : 'one-time-code'} required value={proof} onChange={(event) => setProof(event.target.value)} />
+      {method !== 'webauthn' && <><label htmlFor="role-confirm-proof">{method === 'password' ? 'Password' : 'Code'}</label>
+      <input autoFocus id="role-confirm-proof" type={method === 'password' ? 'password' : 'text'} autoComplete={method === 'password' ? 'current-password' : 'one-time-code'} required value={proof} onChange={(event) => setProof(event.target.value)} /></>}
       <button type="submit" disabled={busy}>Verify and create role</button>
       <button type="button" disabled={busy} onClick={() => { setConfirming(false); setProof(''); setError('') }}>Cancel</button>
     </form></Dialog>}

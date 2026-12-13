@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Dialog } from '../../components/Dialog'
-import { authorizeGrantChanges, getAccountRoles, getRolePage, reauthenticatePassword, reauthenticateRecovery, reauthenticateTotp, setAccountRoles } from '../auth/api'
+import { authorizeGrantChanges, getAccountRoles, getRolePage, reauthenticatePassword, reauthenticateRecovery, reauthenticateTotp, reauthenticateWebAuthn, webAuthnError, setAccountRoles } from '../auth/api'
 
 type Role = { id: number; name: string }
 type Props = { accountId: string; email: string; onClose: () => void; onDenied: () => void }
@@ -110,14 +110,16 @@ export function AccountRoles({ accountId, email, onClose, onDenied }: Props) {
     event.preventDefault()
     if (busy) return
     setBusy(true); setError('')
+    let verified = false
     try {
       const confirm = confirmationMethod === 'recovery' ? reauthenticateRecovery
         : confirmationMethod === 'password' ? reauthenticatePassword : reauthenticateTotp
-      const proof = await confirm(confirmationMethod === 'password' ? confirmationCode : confirmationCode.trim())
+      const proof = confirmationMethod === 'webauthn' ? await reauthenticateWebAuthn() : await confirm(confirmationMethod === 'password' ? confirmationCode : confirmationCode.trim())
       if (proof.status !== 200) {
         setError(proof.errorMessage ?? 'Identity confirmation failed. Try again.')
         return
       }
+      verified = true
       const authorized = await authorizeGrantChanges()
       if (authorized.status === 403) { onDenied(); return }
       if (authorized.status !== 200) {
@@ -125,7 +127,7 @@ export function AccountRoles({ accountId, email, onClose, onDenied }: Props) {
         return
       }
       await applyRoles()
-    } catch { setError('The account service is unavailable. Try again.') }
+    } catch (cause) { setError(confirmationMethod === 'webauthn' && !verified ? webAuthnError(cause) : 'The account service is unavailable. Try again.') }
     finally { setConfirmationCode(''); setBusy(false) }
   }
 
@@ -155,11 +157,12 @@ export function AccountRoles({ accountId, email, onClose, onDenied }: Props) {
         <label htmlFor="grant-confirmation-method">Confirmation method</label>
         <select id="grant-confirmation-method" value={confirmationMethod} onChange={(event) => { setConfirmationMethod(event.target.value); setConfirmationCode('') }}>
           <option value="totp">Authenticator code</option>
+          <option value="webauthn">Security key or passkey</option>
           <option value="recovery">Recovery code</option>
           <option value="password">Password</option>
         </select>
-        <label htmlFor="grant-confirmation">{confirmationMethod === 'password' ? 'Password' : 'Code'}</label>
-        <input autoFocus id="grant-confirmation" type={confirmationMethod === 'password' ? 'password' : 'text'} autoComplete={confirmationMethod === 'password' ? 'current-password' : 'one-time-code'} required value={confirmationCode} onChange={(event) => setConfirmationCode(event.target.value)} />
+        {confirmationMethod !== 'webauthn' && <><label htmlFor="grant-confirmation">{confirmationMethod === 'password' ? 'Password' : 'Code'}</label>
+        <input autoFocus id="grant-confirmation" type={confirmationMethod === 'password' ? 'password' : 'text'} autoComplete={confirmationMethod === 'password' ? 'current-password' : 'one-time-code'} required value={confirmationCode} onChange={(event) => setConfirmationCode(event.target.value)} /></>}
         <button type="submit" disabled={busy}>Verify and save roles</button>
         <button type="button" disabled={busy} onClick={() => { setNeedsConfirmation(false); setConfirmationCode(''); setError('') }}>Back to editing</button>
         <button type="button" disabled={busy} onClick={onClose}>Cancel</button>

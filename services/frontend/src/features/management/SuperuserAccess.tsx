@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Dialog } from '../../components/Dialog'
-import { authorizeGrantChanges, getManagedAccount, reauthenticatePassword, reauthenticateRecovery, reauthenticateTotp, setSuperuserAccess } from '../auth/api'
+import { authorizeGrantChanges, getManagedAccount, reauthenticatePassword, reauthenticateRecovery, reauthenticateTotp, reauthenticateWebAuthn, webAuthnError, setSuperuserAccess } from '../auth/api'
 
 type Props = { accountId: string; email: string; onClose: () => void; onDenied: () => void; onSaved: () => void }
 
@@ -49,15 +49,17 @@ export function SuperuserAccess({ accountId, email, onClose, onDenied, onSaved }
     event.preventDefault()
     if (busy) return
     setBusy(true); setError('')
+    let verified = false
     try {
       const authenticate = method === 'recovery' ? reauthenticateRecovery : method === 'password' ? reauthenticatePassword : reauthenticateTotp
-      const result = await authenticate(method === 'password' ? proof : proof.trim())
+      const result = method === 'webauthn' ? await reauthenticateWebAuthn() : await authenticate(method === 'password' ? proof : proof.trim())
       if (result.status !== 200) { setError(result.errorMessage ?? 'Identity confirmation failed. Try again.'); return }
+      verified = true
       const authorized = await authorizeGrantChanges()
       if (authorized.status === 403) { onDenied(); return }
       if (authorized.status !== 200) { setError('Identity verification could not be completed. Sign in and try again.'); return }
       await changeAccess()
-    } catch { setError('The account service is unavailable. Check the account before trying again.') }
+    } catch (cause) { setError(method === 'webauthn' && !verified ? webAuthnError(cause) : 'The account service is unavailable. Check the account before trying again.') }
     finally { setProof(''); setBusy(false) }
   }
 
@@ -76,9 +78,9 @@ export function SuperuserAccess({ accountId, email, onClose, onDenied, onSaved }
       <h3>Additional verification needed</h3>
       <p>Verify your identity to change superuser access. The change has not been saved yet.</p>
       <label htmlFor="superuser-method">Confirmation method</label>
-      <select id="superuser-method" value={method} onChange={(event) => { setMethod(event.target.value); setProof('') }}><option value="totp">Authenticator code</option><option value="recovery">Recovery code</option><option value="password">Password</option></select>
-      <label htmlFor="superuser-proof">{method === 'password' ? 'Password' : 'Code'}</label>
-      <input autoFocus id="superuser-proof" type={method === 'password' ? 'password' : 'text'} autoComplete={method === 'password' ? 'current-password' : 'one-time-code'} required value={proof} onChange={(event) => setProof(event.target.value)} />
+      <select id="superuser-method" value={method} onChange={(event) => { setMethod(event.target.value); setProof('') }}><option value="totp">Authenticator code</option><option value="webauthn">Security key or passkey</option><option value="recovery">Recovery code</option><option value="password">Password</option></select>
+      {method !== 'webauthn' && <><label htmlFor="superuser-proof">{method === 'password' ? 'Password' : 'Code'}</label>
+      <input autoFocus id="superuser-proof" type={method === 'password' ? 'password' : 'text'} autoComplete={method === 'password' ? 'current-password' : 'one-time-code'} required value={proof} onChange={(event) => setProof(event.target.value)} /></>}
       <button type="submit" disabled={busy}>Verify and {current ? 'remove' : 'grant'} access</button>
       <button type="button" disabled={busy} onClick={() => { setConfirming(false); setProof(''); setError('') }}>Back to review</button>
       <button type="button" disabled={busy} onClick={onClose}>Cancel</button>
