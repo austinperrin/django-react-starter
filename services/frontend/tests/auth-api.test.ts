@@ -78,6 +78,29 @@ test('does not submit an assertion if the browser cancels the challenge', async 
   assert.equal(requests, 1)
 })
 
+test('uses the reauthentication endpoint for a fresh passkey confirmation', async () => {
+  const { reauthenticateWebAuthn } = await import('../src/features/auth/api.ts')
+  const paths: string[] = []
+  class TestCredential {
+    static parseRequestOptionsFromJSON() { return {} }
+    toJSON() { return { id: 'key', type: 'public-key', response: {} } }
+  }
+  Object.defineProperty(globalThis, 'PublicKeyCredential', { configurable: true, value: TestCredential })
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { credentials: {
+    get: async () => new TestCredential(),
+  } } })
+  globalThis.fetch = async (input, init) => {
+    const path = String(input)
+    paths.push(path)
+    if (path.endsWith('csrf/')) return json(200, { csrfToken: 'token' })
+    if (!init?.method) return json(200, { data: { request_options: { publicKey: { challenge: 'challenge' } } } })
+    assert.equal((init.headers as Record<string, string>)['X-CSRFToken'], 'token')
+    return json(200, { meta: { is_authenticated: true } })
+  }
+  assert.equal((await reauthenticateWebAuthn()).status, 200)
+  assert.deepEqual(paths, ['/api/auth/webauthn/reauthenticate/', '/api/auth/csrf/', '/api/auth/webauthn/reauthenticate/'])
+})
+
 test('keeps a pending MFA login separate from a signed-out session', async () => {
   globalThis.fetch = async (input) => {
     assert.equal(input, '/api/auth/session/')

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Dialog } from '../../components/Dialog'
-import { generateRecoveryCodes, getRecoveryCodes, reauthenticateRecovery, reauthenticateTotp } from './api'
+import { generateRecoveryCodes, getRecoveryCodes, reauthenticateRecovery, reauthenticateTotp, reauthenticateWebAuthn, webAuthnError } from './api'
 
 type Props = { onSaved: () => Promise<void>; onVisibilityChange: (visible: boolean) => void }
 
@@ -33,13 +33,15 @@ export function RecoveryCodes({ onSaved, onVisibilityChange }: Props) {
     if (busy) return
     setBusy(true)
     setError('')
+    let verified = false
     try {
       const authenticate = method === 'totp' ? reauthenticateTotp : reauthenticateRecovery
-      const confirmed = await authenticate(proof.trim())
+      const confirmed = method === 'webauthn' ? await reauthenticateWebAuthn() : await authenticate(proof.trim())
       if (confirmed.status !== 200) {
         setError(confirmed.errorMessage ?? 'Identity confirmation failed.')
         return
       }
+      verified = true
       const result = await generateRecoveryCodes()
       if (result.status !== 200) {
         setError(result.errorCode === 'verified_email_required'
@@ -54,8 +56,8 @@ export function RecoveryCodes({ onSaved, onVisibilityChange }: Props) {
       setConfirming(false)
       setCodes(result.data.codes as string[])
       onVisibilityChange(true)
-    } catch {
-      setError('The account service is unavailable. Try again.')
+    } catch (cause) {
+      setError(method === 'webauthn' && !verified ? webAuthnError(cause) : 'The request could not be completed. Sign in and check your recovery codes before trying again.')
     } finally {
       setProof('')
       setBusy(false)
@@ -94,10 +96,11 @@ export function RecoveryCodes({ onSaved, onVisibilityChange }: Props) {
           <label htmlFor="recovery-proof-method">Confirmation method</label>
           <select id="recovery-proof-method" value={method} onChange={(event) => { setMethod(event.target.value); setProof('') }}>
             <option value="totp">Authenticator code</option>
+            <option value="webauthn">Security key or passkey</option>
             {remaining !== null && remaining > 0 && <option value="recovery">Existing recovery code</option>}
           </select>
-          <label htmlFor="recovery-proof">{method === 'totp' ? 'Authenticator code' : 'Existing recovery code'}</label>
-          <input autoFocus id="recovery-proof" type="text" autoComplete="one-time-code" required value={proof} onChange={(event) => setProof(event.target.value)} />
+          {method !== 'webauthn' && <><label htmlFor="recovery-proof">{method === 'totp' ? 'Authenticator code' : 'Existing recovery code'}</label>
+          <input autoFocus id="recovery-proof" type="text" autoComplete="one-time-code" required value={proof} onChange={(event) => setProof(event.target.value)} /></>}
           <button disabled={busy}>Verify and {remaining ? 'replace' : 'generate'} codes</button>
           <button type="button" disabled={busy} onClick={() => { setConfirming(false); setProof(''); setError('') }}>Cancel</button>
         </form></Dialog>}

@@ -4,7 +4,7 @@ import { SecurityMethods } from './SecurityMethods'
 import { Dialog } from '../../components/Dialog'
 import {
   changePassword, completeEmailChange, deactivateAccount, reauthenticatePassword,
-  reauthenticateRecovery, reauthenticateTotp, requestEmailChange, updateProfile,
+  reauthenticateRecovery, reauthenticateTotp, reauthenticateWebAuthn, requestEmailChange, updateProfile, webAuthnError,
   type AccountState, type ApiResult,
 } from './api'
 
@@ -87,13 +87,14 @@ export function AccountSettings({ account, refresh, onSecurityChangeComplete, vi
     if (busy || !pending) return
     setBusy(true)
     setError('')
+    let verified = false
     try {
       const action = proofType === 'totp' ? reauthenticateTotp :
         proofType === 'recovery' ? reauthenticateRecovery : reauthenticatePassword
-      const result = await action(proof)
+      const result = proofType === 'webauthn' ? await reauthenticateWebAuthn() : await action(proof)
       if (result.status !== 200) setError(result.errorMessage ?? 'Identity confirmation failed. Sign in again if your session has expired.')
-      else await execute(pending.action, pending.success, true)
-    } catch { setError('The account service is unavailable. Try again.') }
+      else { verified = true; await execute(pending.action, pending.success, true) }
+    } catch (cause) { setError(proofType === 'webauthn' && !verified ? webAuthnError(cause) : 'The request could not be completed. Check your account before trying again.') }
     finally { setProof(''); setBusy(false) }
   }
 
@@ -110,11 +111,12 @@ export function AccountSettings({ account, refresh, onSecurityChangeComplete, vi
         <label htmlFor="proof-type">Confirmation method</label>
         <select id="proof-type" value={proofType} onChange={(event) => { setProofType(event.target.value); setProof('') }}>
           <option value="totp">Authenticator code</option>
+          <option value="webauthn">Security key or passkey</option>
           <option value="recovery">Recovery code</option>
           <option value="password">Password</option>
         </select>
-        <label htmlFor="proof">{proofType === 'password' ? 'Password' : 'Code'}</label>
-        <input autoFocus id="proof" type={proofType === 'password' ? 'password' : 'text'} autoComplete={proofType === 'password' ? 'current-password' : 'one-time-code'} required value={proof} onChange={(event) => setProof(event.target.value)} />
+        {proofType !== 'webauthn' && <><label htmlFor="proof">{proofType === 'password' ? 'Password' : 'Code'}</label>
+        <input autoFocus id="proof" type={proofType === 'password' ? 'password' : 'text'} autoComplete={proofType === 'password' ? 'current-password' : 'one-time-code'} required value={proof} onChange={(event) => setProof(event.target.value)} /></>}
         <button type="submit" disabled={busy}>Verify and continue</button>
         <button type="button" disabled={busy} onClick={() => { setPending(null); setProof(''); setError('') }}>Cancel</button>
       </form></Dialog>}

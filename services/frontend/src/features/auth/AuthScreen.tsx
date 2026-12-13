@@ -10,6 +10,7 @@ import {
   requestClaim,
   completeTotp,
   completeWebAuthn,
+  webAuthnError,
   loadAccountState,
   requestPasswordReset,
   resendVerification,
@@ -223,11 +224,7 @@ export function AuthScreen() {
       setAccount(await loadAccountState())
       if (response.status >= 400) setError(response.errorMessage ?? 'Your security key could not be verified.')
     } catch (cause) {
-      if (cause instanceof DOMException && cause.name === 'NotAllowedError') {
-        setNotice('Security key verification was cancelled or timed out. You can try again.')
-      } else {
-        setError(cause instanceof Error ? cause.message : 'Your security key could not be verified. Try again.')
-      }
+      setError(webAuthnError(cause))
     } finally { setBusy(false) }
   }
 

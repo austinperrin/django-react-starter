@@ -45,8 +45,10 @@ complete journeys, including denied access and changed permissions.
 - [x] Let users remove an authenticator after fresh verification, subject to
   the required-security-method policy.
 - [x] Allow an existing security key or passkey to complete a sign-in challenge.
+- [x] Allow an existing security key or passkey to confirm personal account
+  changes, authenticator removal, and recovery-code generation.
 - [ ] Add broader factor management, passkey enrollment, and passkey confirmation
-  for sensitive actions.
+  for administrator grant changes.
 
 ### 4. Administration
 
@@ -111,7 +113,8 @@ First-time authenticator enrollment is available both to eligible signed-in
 accounts and to accounts restricted until they establish a required method.
 Signed-in accounts can list their methods and generate recovery codes when eligible.
 An existing passkey or security key can complete a sign-in challenge in a
-compatible browser; enrollment and confirmation for sensitive actions remain.
+compatible browser. Personal account security actions also accept passkey
+confirmation; enrollment and administrator grant-change confirmation remain.
 The phase is not complete until its exit
 criteria are reviewed and supported by evidence.
 

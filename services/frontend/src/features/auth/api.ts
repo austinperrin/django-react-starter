@@ -220,13 +220,13 @@ export function completeRecovery(code: string): Promise<AuthResponse> {
   return changeSession('mfa/recovery/authenticate/', 'POST', { code })
 }
 
-export async function completeWebAuthn(): Promise<AuthResponse> {
+async function webAuthnChallenge(path: 'webauthn/authenticate/' | 'webauthn/reauthenticate/'): Promise<AuthResponse> {
   if (typeof PublicKeyCredential === 'undefined' ||
       typeof PublicKeyCredential.parseRequestOptionsFromJSON !== 'function' ||
       !navigator.credentials?.get) {
     throw new Error('This browser cannot use a security key or passkey. Try another verification method.')
   }
-  const response = await fetch(`${AUTH_PATH}webauthn/authenticate/`, {
+  const response = await fetch(`${AUTH_PATH}${path}`, {
     credentials: 'same-origin', cache: 'no-store',
   })
   if (!response.ok) throw new Error('The security key request could not be started. Try again.')
@@ -242,7 +242,22 @@ export async function completeWebAuthn(): Promise<AuthResponse> {
   if (!(credential instanceof PublicKeyCredential) || typeof credential.toJSON !== 'function') {
     throw new Error('The security key could not be used. Try again or choose another method.')
   }
-  return changeSession('webauthn/authenticate/', 'POST', { credential: credential.toJSON() })
+  return changeSession(path, 'POST', { credential: credential.toJSON() })
+}
+
+export function completeWebAuthn(): Promise<AuthResponse> {
+  return webAuthnChallenge('webauthn/authenticate/')
+}
+
+export function reauthenticateWebAuthn(): Promise<AuthResponse> {
+  return webAuthnChallenge('webauthn/reauthenticate/')
+}
+
+export function webAuthnError(cause: unknown): string {
+  if (cause instanceof DOMException && cause.name === 'NotAllowedError') {
+    return 'Security key verification was cancelled or timed out. You can try again.'
+  }
+  return cause instanceof Error ? cause.message : 'Your security key could not be verified. Try again.'
 }
 
 export function signOut(): Promise<AuthResponse> {
