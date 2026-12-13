@@ -44,10 +44,10 @@ export function SecurityMethods({ onChangeComplete }: Props) {
       </li>
     ))}</ul> : <>
       <p>No security method is set up. Add one for an additional sign-in check.</p>
-      <button type="button" onClick={() => setSetup(true)}>Set up an authenticator</button>
     </>)}
+    {methods && !methods.some((method) => method.type === 'totp') && <button type="button" onClick={() => setSetup(true)}>Set up an authenticator</button>}
     {methods && <button type="button" onClick={() => setPasskeySetup(true)}>Add security key or passkey</button>}
-    {setup && <TotpSetup onCancel={() => setSetup(false)} onComplete={() => onChangeComplete('enabled')} />}
+    {setup && methods && <TotpSetup hasMethods={methods.length > 0} onCancel={() => setSetup(false)} onComplete={() => onChangeComplete('enabled')} />}
     {passkeySetup && methods && <PasskeySetup hasMethods={methods.length > 0} onCancel={() => setPasskeySetup(false)} onComplete={() => onChangeComplete('enabled')} />}
     {removing && <RemoveTotp onCancel={() => setRemoving(false)} onComplete={() => onChangeComplete('removed')} />}
     {passkeyToRemove && <RemovePasskey id={passkeyToRemove.id} name={passkeyToRemove.name || 'Security key or passkey'} onCancel={() => setPasskeyToRemove(null)} onComplete={() => onChangeComplete('removed')} />}

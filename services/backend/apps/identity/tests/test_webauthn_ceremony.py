@@ -3,9 +3,11 @@
 import hashlib
 import json
 import secrets
+import time
 
 from allauth.account.models import EmailAddress
 from allauth.mfa.models import Authenticator
+from allauth.mfa.totp.internal.auth import format_hotp_value, hotp_value
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
 from django.core.cache import caches
@@ -200,6 +202,29 @@ class WebAuthnCeremonyTests(TestCase):
         self.assertEqual(response.status_code, 409, response.content)
         self.assertEqual(response.json()['error'], 'last_required_factor')
         self.assertTrue(Authenticator.objects.filter(pk=factor.pk).exists())
+
+    def test_passkey_can_authorize_adding_authenticator_app(self):
+        self.enroll()
+        challenge = self.start_login()
+        self.assertEqual(self.post('/auth/webauthn/authenticate/', {
+            'credential': self.assertion_response(challenge),
+        }).status_code, 200)
+        self.refresh_csrf()
+        self.assertEqual(self.client.get('/auth/totp/').status_code, 401)
+        options = self.client.get('/auth/webauthn/reauthenticate/')
+        challenge = options.json()['data']['request_options']['publicKey']['challenge']
+        self.assertEqual(self.post('/auth/webauthn/reauthenticate/', {
+            'credential': self.assertion_response(challenge),
+        }).status_code, 200)
+        setup = self.client.get('/auth/totp/')
+        self.assertEqual(setup.status_code, 404, setup.content)
+        secret = setup.json()['meta']['secret']
+        code = format_hotp_value(hotp_value(secret, int(time.time()) // 30))
+        activated = self.post('/auth/totp/', {'code': code})
+        self.assertEqual(activated.status_code, 200, activated.content)
+        self.assertTrue(Authenticator.objects.filter(
+            user=self.user, type=Authenticator.Type.TOTP,
+        ).exists())
 
     def test_wrong_origin_and_missing_user_verification_fail(self):
         self.enroll()

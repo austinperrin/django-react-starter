@@ -42,6 +42,8 @@ complete journeys, including denied access and changed permissions.
 
 - [x] Support first-time TOTP enrollment for eligible accounts, authentication
   challenges, security-method listing, and recovery code generation.
+- [x] Allow an authenticator app to be added after a security key or passkey,
+  using fresh verification from an existing method.
 - [x] Let users remove an authenticator after fresh verification, subject to
   the required-security-method policy.
 - [x] Allow an existing security key or passkey to complete a sign-in challenge.
@@ -114,8 +116,8 @@ management screen also supports listing, invitations, username updates,
 suspension, and restoration. Grant changes use session-scoped authorization
 from [ADR-0010](../../adr/0010-session-scoped-sensitive-action-verification.md);
 personal security actions request separate confirmation.
-First-time authenticator enrollment is available both to eligible signed-in
-accounts and to accounts restricted until they establish a required method.
+Authenticator enrollment is available to eligible signed-in accounts, including
+those with a passkey, and to accounts restricted until they establish a required method.
 Signed-in accounts can list their methods and generate recovery codes when eligible.
 An existing passkey or security key can complete a sign-in challenge in a
 compatible browser. Personal account security actions and administrator grant

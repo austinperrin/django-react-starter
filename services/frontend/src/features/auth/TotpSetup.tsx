@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Dialog } from '../../components/Dialog'
-import { activateTotp, getTotpSetup, reauthenticatePassword } from './api'
+import { activateTotp, getTotpSetup, reauthenticatePassword, reauthenticateRecovery, reauthenticateWebAuthn, webAuthnError } from './api'
 
-type Props = { onComplete: () => Promise<void>; onCancel?: () => void }
+type Props = { onComplete: () => Promise<void>; onCancel?: () => void; hasMethods?: boolean }
 
-export function TotpSetup({ onComplete, onCancel }: Props) {
-  const [password, setPassword] = useState('')
+export function TotpSetup({ onComplete, onCancel, hasMethods = false }: Props) {
+  const [method, setMethod] = useState(hasMethods ? 'webauthn' : 'password')
+  const [proofValue, setProofValue] = useState('')
   const [code, setCode] = useState('')
   const [secret, setSecret] = useState('')
   const [totpUrl, setTotpUrl] = useState('')
@@ -19,7 +20,8 @@ export function TotpSetup({ onComplete, onCancel }: Props) {
     setBusy(true)
     setError('')
     try {
-      const proof = await reauthenticatePassword(password)
+      const proof = method === 'webauthn' ? await reauthenticateWebAuthn() :
+        await (method === 'recovery' ? reauthenticateRecovery(proofValue.trim()) : reauthenticatePassword(proofValue))
       if (proof.status !== 200) {
         setError(proof.errorMessage ?? 'Identity confirmation failed.')
         return
@@ -31,10 +33,10 @@ export function TotpSetup({ onComplete, onCancel }: Props) {
       }
       setSecret(setup.secret)
       setTotpUrl(setup.totpUrl ?? '')
-    } catch {
-      setError('The account service is unavailable. Try again.')
+    } catch (cause) {
+      setError(method === 'webauthn' ? webAuthnError(cause) : 'The account service is unavailable. Try again.')
     } finally {
-      setPassword('')
+      setProofValue('')
       setBusy(false)
     }
   }
@@ -50,8 +52,8 @@ export function TotpSetup({ onComplete, onCancel }: Props) {
       if (result.status !== 200) {
         setSecret(''); setTotpUrl('')
         setError(result.status === 401
-          ? 'Setup expired. Confirm your password to start again.'
-          : 'The authenticator code could not be verified. Confirm your password to start again.')
+          ? 'Setup expired. Confirm your identity to start again.'
+          : 'The authenticator code could not be verified. Confirm your identity to start again.')
         return
       }
       activated = true
@@ -74,10 +76,14 @@ export function TotpSetup({ onComplete, onCancel }: Props) {
       {error && <p role="alert">{error}</p>}
       {!secret ? (
         <form onSubmit={begin}>
-          <p>Confirm your password to begin setting up your first security method. After enabling it, you will sign in again.</p>
-          <label htmlFor="setup-password">Password</label>
-          <input autoFocus id="setup-password" type="password" autoComplete="current-password" required
-            value={password} onChange={(event) => setPassword(event.target.value)} />
+          <p>Confirm your identity to set up an authenticator. After enabling it, you will sign in again.</p>
+          {hasMethods && <><label htmlFor="setup-method">Confirmation method</label>
+          <select id="setup-method" value={method} onChange={(event) => { setMethod(event.target.value); setProofValue(''); setError('') }}>
+            <option value="webauthn">Security key or passkey</option><option value="recovery">Recovery code</option>
+          </select></>}
+          {method !== 'webauthn' && <><label htmlFor="setup-proof">{method === 'password' ? 'Password' : 'Recovery code'}</label>
+          <input autoFocus id="setup-proof" type={method === 'password' ? 'password' : 'text'} autoComplete={method === 'password' ? 'current-password' : 'one-time-code'} required
+            value={proofValue} onChange={(event) => setProofValue(event.target.value)} /></>}
           <button disabled={busy}>Continue</button>
         </form>
       ) : (
