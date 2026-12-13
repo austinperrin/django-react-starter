@@ -100,11 +100,19 @@ class RoleView(SystemAdministratorView):
             expected = None
             if isinstance(raw, dict) and 'expected' in raw:
                 expected = raw['expected']
-                if (not isinstance(expected, dict) or set(expected) != {'name', 'requires_mfa'}
+                if (not isinstance(expected, dict)
+                        or set(expected) not in ({'name', 'requires_mfa'},
+                                                 {'name', 'requires_mfa', 'permission_ids'})
                         or not isinstance(expected['name'], str)
                         or not expected['name'] or len(expected['name']) > 150
                         or type(expected['requires_mfa']) is not bool):
                     raise GrantError('invalid_expected_role', 400)
+                if 'permission_ids' in expected:
+                    ids = expected['permission_ids']
+                    if (not isinstance(ids, list) or len(ids) > 10000
+                            or any(type(value) is not int or value <= 0 for value in ids)
+                            or len(set(ids)) != len(ids)):
+                        raise GrantError('invalid_expected_role', 400)
                 raw = {key: value for key, value in raw.items() if key != 'expected'}
             data = _role_input(raw, create=False)
             role = update_role(request.user, role_id, expected=expected, **data)

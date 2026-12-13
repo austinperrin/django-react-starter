@@ -352,6 +352,10 @@ export function updateRole(id: number, name: string, requiresMfa: boolean, expec
   return callAccountApi(`roles/${id}/`, 'PATCH', { name, requires_mfa: requiresMfa, expected })
 }
 
+export function updateRolePermissions(id: number, permissionIds: number[], expected: { name: string; requires_mfa: boolean; permission_ids: number[] }): Promise<ApiResult> {
+  return callAccountApi(`roles/${id}/`, 'PATCH', { permission_ids: permissionIds, expected })
+}
+
 export function deleteRole(id: number, expected: { name: string; requires_mfa: boolean; permission_ids: number[] }): Promise<ApiResult> {
   return callAccountApi(`roles/${id}/`, 'DELETE', { expected })
 }

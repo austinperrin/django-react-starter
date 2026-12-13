@@ -146,6 +146,25 @@ class ManagementGrantTests(TestCase):
         })
         self.assertEqual(malformed.status_code, 400)
 
+    def test_role_permission_update_rejects_stale_grants(self):
+        self.login(self.admin)
+        self.reauthenticate()
+        role = Role.objects.get(group__name='Contributor')
+        path = f'/auth/roles/{role.pk}/'
+        expected = {'name': 'Contributor', 'requires_mfa': False, 'permission_ids': []}
+        first = self.request('patch', path, {
+            'permission_ids': [self.permission.pk], 'expected': expected,
+        })
+        self.assertEqual(first.status_code, 200, first.content)
+        stale = self.request('patch', path, {'permission_ids': [], 'expected': expected})
+        self.assertEqual(stale.status_code, 409, stale.content)
+        self.assertEqual(stale.json()['error'], 'stale_role')
+        self.assertEqual(list(role.group.permissions.values_list('pk', flat=True)), [self.permission.pk])
+        malformed = self.request('patch', path, {
+            'permission_ids': [], 'expected': {**expected, 'permission_ids': [True]},
+        })
+        self.assertEqual(malformed.status_code, 400)
+
     def test_role_deletion_rejects_changes_to_reviewed_details(self):
         self.login(self.admin)
         self.reauthenticate()

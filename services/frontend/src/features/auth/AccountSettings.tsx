@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { RecoveryCodes } from './RecoveryCodes'
+import { Dialog } from '../../components/Dialog'
 import {
   changePassword, completeEmailChange, deactivateAccount, reauthenticatePassword,
   reauthenticateRecovery, reauthenticateTotp, requestEmailChange, updateProfile,
@@ -80,11 +81,13 @@ export function AccountSettings({ account, refresh, view, onRecoveryCodesVisibil
   return (
     <section aria-labelledby="settings-heading">
       <h2 id="settings-heading">{view === 'profile' ? 'Profile' : 'Security'}</h2>
-      {error && <p role="alert">{error}</p>}
+      {error && !pending && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
-      {pending && <form onSubmit={confirmIdentity}>
-        <h3>Confirm your identity</h3>
-        <p>Confirm this change with an enrolled security method. Use your password if no method is enrolled.</p>
+      {pending && <Dialog labelledBy="account-verification-heading" busy={busy} onCancel={() => { setPending(null); setProof(''); setError('') }}><form onSubmit={confirmIdentity}>
+        <h3 id="account-verification-heading">Additional verification needed</h3>
+        <p>Verify your identity to continue. Your change has not been saved yet.</p>
+        <p>Use an enrolled security method, or your password if no method is enrolled.</p>
+        {error && <p role="alert">{error}</p>}
         <label htmlFor="proof-type">Confirmation method</label>
         <select id="proof-type" value={proofType} onChange={(event) => { setProofType(event.target.value); setProof('') }}>
           <option value="totp">Authenticator code</option>
@@ -93,9 +96,9 @@ export function AccountSettings({ account, refresh, view, onRecoveryCodesVisibil
         </select>
         <label htmlFor="proof">{proofType === 'password' ? 'Password' : 'Code'}</label>
         <input autoFocus id="proof" type={proofType === 'password' ? 'password' : 'text'} autoComplete={proofType === 'password' ? 'current-password' : 'one-time-code'} required value={proof} onChange={(event) => setProof(event.target.value)} />
-        <button type="submit" disabled={busy}>Confirm and continue</button>
+        <button type="submit" disabled={busy}>Verify and continue</button>
         <button type="button" disabled={busy} onClick={() => { setPending(null); setProof(''); setError('') }}>Cancel</button>
-      </form>}
+      </form></Dialog>}
 
       <div hidden={view !== 'profile'}>
         <p>Email: {account.profile.email ?? 'Not set'}</p>

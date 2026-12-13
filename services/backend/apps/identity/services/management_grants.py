@@ -77,6 +77,8 @@ def update_role(actor, role_id, *, name=None, requires_mfa=None, permission_ids=
             role.group = group
             if expected is not None and (
                 group.name != expected['name'] or role.requires_mfa != expected['requires_mfa']
+                or ('permission_ids' in expected and set(group.permissions.values_list('pk', flat=True))
+                    != set(expected['permission_ids']))
             ):
                 raise GrantError('stale_role', 409)
             changed = False

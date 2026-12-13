@@ -8,11 +8,12 @@ type Page = 'profile' | 'security' | 'administration' | 'roles'
 type Props = {
   account: Extract<AccountState, { kind: 'signed-in' }>
   refresh: () => Promise<void>
+  refreshAfterGrant: () => Promise<void>
   recoveryCodesVisible: boolean
   onRecoveryCodesVisibilityChange: (visible: boolean) => void
 }
 
-export function SignedInWorkspace({ account, refresh, recoveryCodesVisible, onRecoveryCodesVisibilityChange }: Props) {
+export function SignedInWorkspace({ account, refresh, refreshAfterGrant, recoveryCodesVisible, onRecoveryCodesVisibilityChange }: Props) {
   const [page, setPage] = useState<Page>('profile')
   const [canManage, setCanManage] = useState(false)
   const [canManageRoles, setCanManageRoles] = useState(false)
@@ -64,7 +65,7 @@ export function SignedInWorkspace({ account, refresh, recoveryCodesVisible, onRe
         <AccountSettings account={account} refresh={refresh} view={page === 'security' ? 'security' : 'profile'} onRecoveryCodesVisibilityChange={onRecoveryCodesVisibilityChange} />
       </div>
       {page === 'administration' && canManage && <AccountManagement currentUserId={account.user.id} onAccessDenied={accessDenied} />}
-      {page === 'roles' && canManageRoles && <RoleManagement onAccessDenied={roleAccessDenied} />}
+      {page === 'roles' && canManageRoles && <RoleManagement currentUserId={account.user.id} onAccessDenied={roleAccessDenied} refreshSession={refreshAfterGrant} />}
     </>
   )
 }

@@ -113,7 +113,7 @@ export function AccountRoles({ accountId, email, onClose, onDenied }: Props) {
     try {
       const confirm = confirmationMethod === 'recovery' ? reauthenticateRecovery
         : confirmationMethod === 'password' ? reauthenticatePassword : reauthenticateTotp
-      const proof = await confirm(confirmationCode.trim())
+      const proof = await confirm(confirmationMethod === 'password' ? confirmationCode : confirmationCode.trim())
       if (proof.status !== 200) {
         setError(proof.errorMessage ?? 'Identity confirmation failed. Try again.')
         return
@@ -135,7 +135,7 @@ export function AccountRoles({ accountId, email, onClose, onDenied }: Props) {
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       {!roles && !error && <p role="status">Loading roles…</p>}
-      {roles && <form onSubmit={save}>
+      {roles && !needsConfirmation && <form onSubmit={save}>
         <p>You may be asked to confirm your identity when saving changes.</p>
         <fieldset disabled={busy || needsConfirmation}>
           <legend>Account roles</legend>
@@ -150,8 +150,8 @@ export function AccountRoles({ accountId, email, onClose, onDenied }: Props) {
         {selected.length > 200 && <p role="alert">At most 200 roles can be assigned to an account.</p>}
       </form>}
       {needsConfirmation && <form onSubmit={confirmAndSave}>
-        <h4>Confirm your identity</h4>
-        <p>Confirm to save this change and authorize grant management in this session for one hour.</p>
+        <h4>Additional verification needed</h4>
+        <p>Verify your identity to save these roles. Your changes have not been saved yet.</p>
         <label htmlFor="grant-confirmation-method">Confirmation method</label>
         <select id="grant-confirmation-method" value={confirmationMethod} onChange={(event) => { setConfirmationMethod(event.target.value); setConfirmationCode('') }}>
           <option value="totp">Authenticator code</option>
@@ -160,10 +160,11 @@ export function AccountRoles({ accountId, email, onClose, onDenied }: Props) {
         </select>
         <label htmlFor="grant-confirmation">{confirmationMethod === 'password' ? 'Password' : 'Code'}</label>
         <input autoFocus id="grant-confirmation" type={confirmationMethod === 'password' ? 'password' : 'text'} autoComplete={confirmationMethod === 'password' ? 'current-password' : 'one-time-code'} required value={confirmationCode} onChange={(event) => setConfirmationCode(event.target.value)} />
-        <button type="submit" disabled={busy}>Confirm and save roles</button>
-        <button type="button" disabled={busy} onClick={() => { setNeedsConfirmation(false); setConfirmationCode(''); setError('') }}>Cancel</button>
+        <button type="submit" disabled={busy}>Verify and save roles</button>
+        <button type="button" disabled={busy} onClick={() => { setNeedsConfirmation(false); setConfirmationCode(''); setError('') }}>Back to editing</button>
+        <button type="button" disabled={busy} onClick={onClose}>Cancel</button>
       </form>}
-      <button type="button" disabled={busy} onClick={onClose}>Close</button>
+      {!needsConfirmation && <button type="button" disabled={busy} onClick={onClose}>Close</button>}
     </section></Dialog>
   )
 }

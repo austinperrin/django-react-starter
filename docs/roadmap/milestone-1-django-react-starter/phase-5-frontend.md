@@ -54,8 +54,10 @@ complete journeys, including denied access and changed permissions.
 - [x] Edit role names and security-method requirements with stale-data checks.
 - [x] Delete eligible roles with confirmation, protected-role checks, and
   stale-data handling.
-- [ ] Add permission assignment and other grant management views with
-  appropriate authorization and stale-data handling.
+- [x] Assign permissions to roles with session authorization and stale-data
+  handling.
+- [ ] Add remaining direct permission and administrator grant management
+  views with appropriate authorization and stale-data handling.
 
 ### 5. Verification
 
@@ -87,10 +89,11 @@ email verification, password recovery, account settings, identity confirmation,
 deactivation, and reactivation are implemented on the branch. Email-first
 registration replaces the prior password-first signup flow as recorded in
 [ADR-0009](../../adr/0009-email-first-registration.md). Administrator
-permission management, broader factor management, and phase-level
+direct permission and administrator grant management, broader factor
+management, and phase-level
 verification remain. Administrators can list and create roles with an optional
 security-method requirement, edit those fields, inspect current permissions,
-and delete eligible roles; new roles
+assign permissions, and delete eligible roles; new roles
 start without permissions. The seed data
 uses four domain-neutral example roles, with Viewer as the default. The current
 work also supports assigning existing roles to

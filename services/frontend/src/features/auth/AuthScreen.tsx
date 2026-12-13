@@ -447,7 +447,14 @@ export function AuthScreen() {
       )}
 
       {account?.kind === 'signed-in' && (
-        <SignedInWorkspace account={account} refresh={async () => setAccount(await loadAccountState())} recoveryCodesVisible={recoveryCodesVisible} onRecoveryCodesVisibilityChange={setRecoveryCodesVisible} />
+        <SignedInWorkspace account={account} refresh={async () => setAccount(await loadAccountState())} refreshAfterGrant={async () => {
+          const state = await loadAccountState()
+          setAccount(state)
+          if (state.kind === 'signed-out') {
+            setMode('signin')
+            setNotice('Your session ended because your access changed. Sign in again to continue.')
+          }
+        }} recoveryCodesVisible={recoveryCodesVisible} onRecoveryCodesVisibilityChange={setRecoveryCodesVisible} />
       )}
       {account?.kind === 'restricted' && (
         <>

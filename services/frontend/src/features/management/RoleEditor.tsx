@@ -45,7 +45,7 @@ export function RoleEditor({ roleId, onDenied, onClose, onSaved }: Props) {
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy || !name.trim() || stale) return
-    if (!window.confirm('Changing a role signs out accounts assigned to it. Continue?')) return
+    if (!window.confirm('Saving signs out accounts assigned to this role. If you are assigned to it, you will need to sign in again after saving. Continue?')) return
     setBusy(true); setError('')
     try { await saveRole() } catch { setError('The role service is unavailable. Check the role before trying again.') }
     finally { setBusy(false) }
@@ -79,14 +79,15 @@ export function RoleEditor({ roleId, onDenied, onClose, onSaved }: Props) {
       <button type="button" disabled={busy} onClick={onClose}>Cancel</button>
     </form>}
     {confirming && <form onSubmit={confirm}>
-      <h4>Confirm your identity</h4>
-      <p>Confirm to save this role and authorize grant management in this session for one hour.</p>
+      <h3>Additional verification needed</h3>
+      <p>Verify your identity to save this role. Your changes have not been saved yet.</p>
       <label htmlFor="edit-role-method">Confirmation method</label>
       <select id="edit-role-method" value={method} onChange={(event) => { setMethod(event.target.value); setProof('') }}><option value="totp">Authenticator code</option><option value="recovery">Recovery code</option><option value="password">Password</option></select>
       <label htmlFor="edit-role-proof">{method === 'password' ? 'Password' : 'Code'}</label>
       <input autoFocus id="edit-role-proof" type={method === 'password' ? 'password' : 'text'} autoComplete={method === 'password' ? 'current-password' : 'one-time-code'} required value={proof} onChange={(event) => setProof(event.target.value)} />
-      <button type="submit" disabled={busy}>Confirm and save role</button>
+      <button type="submit" disabled={busy}>Verify and save role</button>
       <button type="button" disabled={busy} onClick={() => { setConfirming(false); setProof(''); setError('') }}>Back to editing</button>
+      <button type="button" disabled={busy} onClick={onClose}>Cancel</button>
     </form>}
     {!original && <button type="button" disabled={busy} onClick={onClose}>Back to roles</button>}
   </section></Dialog>

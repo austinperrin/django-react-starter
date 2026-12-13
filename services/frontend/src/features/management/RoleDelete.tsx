@@ -77,14 +77,15 @@ export function RoleDelete({ roleId, onDenied, onClose, onDeleted }: Props) {
       <button type="button" autoFocus disabled={busy} onClick={onClose}>Cancel</button>
     </form>}
     {confirming && <form onSubmit={confirm}>
-      <h3>Confirm your identity</h3>
-      <p>Confirm to delete this role and authorize grant management in this session for one hour.</p>
+      <h3>Additional verification needed</h3>
+      <p>Verify your identity to delete this role. It has not been deleted yet.</p>
       <label htmlFor="delete-role-method">Confirmation method</label>
       <select id="delete-role-method" value={method} onChange={(event) => { setMethod(event.target.value); setProof('') }}><option value="totp">Authenticator code</option><option value="recovery">Recovery code</option><option value="password">Password</option></select>
       <label htmlFor="delete-role-proof">{method === 'password' ? 'Password' : 'Code'}</label>
       <input autoFocus id="delete-role-proof" type={method === 'password' ? 'password' : 'text'} autoComplete={method === 'password' ? 'current-password' : 'one-time-code'} required value={proof} onChange={(event) => setProof(event.target.value)} />
-      <button type="submit" disabled={busy}>Confirm and delete role</button>
+      <button type="submit" disabled={busy}>Verify and delete role</button>
       <button type="button" disabled={busy} onClick={() => { setConfirming(false); setProof(''); setError('') }}>Back to deletion</button>
+      <button type="button" disabled={busy} onClick={onClose}>Cancel</button>
     </form>}
     {!role && <button type="button" disabled={busy} onClick={onClose}>Close</button>}
   </section></Dialog>

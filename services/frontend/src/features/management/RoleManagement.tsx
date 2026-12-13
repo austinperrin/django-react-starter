@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { RoleEditor } from './RoleEditor'
 import { RoleDelete } from './RoleDelete'
+import { RolePermissions } from './RolePermissions'
 import { Dialog } from '../../components/Dialog'
 import { authorizeGrantChanges, createRole, getPermissions, getRole, getRolePage, reauthenticatePassword, reauthenticateRecovery, reauthenticateTotp } from '../auth/api'
 
 type Role = { id: number; name: string; isDefault: boolean; requiresMfa: boolean; permissionCount: number }
-type Props = { onAccessDenied: () => void }
+type Props = { currentUserId: string; onAccessDenied: () => void; refreshSession: () => Promise<void> }
 
 function readRoles(value: unknown): Role[] {
   if (!Array.isArray(value)) throw new Error('Invalid role list')
@@ -20,7 +21,7 @@ function readRoles(value: unknown): Role[] {
   })
 }
 
-export function RoleManagement({ onAccessDenied }: Props) {
+export function RoleManagement({ currentUserId, onAccessDenied, refreshSession }: Props) {
   const [roles, setRoles] = useState<Role[]>([])
   const [nextId, setNextId] = useState<number | null>(null)
   const [loaded, setLoaded] = useState(false)
@@ -35,6 +36,7 @@ export function RoleManagement({ onAccessDenied }: Props) {
   const [details, setDetails] = useState<{ name: string; permissions: string[] } | null>(null)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [deletingId, setDeletingId] = useState<number | null>(null)
+  const [permissionsId, setPermissionsId] = useState<number | null>(null)
 
   useEffect(() => {
     let active = true
@@ -133,7 +135,7 @@ export function RoleManagement({ onAccessDenied }: Props) {
 
   return <section aria-labelledby="manage-roles-heading">
     <h2 id="manage-roles-heading">Manage roles</h2>
-    {error && <p role="alert">{error}</p>}
+    {error && !confirming && <p role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     <form onSubmit={create}>
       <h3>Create a role</h3>
@@ -146,25 +148,29 @@ export function RoleManagement({ onAccessDenied }: Props) {
       </label>
       <button type="submit" disabled={busy || confirming}>Create role</button>
     </form>
-    {confirming && <form onSubmit={confirm}>
-      <h3>Confirm your identity</h3>
-      <p>Confirm to create this role and authorize grant management in this session for one hour.</p>
+    {confirming && <Dialog labelledBy="create-role-verification-heading" busy={busy} onCancel={() => { setConfirming(false); setProof(''); setError('') }}><form onSubmit={confirm}>
+      <h3 id="create-role-verification-heading">Additional verification needed</h3>
+      <p>Verify your identity to create this role. It has not been created yet.</p>
+      {error && <p role="alert">{error}</p>}
       <label htmlFor="role-confirm-method">Confirmation method</label>
       <select id="role-confirm-method" value={method} onChange={(event) => { setMethod(event.target.value); setProof('') }}>
         <option value="totp">Authenticator code</option><option value="recovery">Recovery code</option><option value="password">Password</option>
       </select>
       <label htmlFor="role-confirm-proof">{method === 'password' ? 'Password' : 'Code'}</label>
       <input autoFocus id="role-confirm-proof" type={method === 'password' ? 'password' : 'text'} autoComplete={method === 'password' ? 'current-password' : 'one-time-code'} required value={proof} onChange={(event) => setProof(event.target.value)} />
-      <button type="submit" disabled={busy}>Confirm and create role</button>
+      <button type="submit" disabled={busy}>Verify and create role</button>
       <button type="button" disabled={busy} onClick={() => { setConfirming(false); setProof(''); setError('') }}>Cancel</button>
-    </form>}
+    </form></Dialog>}
     <h3 id="roles-table-heading">Roles</h3>
     <p>Role names do not grant permissions by themselves. System administrator access is managed separately.</p>
     {!loaded && !error && <p role="status">Loading roles…</p>}
     {loaded && (roles.length === 0 ? <p>No roles are available.</p> : <div className="account-table-scroll" role="region" aria-labelledby="roles-table-heading" tabIndex={0}>
       <table className="account-table" aria-labelledby="roles-table-heading"><thead><tr><th scope="col">Name</th><th scope="col">Security method</th><th scope="col">Permissions</th><th scope="col">Default</th><th scope="col">Actions</th></tr></thead>
-        <tbody>{roles.map((role) => <tr key={role.id}><th scope="row">{role.name}</th><td>{role.requiresMfa ? 'Required' : 'Optional'}</td><td>{role.permissionCount}</td><td>{role.isDefault ? 'Yes' : 'No'}</td><td><div className="account-actions"><button type="button" disabled={busy} aria-label={`View permissions for ${role.name}`} onClick={() => void inspectRole(role.id)}>View permissions</button><button type="button" disabled={busy} aria-label={`Edit ${role.name}`} onClick={() => { setDetails(null); setError(''); setNotice(''); setEditingId(role.id) }}>Edit role</button>{!role.isDefault && <button type="button" disabled={busy} aria-label={`Delete ${role.name}`} onClick={() => { setError(''); setNotice(''); setDeletingId(role.id) }}>Delete role</button>}</div></td></tr>)}</tbody>
+        <tbody>{roles.map((role) => <tr key={role.id}><th scope="row">{role.name}</th><td>{role.requiresMfa ? 'Required' : 'Optional'}</td><td>{role.permissionCount}</td><td>{role.isDefault ? 'Yes' : 'No'}</td><td><div className="account-actions"><button type="button" disabled={busy} aria-label={`View permissions for ${role.name}`} onClick={() => void inspectRole(role.id)}>View permissions</button><button type="button" disabled={busy} aria-label={`Edit permissions for ${role.name}`} onClick={() => { setError(''); setNotice(''); setPermissionsId(role.id) }}>Edit permissions</button><button type="button" disabled={busy} aria-label={`Edit ${role.name}`} onClick={() => { setDetails(null); setError(''); setNotice(''); setEditingId(role.id) }}>Edit role</button>{!role.isDefault && <button type="button" disabled={busy} aria-label={`Delete ${role.name}`} onClick={() => { setError(''); setNotice(''); setDeletingId(role.id) }}>Delete role</button>}</div></td></tr>)}</tbody>
       </table></div>)}
+    {permissionsId !== null && <RolePermissions key={permissionsId} roleId={permissionsId} currentUserId={currentUserId} onDenied={onAccessDenied}
+      onClose={() => setPermissionsId(null)}
+      onSaved={() => { setPermissionsId(null); setNotice('Role permissions updated.'); void refreshSession().then(() => reload()).catch(() => setError('Permissions were updated, but the account or role list could not be refreshed.')) }} />}
     {deletingId !== null && <RoleDelete key={deletingId} roleId={deletingId} onDenied={onAccessDenied}
       onClose={() => setDeletingId(null)}
       onDeleted={() => { setDeletingId(null); setNotice('Role deleted.'); void reload().catch(() => setError('The role was deleted, but the list could not be refreshed.')) }} />}
