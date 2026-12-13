@@ -35,8 +35,8 @@ complete journeys, including denied access and changed permissions.
 ### 2. Account journeys
 
 - [x] Add email-first registration, verification, password recovery, and sign-in.
-- [x] Add account settings, deactivation, and verified reactivation. Explain
-  when an administrator must restore a suspended account.
+- [x] Add account settings, deactivation, and verified reactivation. Confirm
+  new passwords and explain when an administrator must restore a suspended account.
 
 ### 3. Security methods
 

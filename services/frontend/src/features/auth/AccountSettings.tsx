@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { RecoveryCodes } from './RecoveryCodes'
 import { SecurityMethods } from './SecurityMethods'
 import { Dialog } from '../../components/Dialog'
@@ -29,6 +29,9 @@ export function AccountSettings({ account, refresh, onSecurityChangeComplete, vi
   const [email, setEmail] = useState('')
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [passwordError, setPasswordError] = useState('')
+  const confirmPasswordRef = useRef<HTMLInputElement>(null)
   const [proof, setProof] = useState('')
   const [proofType, setProofType] = useState('totp')
   const [pending, setPending] = useState<{ action: () => Promise<ApiResult>; success: string } | null>(null)
@@ -63,6 +66,20 @@ export function AccountSettings({ account, refresh, onSecurityChangeComplete, vi
     try { await execute(action, success) }
     catch { setError('The account service is unavailable. Try again.') }
     finally { setBusy(false) }
+  }
+
+  function submitPasswordChange(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy) return
+    if (newPassword !== confirmPassword) {
+      setPasswordError('The new passwords do not match.')
+      setConfirmPassword('')
+      confirmPasswordRef.current?.focus()
+      return
+    }
+    setPasswordError('')
+    void run(() => changePassword(currentPassword, newPassword), 'Password changed. Sign in again.')
+    setCurrentPassword(''); setNewPassword(''); setConfirmPassword('')
   }
 
   async function confirmIdentity(event: FormEvent<HTMLFormElement>) {
@@ -126,11 +143,14 @@ export function AccountSettings({ account, refresh, onSecurityChangeComplete, vi
       </div>
       <div hidden={view !== 'security'}>
         <h3>Change password</h3>
-        <form onSubmit={(event) => { event.preventDefault(); void run(() => changePassword(currentPassword, newPassword), 'Password changed. Sign in again.'); setCurrentPassword(''); setNewPassword('') }}>
+        <form onSubmit={submitPasswordChange}>
           <label htmlFor="current-password">Current password</label>
           <input id="current-password" type="password" autoComplete="current-password" required value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} />
           <label htmlFor="new-password">New password</label>
-          <input id="new-password" type="password" autoComplete="new-password" required value={newPassword} onChange={(event) => setNewPassword(event.target.value)} />
+          <input id="new-password" type="password" autoComplete="new-password" required value={newPassword} onChange={(event) => { setNewPassword(event.target.value); setPasswordError('') }} />
+          <label htmlFor="confirm-new-password">Confirm new password</label>
+          <input ref={confirmPasswordRef} id="confirm-new-password" type="password" autoComplete="new-password" required value={confirmPassword} aria-invalid={passwordError ? true : undefined} aria-describedby={passwordError ? 'confirm-password-error' : undefined} onChange={(event) => { setConfirmPassword(event.target.value); setPasswordError('') }} />
+          {passwordError && <p id="confirm-password-error" role="alert">{passwordError}</p>}
           <button disabled={busy}>Change password</button>
         </form>
         <SecurityMethods onChangeComplete={onSecurityChangeComplete} />
