@@ -20,7 +20,7 @@ complete journeys, including denied access and changed permissions.
 | :--- | :--- | :--- |
 | 1. Application foundation | Frontend, API proxy, and session states | Implemented; final verification pending |
 | 2. Account journeys | Registration, recovery, sign-in, and self-service | Implemented; final verification pending |
-| 3. Security methods | Required enrollment, challenges, and recovery | Partial; broader factor management remains |
+| 3. Security methods | Required enrollment, challenges, and recovery | In progress; review improvements pending |
 | 4. Administration | Account, role, and permission management | Implemented; final verification pending |
 | 5. Verification | Clean setup and complete browser journeys | Pending |
 
@@ -55,7 +55,14 @@ complete journeys, including denied access and changed permissions.
   confirmation.
 - [x] Display security key and passkey names and allow removal after fresh
   confirmation, subject to the required-security-method policy.
-- [ ] Complete remaining factor management and browser verification.
+- [ ] Show usable confirmation methods and select an appropriate default in
+  personal and administrator flows.
+- [ ] Explain disabled methods and guide users through recovery and replacement;
+  verify recovery for a required account with no usable method.
+- [ ] Encourage users to save recovery codes or add another method after their
+  first enrollment.
+- [ ] Enable and verify account notifications for security-method additions and
+  removals, including guidance for unexpected changes.
 
 ### 4. Administration
 
@@ -76,8 +83,22 @@ complete journeys, including denied access and changed permissions.
 
 ### 5. Verification
 
-- [ ] Complete focused frontend tests, clean installation, type checks, lint,
-  build, and end-to-end browser verification of the supported journeys.
+- [x] Run focused frontend tests, type checks, lint, and build during development.
+- [ ] Verify a clean frontend installation with the documented Node version and
+  rerun the frontend checks.
+- [ ] Review the supported account, security-method, and administrator journeys
+  in the browser, including denied and cancelled actions.
+
+### Security-method follow-ups
+
+These improvements are recorded for later prioritization and are not Phase 5
+exit criteria:
+
+- [ ] Offer a passkey as the first method for an account restricted pending
+  required enrollment.
+- [ ] Allow users to rename enrolled security keys and passkeys.
+- [ ] Decide and document passkey browser support and improve fallback guidance.
+- [ ] Explain recovery-code consumption when a subsequent action fails.
 
 ## Review Checklist
 
@@ -103,9 +124,8 @@ local API proxy, session and MFA challenge screens, email-first registration,
 email verification, password recovery, account settings, identity confirmation,
 deactivation, and reactivation are implemented on the branch. Email-first
 registration replaces the prior password-first signup flow as recorded in
-[ADR-0009](../../adr/0009-email-first-registration.md). Administrator
-broader factor management and phase-level
-verification remain. Administrators can list and create roles with an optional
+[ADR-0009](../../adr/0009-email-first-registration.md). Administrators can list
+and create roles with an optional
 security-method requirement, edit those fields, inspect current permissions,
 assign permissions, and delete eligible roles; new roles
 start without permissions. The seed data
@@ -122,10 +142,16 @@ Signed-in accounts can list their methods and generate recovery codes when eligi
 An existing passkey or security key can complete a sign-in challenge in a
 compatible browser. Personal account security actions and administrator grant
 changes also accept passkey confirmation. Signed-in users can enroll and remove
-named security keys and passkeys; remaining factor management and browser
-verification remain.
-The phase is not complete until its exit
-criteria are reviewed and supported by evidence.
+named security keys and passkeys. A security-method review identified the
+remaining improvements listed above. Focused frontend checks and backend identity
+tests have passed during development. On 2026-12-13, a fresh dependency install
+and all frontend checks passed in an isolated service copy using Node 24, which
+is outside the declared Node 26 range. The frontend and its local account proxy
+responded, and the repository did not track frontend dependency or build
+directories. A clean install with the documented Node 26 remains unverified:
+the development Mac runs macOS 12.7.6 and the Node 26 binary failed to start;
+Node 26 requires macOS 13.5 or later. Clean-install checks and complete browser review remain
+before the phase exit criteria can be marked complete.
 
 ## Related Documents
 
