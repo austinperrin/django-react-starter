@@ -22,12 +22,23 @@ delivered backend and frontend together.
   independently.
 - [ ] Add local agent instructions for backend and frontend only where they
   specialize repository-wide guidance.
+- [ ] Review and squash backend migrations into initial baselines for each
+  domain before adoption. Account for migration dependencies and any existing
+  development databases before replacing migration history.
+- [ ] Decide whether baseline seed data belongs in migrations or in separate
+  environment-specific seed scripts. Define how required data is provisioned
+  and how optional development or test data stays out of other environments.
 
 ## Review Checklist
 
 - [ ] Verify local and hosted checks on a pull request.
 - [ ] Confirm required GitHub checks match actual job names and settings.
 - [ ] Review dependency update coverage and operational instructions.
+- [ ] Verify a fresh database builds from the consolidated domain baselines,
+  required seed data is available, and any selected development-database
+  transition works without unintended data loss.
+- [ ] Verify seed provisioning is repeatable where required and keeps each
+  environment's data separate according to the chosen approach.
 
 ## Exit Criteria
 
