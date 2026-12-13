@@ -342,6 +342,18 @@ export async function getRolePage(afterId = 0): Promise<ApiResult> {
   return { status: response.status, data: await readJson(response) }
 }
 
+export async function getRole(id: number): Promise<ApiResult> {
+  const response = await fetch(`${AUTH_PATH}roles/${id}/`, { credentials: 'same-origin', cache: 'no-store' })
+  if (response.status >= 500) throw new Error('The service is unavailable.')
+  return { status: response.status, data: await readJson(response) }
+}
+
+export async function getPermissions(offset = 0): Promise<ApiResult> {
+  const response = await fetch(`${AUTH_PATH}permissions/?offset=${offset}`, { credentials: 'same-origin', cache: 'no-store' })
+  if (response.status >= 500) throw new Error('The service is unavailable.')
+  return { status: response.status, data: await readJson(response) }
+}
+
 export function createRole(name: string, requiresMfa: boolean): Promise<ApiResult> {
   return callAccountApi('roles/', 'POST', { name, requires_mfa: requiresMfa })
 }

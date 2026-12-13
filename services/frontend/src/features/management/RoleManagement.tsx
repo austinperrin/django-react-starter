@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { authorizeGrantChanges, createRole, getRolePage, reauthenticatePassword, reauthenticateRecovery, reauthenticateTotp } from '../auth/api'
+import { authorizeGrantChanges, createRole, getPermissions, getRole, getRolePage, reauthenticatePassword, reauthenticateRecovery, reauthenticateTotp } from '../auth/api'
 
 type Role = { id: number; name: string; isDefault: boolean; requiresMfa: boolean; permissionCount: number }
 type Props = { onAccessDenied: () => void }
@@ -29,6 +29,7 @@ export function RoleManagement({ onAccessDenied }: Props) {
   const [proof, setProof] = useState('')
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
+  const [details, setDetails] = useState<{ name: string; permissions: string[] } | null>(null)
 
   useEffect(() => {
     let active = true
@@ -51,6 +52,39 @@ export function RoleManagement({ onAccessDenied }: Props) {
     setRoles((current) => afterId ? [...current, ...rows] : rows)
     setLoaded(true)
     setNextId(typeof result.data.next_id === 'number' ? result.data.next_id : null)
+  }
+
+  async function inspectRole(id: number) {
+    if (busy) return
+    setBusy(true); setError(''); setDetails(null)
+    try {
+      const role = await getRole(id)
+      if (role.status === 401 || role.status === 403) { onAccessDenied(); return }
+      if (role.status === 404) { setError('This role is no longer available. Reload the list.'); return }
+      if (role.status !== 200 || typeof role.data.name !== 'string' || !Array.isArray(role.data.permission_ids) ||
+          !role.data.permission_ids.every((value: unknown) => Number.isSafeInteger(value))) throw new Error('Invalid role')
+      const wanted = new Set<number>(role.data.permission_ids)
+      const permissions: string[] = []
+      let offset = 0
+      while (wanted.size) {
+        const page = await getPermissions(offset)
+        if (page.status === 401 || page.status === 403) { onAccessDenied(); return }
+        if (page.status !== 200 || !Array.isArray(page.data.permissions)) throw new Error('Permissions unavailable')
+        for (const value of page.data.permissions) {
+          if (!value || typeof value !== 'object') throw new Error('Invalid permission')
+          const item = value as Record<string, unknown>
+          if (!Number.isSafeInteger(item.id) || typeof item.name !== 'string' || typeof item.app_label !== 'string' || typeof item.codename !== 'string') throw new Error('Invalid permission')
+          if (wanted.delete(item.id as number)) permissions.push(`${item.name} (${item.app_label}.${item.codename})`)
+        }
+        if (page.data.next_offset === null) break
+        const next = page.data.next_offset
+        if (typeof next !== 'number' || !Number.isSafeInteger(next) || next <= offset) throw new Error('Invalid pagination')
+        offset = next
+      }
+      if (wanted.size) throw new Error('Permissions changed')
+      setDetails({ name: role.data.name, permissions: permissions.sort((a, b) => a.localeCompare(b)) })
+    } catch { setError('Role permissions could not be loaded. Try again.') }
+    finally { setBusy(false) }
   }
 
   async function submitRole() {
@@ -123,9 +157,14 @@ export function RoleManagement({ onAccessDenied }: Props) {
     <p>Role names do not grant permissions by themselves. System administrator access is managed separately.</p>
     {!loaded && !error && <p role="status">Loading roles…</p>}
     {loaded && (roles.length === 0 ? <p>No roles are available.</p> : <div className="account-table-scroll" role="region" aria-labelledby="roles-table-heading" tabIndex={0}>
-      <table className="account-table" aria-labelledby="roles-table-heading"><thead><tr><th scope="col">Name</th><th scope="col">Security method</th><th scope="col">Permissions</th><th scope="col">Default</th></tr></thead>
-        <tbody>{roles.map((role) => <tr key={role.id}><th scope="row">{role.name}</th><td>{role.requiresMfa ? 'Required' : 'Optional'}</td><td>{role.permissionCount}</td><td>{role.isDefault ? 'Yes' : 'No'}</td></tr>)}</tbody>
+      <table className="account-table" aria-labelledby="roles-table-heading"><thead><tr><th scope="col">Name</th><th scope="col">Security method</th><th scope="col">Permissions</th><th scope="col">Default</th><th scope="col">Actions</th></tr></thead>
+        <tbody>{roles.map((role) => <tr key={role.id}><th scope="row">{role.name}</th><td>{role.requiresMfa ? 'Required' : 'Optional'}</td><td>{role.permissionCount}</td><td>{role.isDefault ? 'Yes' : 'No'}</td><td><button type="button" disabled={busy} aria-label={`View permissions for ${role.name}`} onClick={() => void inspectRole(role.id)}>View permissions</button></td></tr>)}</tbody>
       </table></div>)}
+    {details && <section aria-labelledby="role-permissions-heading">
+      <h3 id="role-permissions-heading">Permissions for {details.name}</h3>
+      {details.permissions.length ? <ul>{details.permissions.map((permission) => <li key={permission}>{permission}</li>)}</ul> : <p>This role has no permissions.</p>}
+      <button type="button" onClick={() => setDetails(null)}>Close</button>
+    </section>}
     {nextId !== null && <button type="button" disabled={busy} onClick={() => { setBusy(true); void reload(nextId).catch(() => setError('More roles could not be loaded.')).finally(() => setBusy(false)) }}>Load more</button>}
   </section>
 }

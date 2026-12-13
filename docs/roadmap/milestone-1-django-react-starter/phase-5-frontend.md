@@ -11,23 +11,53 @@ accounts and access grants through the local API.
 **Prerequisites:** [Phase 3](phase-3-backend.md) provides the API boundary and
 [Phase 4](phase-4-identity-authorization.md) provides session and permission behavior.
 
+## Delivery Order
+
+Each group delivers a reviewable part of the frontend. The final review covers
+complete journeys, including denied access and changed permissions.
+
+| Group | Outcome | Status |
+| :--- | :--- | :--- |
+| 1. Application foundation | Frontend, API proxy, and session states | Implemented; final verification pending |
+| 2. Account journeys | Registration, recovery, sign-in, and self-service | Implemented; final verification pending |
+| 3. Security methods | Required enrollment, challenges, and recovery | Partial; broader factor management remains |
+| 4. Administration | Account, role, and permission management | Partial; grant management remains |
+| 5. Verification | Clean setup and complete browser journeys | Pending |
+
 ## Development Checklist
 
-- [ ] Add the React/Vite application, package manifest, committed lockfile,
-  and a minimal replaceable starter view.
-- [ ] Configure local API access according to the approved architecture.
-- [ ] Add sign-in, sign-out, current-user, and denied-access states. Use frontend
-  permission hints for navigation while the API remains the authority.
-- [ ] Add registration, email-verification, password-recovery, account settings,
-  voluntary deactivation, and verified reactivation flows. Explain when an
-  administrator must restore a suspended account without disclosing account
-  existence through public responses.
-- [ ] Add management views for users, groups, and permission assignments. Show
-  administrator suspension and restoration. Show actions according to
-  API-provided capabilities and handle denied or stale permissions without
-  exposing protected data.
-- [ ] Add focused frontend tests, type checks, linting, and build verification.
-- [ ] Document frontend structure and development commands.
+### 1. Application foundation
+
+- [x] Add the React/Vite application, package manifest, and lockfile.
+- [x] Configure local API access and handle signed-in, signed-out, and denied states.
+- [x] Document frontend structure and development commands.
+
+### 2. Account journeys
+
+- [x] Add email-first registration, verification, password recovery, and sign-in.
+- [x] Add account settings, deactivation, and verified reactivation. Explain
+  when an administrator must restore a suspended account.
+
+### 3. Security methods
+
+- [x] Support required TOTP enrollment, authentication challenges, and recovery
+  code generation for eligible accounts.
+- [ ] Add broader factor management and passkey ceremonies.
+
+### 4. Administration
+
+- [x] Add account listing, invitations, username changes, suspension, and
+  restoration with backend-enforced access checks.
+- [x] List and create roles and assign existing roles to accounts, handling
+  session confirmation and concurrent assignment changes.
+- [x] Show a selected role’s current permissions by name.
+- [ ] Add role editing and deletion, permission assignment, and other grant
+  management views with appropriate authorization and stale-data handling.
+
+### 5. Verification
+
+- [ ] Complete focused frontend tests, clean installation, type checks, lint,
+  build, and end-to-end browser verification of the supported journeys.
 
 ## Review Checklist
 
@@ -56,7 +86,8 @@ registration replaces the prior password-first signup flow as recorded in
 [ADR-0009](../../adr/0009-email-first-registration.md). Administrator
 role editing, permission management, broader factor management, and phase-level
 verification remain. Administrators can list and create roles with an optional
-security-method requirement; new roles start without permissions. The seed data
+security-method requirement and inspect their current permissions; new roles
+start without permissions. The seed data
 uses four domain-neutral example roles, with Viewer as the default. The current
 work also supports assigning existing roles to
 accounts with a server-side check against concurrent changes. The account
