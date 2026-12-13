@@ -253,3 +253,30 @@
   margin: 0;
   accent-color: var(--color-primary);
 }
+
+.app-shell dialog {
+  width: min(32rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  padding: 1.5rem;
+  border: 1px solid var(--color-outline);
+  border-radius: var(--radius-card);
+  color: var(--color-text);
+  background: var(--color-surface);
+  box-shadow: 0 1rem 3rem rgb(32 30 48 / 24%);
+  overflow-y: auto;
+}
+
+.app-shell dialog::backdrop {
+  background: rgb(24 22 32 / 55%);
+}
+
+.app-shell dialog section {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.app-shell dialog h2,
+.app-shell dialog h3 {
+  margin-top: 0;
+}

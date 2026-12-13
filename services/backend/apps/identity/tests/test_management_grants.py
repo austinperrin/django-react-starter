@@ -122,6 +122,30 @@ class ManagementGrantTests(TestCase):
             actor_id=self.admin.pk,
         ).exists())
 
+    def test_role_edit_rejects_stale_expected_values(self):
+        self.login(self.admin)
+        self.reauthenticate()
+        role = Role.objects.get(group__name='Manager')
+        path = f'/auth/roles/{role.pk}/'
+        first = self.request('patch', path, {
+            'name': 'Team Manager', 'requires_mfa': True,
+            'expected': {'name': 'Manager', 'requires_mfa': False},
+        })
+        self.assertEqual(first.status_code, 200, first.content)
+        stale = self.request('patch', path, {
+            'name': 'Other Manager', 'requires_mfa': False,
+            'expected': {'name': 'Manager', 'requires_mfa': False},
+        })
+        self.assertEqual(stale.status_code, 409, stale.content)
+        self.assertEqual(stale.json()['error'], 'stale_role')
+        role.refresh_from_db()
+        self.assertEqual(role.group.name, 'Team Manager')
+        self.assertTrue(role.requires_mfa)
+        malformed = self.request('patch', path, {
+            'name': 'Other', 'expected': {'name': 'Team Manager'},
+        })
+        self.assertEqual(malformed.status_code, 400)
+
     def test_role_replacement_rejects_stale_expected_assignments(self):
         self.login(self.admin)
         self.reauthenticate()

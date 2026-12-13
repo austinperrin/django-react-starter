@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Dialog } from '../../components/Dialog'
 import { authorizeGrantChanges, getAccountRoles, getRolePage, reauthenticatePassword, reauthenticateRecovery, reauthenticateTotp, setAccountRoles } from '../auth/api'
 
 type Role = { id: number; name: string }
@@ -129,7 +130,7 @@ export function AccountRoles({ accountId, email, onClose, onDenied }: Props) {
   }
 
   return (
-    <section aria-labelledby="account-roles-heading">
+    <Dialog labelledBy="account-roles-heading" busy={busy} onCancel={onClose}><section aria-labelledby="account-roles-heading">
       <h3 id="account-roles-heading" ref={headingRef} tabIndex={-1}>Roles for {email}</h3>
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
@@ -163,6 +164,6 @@ export function AccountRoles({ accountId, email, onClose, onDenied }: Props) {
         <button type="button" disabled={busy} onClick={() => { setNeedsConfirmation(false); setConfirmationCode(''); setError('') }}>Cancel</button>
       </form>}
       <button type="button" disabled={busy} onClick={onClose}>Close</button>
-    </section>
+    </section></Dialog>
   )
 }

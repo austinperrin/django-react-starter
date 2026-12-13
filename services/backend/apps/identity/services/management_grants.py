@@ -66,16 +66,21 @@ def create_role(actor, *, name, requires_mfa, permission_ids):
     return role
 
 
-def update_role(actor, role_id, *, name=None, requires_mfa=None, permission_ids=None):
+def update_role(actor, role_id, *, name=None, requires_mfa=None, permission_ids=None, expected=None):
     """Keep role policy, group permissions, and session revocation together."""
     try:
         with transaction.atomic():
             role = Role.objects.select_for_update().filter(pk=role_id).first()
             if role is None:
                 raise GrantError('not_found', 404)
+            group = Group.objects.select_for_update().get(pk=role.group_id)
+            role.group = group
+            if expected is not None and (
+                group.name != expected['name'] or role.requires_mfa != expected['requires_mfa']
+            ):
+                raise GrantError('stale_role', 409)
             changed = False
             if name is not None and role.group.name != name:
-                group = Group.objects.select_for_update().get(pk=role.group_id)
                 group.name = name
                 group.save(update_fields=['name'])
                 role.group = group

@@ -348,6 +348,10 @@ export async function getRole(id: number): Promise<ApiResult> {
   return { status: response.status, data: await readJson(response) }
 }
 
+export function updateRole(id: number, name: string, requiresMfa: boolean, expected: { name: string; requires_mfa: boolean }): Promise<ApiResult> {
+  return callAccountApi(`roles/${id}/`, 'PATCH', { name, requires_mfa: requiresMfa, expected })
+}
+
 export async function getPermissions(offset = 0): Promise<ApiResult> {
   const response = await fetch(`${AUTH_PATH}permissions/?offset=${offset}`, { credentials: 'same-origin', cache: 'no-store' })
   if (response.status >= 500) throw new Error('The service is unavailable.')

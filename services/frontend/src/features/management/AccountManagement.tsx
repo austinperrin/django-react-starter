@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { createManagedAccount, getManagedAccounts, getRolePage, updateManagedAccount } from '../auth/api'
 import { AccountRoles } from './AccountRoles'
+import { Dialog } from '../../components/Dialog'
 
 type ManagedAccount = { id: string; email: string | null; username: string | null; state: string }
 type Props = { currentUserId: string; onAccessDenied: () => void }
@@ -118,7 +119,7 @@ export function AccountManagement({ currentUserId, onAccessDenied }: Props) {
   return (
     <section aria-labelledby="manage-accounts-heading">
       <h2 id="manage-accounts-heading">Manage accounts</h2>
-        {error && <p role="alert">{error}</p>}
+        {error && !selected && <p role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
         <form onSubmit={create}>
           <h3>Create an account</h3>
@@ -147,21 +148,12 @@ export function AccountManagement({ currentUserId, onAccessDenied }: Props) {
                     <td>{account.username ?? '—'}</td>
                     <td>{account.state.replaceAll('_', ' ')}</td>
                     <td>
-                      {selected === account.id ? (
-                        <form onSubmit={(event) => { event.preventDefault(); void update(account.id, { username: editedUsername }) }}>
-                          <label htmlFor={`username-${account.id}`}>Username</label>
-                          <input id={`username-${account.id}`} maxLength={150} value={editedUsername} onChange={(event) => setEditedUsername(event.target.value)} />
-                          <button disabled={busy}>Save username</button>
-                          <button type="button" disabled={busy} onClick={() => setSelected('')}>Cancel</button>
-                        </form>
-                      ) : (
-                        <div className="account-actions">
-                          <button type="button" disabled={busy} aria-label={`Edit username for ${account.email ?? 'account'}`} onClick={() => { setSelected(account.id); setEditedUsername(account.username ?? '') }}>Edit username</button>
-                          {canManageRoles && account.id !== currentUserId && <button type="button" disabled={busy} aria-label={`Manage roles for ${account.email ?? 'account'}`} onClick={() => setRoleAccount(account)}>Manage roles</button>}
-                          {account.id !== currentUserId && account.state !== 'suspended' && <button type="button" disabled={busy} aria-label={`Suspend ${account.email ?? 'account'}`} onClick={() => void update(account.id, { state: 'suspended' })}>Suspend</button>}
-                          {account.id !== currentUserId && account.state === 'suspended' && <button type="button" disabled={busy} aria-label={`Restore ${account.email ?? 'account'}`} onClick={() => void update(account.id, { state: 'active' })}>Restore</button>}
-                        </div>
-                      )}
+                      <div className="account-actions">
+                        <button type="button" disabled={busy} aria-label={`Edit username for ${account.email ?? 'account'}`} onClick={() => { setError(''); setNotice(''); setSelected(account.id); setEditedUsername(account.username ?? '') }}>Edit username</button>
+                        {canManageRoles && account.id !== currentUserId && <button type="button" disabled={busy} aria-label={`Manage roles for ${account.email ?? 'account'}`} onClick={() => setRoleAccount(account)}>Manage roles</button>}
+                        {account.id !== currentUserId && account.state !== 'suspended' && <button type="button" disabled={busy} aria-label={`Suspend ${account.email ?? 'account'}`} onClick={() => void update(account.id, { state: 'suspended' })}>Suspend</button>}
+                        {account.id !== currentUserId && account.state === 'suspended' && <button type="button" disabled={busy} aria-label={`Restore ${account.email ?? 'account'}`} onClick={() => void update(account.id, { state: 'active' })}>Restore</button>}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -169,6 +161,19 @@ export function AccountManagement({ currentUserId, onAccessDenied }: Props) {
             </table>
           </div>
         )}
+        {selected && <Dialog labelledBy="edit-account-heading" busy={busy} onCancel={() => { setSelected(''); setError('') }}>
+          <section aria-labelledby="edit-account-heading">
+            <h3 id="edit-account-heading">Edit username</h3>
+            <p>{accounts.find((account) => account.id === selected)?.email ?? 'Account'}</p>
+            {error && <p role="alert">{error}</p>}
+            <form onSubmit={(event) => { event.preventDefault(); void update(selected, { username: editedUsername }) }}>
+              <label htmlFor="managed-edit-username">Username</label>
+              <input id="managed-edit-username" autoFocus maxLength={150} value={editedUsername} onChange={(event) => setEditedUsername(event.target.value)} />
+              <button disabled={busy}>Save changes</button>
+              <button type="button" disabled={busy} onClick={() => { setSelected(''); setError('') }}>Cancel</button>
+            </form>
+          </section>
+        </Dialog>}
         {roleAccount && <AccountRoles key={roleAccount.id} accountId={roleAccount.id} email={roleAccount.email ?? 'account'} onClose={() => setRoleAccount(null)} onDenied={roleAccessDenied} />}
         {nextOffset !== null && <button type="button" disabled={busy} onClick={() => { setBusy(true); void load(nextOffset, true).catch(() => setError('More accounts could not be loaded.')).finally(() => setBusy(false)) }}>Load more</button>}
     </section>

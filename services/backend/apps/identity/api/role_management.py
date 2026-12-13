@@ -96,8 +96,18 @@ class RoleView(SystemAdministratorView):
 
     def patch(self, request, role_id, *args, **kwargs):
         try:
-            data = _role_input(self.data, create=False)
-            role = update_role(request.user, role_id, **data)
+            raw = self.data
+            expected = None
+            if isinstance(raw, dict) and 'expected' in raw:
+                expected = raw['expected']
+                if (not isinstance(expected, dict) or set(expected) != {'name', 'requires_mfa'}
+                        or not isinstance(expected['name'], str)
+                        or not expected['name'] or len(expected['name']) > 150
+                        or type(expected['requires_mfa']) is not bool):
+                    raise GrantError('invalid_expected_role', 400)
+                raw = {key: value for key, value in raw.items() if key != 'expected'}
+            data = _role_input(raw, create=False)
+            role = update_role(request.user, role_id, expected=expected, **data)
         except GrantError as exc:
             return _error(exc)
         return JsonResponse(_role_data(role))

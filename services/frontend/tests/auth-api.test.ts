@@ -319,3 +319,18 @@ test('loads a role and paginated permissions without caching', async () => {
   assert.equal(requests[0].init?.cache, 'no-store')
   assert.equal(requests[1].init?.cache, 'no-store')
 })
+
+test('updates a role with its original values and CSRF protection', async () => {
+  const { updateRole } = await import('../src/features/auth/api.ts')
+  const requests: Array<{ path: string; init?: RequestInit }> = []
+  globalThis.fetch = async (input, init) => {
+    const path = String(input)
+    requests.push({ path, init })
+    return path.endsWith('csrf/') ? json(200, { csrfToken: 'token' }) : json(200, { name: 'Leads' })
+  }
+  assert.equal((await updateRole(7, 'Leads', true, { name: 'Manager', requires_mfa: false })).status, 200)
+  assert.equal(requests[1].path, '/api/auth/roles/7/')
+  assert.equal(requests[1].init?.method, 'PATCH')
+  assert.equal(requests[1].init?.body, JSON.stringify({ name: 'Leads', requires_mfa: true, expected: { name: 'Manager', requires_mfa: false } }))
+  assert.equal((requests[1].init?.headers as Record<string, string>)['X-CSRFToken'], 'token')
+})

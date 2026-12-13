@@ -1,4 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { RoleEditor } from './RoleEditor'
+import { Dialog } from '../../components/Dialog'
 import { authorizeGrantChanges, createRole, getPermissions, getRole, getRolePage, reauthenticatePassword, reauthenticateRecovery, reauthenticateTotp } from '../auth/api'
 
 type Role = { id: number; name: string; isDefault: boolean; requiresMfa: boolean; permissionCount: number }
@@ -30,6 +32,7 @@ export function RoleManagement({ onAccessDenied }: Props) {
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [details, setDetails] = useState<{ name: string; permissions: string[] } | null>(null)
+  const [editingId, setEditingId] = useState<number | null>(null)
 
   useEffect(() => {
     let active = true
@@ -158,13 +161,16 @@ export function RoleManagement({ onAccessDenied }: Props) {
     {!loaded && !error && <p role="status">Loading roles…</p>}
     {loaded && (roles.length === 0 ? <p>No roles are available.</p> : <div className="account-table-scroll" role="region" aria-labelledby="roles-table-heading" tabIndex={0}>
       <table className="account-table" aria-labelledby="roles-table-heading"><thead><tr><th scope="col">Name</th><th scope="col">Security method</th><th scope="col">Permissions</th><th scope="col">Default</th><th scope="col">Actions</th></tr></thead>
-        <tbody>{roles.map((role) => <tr key={role.id}><th scope="row">{role.name}</th><td>{role.requiresMfa ? 'Required' : 'Optional'}</td><td>{role.permissionCount}</td><td>{role.isDefault ? 'Yes' : 'No'}</td><td><button type="button" disabled={busy} aria-label={`View permissions for ${role.name}`} onClick={() => void inspectRole(role.id)}>View permissions</button></td></tr>)}</tbody>
+        <tbody>{roles.map((role) => <tr key={role.id}><th scope="row">{role.name}</th><td>{role.requiresMfa ? 'Required' : 'Optional'}</td><td>{role.permissionCount}</td><td>{role.isDefault ? 'Yes' : 'No'}</td><td><div className="account-actions"><button type="button" disabled={busy} aria-label={`View permissions for ${role.name}`} onClick={() => void inspectRole(role.id)}>View permissions</button><button type="button" disabled={busy} aria-label={`Edit ${role.name}`} onClick={() => { setDetails(null); setError(''); setNotice(''); setEditingId(role.id) }}>Edit role</button></div></td></tr>)}</tbody>
       </table></div>)}
-    {details && <section aria-labelledby="role-permissions-heading">
+    {editingId !== null && <RoleEditor key={editingId} roleId={editingId} onDenied={onAccessDenied}
+      onClose={() => setEditingId(null)}
+      onSaved={() => { setEditingId(null); setNotice('Role updated.'); void reload().catch(() => setError('The role was updated, but the list could not be refreshed.')) }} />}
+    {details && <Dialog labelledBy="role-permissions-heading" onCancel={() => setDetails(null)}><section aria-labelledby="role-permissions-heading">
       <h3 id="role-permissions-heading">Permissions for {details.name}</h3>
       {details.permissions.length ? <ul>{details.permissions.map((permission) => <li key={permission}>{permission}</li>)}</ul> : <p>This role has no permissions.</p>}
-      <button type="button" onClick={() => setDetails(null)}>Close</button>
-    </section>}
+      <button type="button" autoFocus onClick={() => setDetails(null)}>Close</button>
+    </section></Dialog>}
     {nextId !== null && <button type="button" disabled={busy} onClick={() => { setBusy(true); void reload(nextId).catch(() => setError('More roles could not be loaded.')).finally(() => setBusy(false)) }}>Load more</button>}
   </section>
 }
