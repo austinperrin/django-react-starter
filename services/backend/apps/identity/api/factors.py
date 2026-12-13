@@ -144,9 +144,16 @@ class AuthenticatorsView(AuthenticatedAPIView):
     def get(self, request, *args, **kwargs):
         factors = []
         if has_enrolled_factor(request.user):
-            factors = list(Authenticator.objects.filter(
+            authenticators = Authenticator.objects.filter(
                 user=request.user, type__in=FACTOR_TYPES,
-            ).values('id', 'type'))
+            ).only('id', 'type', 'data')
+            for authenticator in authenticators:
+                factor = {'id': authenticator.pk, 'type': authenticator.type}
+                if authenticator.type == Authenticator.Type.WEBAUTHN:
+                    name = authenticator.data.get('name')
+                    if isinstance(name, str) and name:
+                        factor['name'] = name
+                factors.append(factor)
         response = JsonResponse({'factors': factors})
         response['Cache-Control'] = 'no-store'
         return response

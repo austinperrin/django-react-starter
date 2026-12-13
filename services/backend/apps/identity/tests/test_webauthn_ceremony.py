@@ -149,6 +149,58 @@ class WebAuthnCeremonyTests(TestCase):
         })
         self.assertEqual(response.status_code, 200, response.content)
 
+    def test_list_and_remove_named_passkey_after_fresh_confirmation(self):
+        self.enroll()
+        challenge = self.start_login()
+        self.assertEqual(self.post('/auth/webauthn/authenticate/', {
+            'credential': self.assertion_response(challenge),
+        }).status_code, 200)
+        self.refresh_csrf()
+        factor = Authenticator.objects.get(user=self.user, type=Authenticator.Type.WEBAUTHN)
+        self.assertEqual(self.client.get('/auth/factors/').json()['factors'], [{
+            'id': factor.pk, 'type': 'webauthn', 'name': 'Test passkey',
+        }])
+        payload = json.dumps({'authenticators': [factor.pk]})
+        self.assertEqual(self.client.delete(
+            '/auth/webauthn/', data=payload, content_type='application/json',
+            HTTP_X_CSRFTOKEN=self.csrf,
+        ).status_code, 401)
+        options = self.client.get('/auth/webauthn/reauthenticate/')
+        challenge = options.json()['data']['request_options']['publicKey']['challenge']
+        self.assertEqual(self.post('/auth/webauthn/reauthenticate/', {
+            'credential': self.assertion_response(challenge),
+        }).status_code, 200)
+        removed = self.client.delete(
+            '/auth/webauthn/', data=payload, content_type='application/json',
+            HTTP_X_CSRFTOKEN=self.csrf,
+        )
+        self.assertEqual(removed.status_code, 200, removed.content)
+        self.assertFalse(Authenticator.objects.filter(pk=factor.pk).exists())
+        self.assertEqual(self.client.get('/auth/session/').status_code, 401)
+
+    def test_cannot_remove_last_required_passkey(self):
+        self.enroll()
+        self.user.is_superuser = True
+        self.user.save(update_fields=['is_superuser'])
+        challenge = self.start_login()
+        self.assertEqual(self.post('/auth/webauthn/authenticate/', {
+            'credential': self.assertion_response(challenge),
+        }).status_code, 200)
+        self.refresh_csrf()
+        options = self.client.get('/auth/webauthn/reauthenticate/')
+        challenge = options.json()['data']['request_options']['publicKey']['challenge']
+        self.assertEqual(self.post('/auth/webauthn/reauthenticate/', {
+            'credential': self.assertion_response(challenge),
+        }).status_code, 200)
+        factor = Authenticator.objects.get(user=self.user, type=Authenticator.Type.WEBAUTHN)
+        response = self.client.delete(
+            '/auth/webauthn/', data=json.dumps({'authenticators': [factor.pk]}),
+            content_type='application/json', HTTP_X_CSRFTOKEN=self.csrf,
+        )
+        self.assertEqual(response.status_code, 409, response.content)
+        self.assertEqual(response.json()['error'], 'last_required_factor')
+        self.assertTrue(Authenticator.objects.filter(pk=factor.pk).exists())
+
     def test_wrong_origin_and_missing_user_verification_fail(self):
         self.enroll()
         challenge = self.start_login()

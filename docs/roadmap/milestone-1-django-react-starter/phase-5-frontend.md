@@ -51,7 +51,9 @@ complete journeys, including denied access and changed permissions.
   grant changes.
 - [x] Allow signed-in users to enroll a security key or passkey after fresh
   confirmation.
-- [ ] Add broader factor management, including passkey removal.
+- [x] Display security key and passkey names and allow removal after fresh
+  confirmation, subject to the required-security-method policy.
+- [ ] Complete remaining factor management and browser verification.
 
 ### 4. Administration
 
@@ -117,8 +119,9 @@ accounts and to accounts restricted until they establish a required method.
 Signed-in accounts can list their methods and generate recovery codes when eligible.
 An existing passkey or security key can complete a sign-in challenge in a
 compatible browser. Personal account security actions and administrator grant
-changes also accept passkey confirmation. Signed-in users can enroll security
-keys and passkeys; removal and remaining factor management remain.
+changes also accept passkey confirmation. Signed-in users can enroll and remove
+named security keys and passkeys; remaining factor management and browser
+verification remain.
 The phase is not complete until its exit
 criteria are reviewed and supported by evidence.
 

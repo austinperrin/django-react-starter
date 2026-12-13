@@ -3,8 +3,9 @@ import { getSecurityMethods } from './api'
 import { TotpSetup } from './TotpSetup'
 import { RemoveTotp } from './RemoveTotp'
 import { PasskeySetup } from './PasskeySetup'
+import { RemovePasskey } from './RemovePasskey'
 
-type Method = { id: number; type: string }
+type Method = { id: number; type: string; name?: string }
 type Props = { onChangeComplete: (action: 'enabled' | 'removed') => Promise<void> }
 
 export function SecurityMethods({ onChangeComplete }: Props) {
@@ -12,6 +13,7 @@ export function SecurityMethods({ onChangeComplete }: Props) {
   const [setup, setSetup] = useState(false)
   const [removing, setRemoving] = useState(false)
   const [passkeySetup, setPasskeySetup] = useState(false)
+  const [passkeyToRemove, setPasskeyToRemove] = useState<Method | null>(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -23,7 +25,7 @@ export function SecurityMethods({ onChangeComplete }: Props) {
         if (!value || typeof value !== 'object') throw new Error('Invalid security method')
         const row = value as Record<string, unknown>
         if (!Number.isSafeInteger(row.id) || typeof row.type !== 'string') throw new Error('Invalid security method')
-        return { id: row.id as number, type: row.type }
+        return { id: row.id as number, type: row.type, ...(typeof row.name === 'string' && row.name ? { name: row.name } : {}) }
       })
       setMethods(rows)
     }).catch(() => { if (active) setError('Security methods could not be loaded. Sign in again if your session has expired.') })
@@ -36,8 +38,9 @@ export function SecurityMethods({ onChangeComplete }: Props) {
     {!methods && !error && <p role="status">Loading security methods…</p>}
     {methods && (methods.length ? <ul className="security-method-list">{methods.map((method) => (
       <li key={method.id} className="security-method-item">
-        <span className="security-method-name">{method.type === 'totp' ? 'Authenticator app' : method.type === 'webauthn' ? 'Security key or passkey' : 'Security method'}</span>
+        <span className="security-method-name">{method.type === 'totp' ? 'Authenticator app' : method.type === 'webauthn' ? method.name || 'Security key or passkey' : 'Security method'}</span>
         {method.type === 'totp' && <button type="button" onClick={() => setRemoving(true)}>Remove authenticator</button>}
+        {method.type === 'webauthn' && <button type="button" aria-label={`Remove ${method.name || 'security key or passkey'}`} onClick={() => setPasskeyToRemove(method)}>Remove</button>}
       </li>
     ))}</ul> : <>
       <p>No security method is set up. Add one for an additional sign-in check.</p>
@@ -47,5 +50,6 @@ export function SecurityMethods({ onChangeComplete }: Props) {
     {setup && <TotpSetup onCancel={() => setSetup(false)} onComplete={() => onChangeComplete('enabled')} />}
     {passkeySetup && methods && <PasskeySetup hasMethods={methods.length > 0} onCancel={() => setPasskeySetup(false)} onComplete={() => onChangeComplete('enabled')} />}
     {removing && <RemoveTotp onCancel={() => setRemoving(false)} onComplete={() => onChangeComplete('removed')} />}
+    {passkeyToRemove && <RemovePasskey id={passkeyToRemove.id} name={passkeyToRemove.name || 'Security key or passkey'} onCancel={() => setPasskeyToRemove(null)} onComplete={() => onChangeComplete('removed')} />}
   </section>
 }

@@ -536,6 +536,20 @@ test('loads security methods without caching', async () => {
   assert.equal(request?.init?.credentials, 'same-origin')
 })
 
+test('removes only the selected security key with CSRF', async () => {
+  const { removeWebAuthn } = await import('../src/features/auth/api.ts')
+  const requests: Array<{ path: string; init?: RequestInit }> = []
+  globalThis.fetch = async (input, init) => {
+    const path = String(input); requests.push({ path, init })
+    return path.endsWith('csrf/') ? json(200, { csrfToken: 'token' }) : json(409, { error: 'last_required_factor' })
+  }
+  assert.equal((await removeWebAuthn(42)).errorCode, 'last_required_factor')
+  assert.equal(requests[1].path, '/api/auth/webauthn/')
+  assert.equal(requests[1].init?.method, 'DELETE')
+  assert.equal(requests[1].init?.body, JSON.stringify({ authenticators: [42] }))
+  assert.equal((requests[1].init?.headers as Record<string, string>)['X-CSRFToken'], 'token')
+})
+
 test('removes an authenticator using a CSRF-protected request', async () => {
   const { removeTotp } = await import('../src/features/auth/api.ts')
   const requests: Array<{ path: string; init?: RequestInit }> = []

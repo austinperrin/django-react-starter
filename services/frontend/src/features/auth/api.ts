@@ -367,6 +367,10 @@ export function removeTotp(): Promise<ApiResult> {
   return callAccountApi('totp/', 'DELETE')
 }
 
+export function removeWebAuthn(id: number): Promise<ApiResult> {
+  return callAccountApi('webauthn/', 'DELETE', { authenticators: [id] })
+}
+
 export function activateTotp(code: string): Promise<AuthResponse> {
   return changeSession('totp/', 'POST', { code })
 }
