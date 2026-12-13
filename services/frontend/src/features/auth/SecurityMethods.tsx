@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getSecurityMethods } from './api'
 import { TotpSetup } from './TotpSetup'
 import { RemoveTotp } from './RemoveTotp'
+import { PasskeySetup } from './PasskeySetup'
 
 type Method = { id: number; type: string }
 type Props = { onChangeComplete: (action: 'enabled' | 'removed') => Promise<void> }
@@ -10,6 +11,7 @@ export function SecurityMethods({ onChangeComplete }: Props) {
   const [methods, setMethods] = useState<Method[] | null>(null)
   const [setup, setSetup] = useState(false)
   const [removing, setRemoving] = useState(false)
+  const [passkeySetup, setPasskeySetup] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -38,10 +40,12 @@ export function SecurityMethods({ onChangeComplete }: Props) {
         {method.type === 'totp' && <button type="button" onClick={() => setRemoving(true)}>Remove authenticator</button>}
       </li>
     ))}</ul> : <>
-      <p>No security method is set up. You can add an authenticator app for an additional sign-in check.</p>
+      <p>No security method is set up. Add one for an additional sign-in check.</p>
       <button type="button" onClick={() => setSetup(true)}>Set up an authenticator</button>
     </>)}
+    {methods && <button type="button" onClick={() => setPasskeySetup(true)}>Add security key or passkey</button>}
     {setup && <TotpSetup onCancel={() => setSetup(false)} onComplete={() => onChangeComplete('enabled')} />}
+    {passkeySetup && methods && <PasskeySetup hasMethods={methods.length > 0} onCancel={() => setPasskeySetup(false)} onComplete={() => onChangeComplete('enabled')} />}
     {removing && <RemoveTotp onCancel={() => setRemoving(false)} onComplete={() => onChangeComplete('removed')} />}
   </section>
 }

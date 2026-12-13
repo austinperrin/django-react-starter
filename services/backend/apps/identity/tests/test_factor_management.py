@@ -309,6 +309,10 @@ class FactorManagementTests(TestCase):
         self.assertEqual(options.status_code, 200, options.content)
         self.assertEqual(options['Cache-Control'], 'no-store')
         self.assertIn('creation_options', options.json()['data'])
+        self.assertEqual(self.client.get('/auth/webauthn/').status_code, 401)
+        self.assertEqual(self.post('/auth/email/change/request/', {
+            'email': 'new-factor@example.test',
+        }).status_code, 401)
         forbidden = self.client.get('/auth/webauthn/?passwordless')
         self.assertEqual(forbidden.status_code, 400)
         with patch('allauth.mfa.webauthn.internal.auth.parse_registration_response',

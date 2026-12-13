@@ -101,6 +101,47 @@ test('uses the reauthentication endpoint for a fresh passkey confirmation', asyn
   assert.deepEqual(paths, ['/api/auth/webauthn/reauthenticate/', '/api/auth/csrf/', '/api/auth/webauthn/reauthenticate/'])
 })
 
+test('enrolls a browser credential with the server creation options and CSRF', async () => {
+  const { enrollWebAuthn } = await import('../src/features/auth/api.ts')
+  const requests: Array<{ path: string; init?: RequestInit }> = []
+  const publicKey = { challenge: 'creation-challenge', user: { id: 'user-id' } }
+  const credential = { id: 'new-key', type: 'public-key', response: { attestationObject: 'attestation' } }
+  class TestCredential {
+    static parseCreationOptionsFromJSON(options: unknown) { assert.deepEqual(options, publicKey); return { challenge: new Uint8Array([5]) } }
+    toJSON() { return credential }
+  }
+  Object.defineProperty(globalThis, 'PublicKeyCredential', { configurable: true, value: TestCredential })
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { credentials: {
+    create: async (options: unknown) => { assert.deepEqual(options, { publicKey: { challenge: new Uint8Array([5]) } }); return new TestCredential() },
+  } } })
+  globalThis.fetch = async (input, init) => {
+    const path = String(input); requests.push({ path, init })
+    if (path.endsWith('csrf/')) return json(200, { csrfToken: 'token' })
+    if (!init?.method) return json(200, { data: { creation_options: { publicKey } } })
+    return json(200, { data: {} })
+  }
+  assert.equal((await enrollWebAuthn('My key')).status, 200)
+  assert.deepEqual(requests.map((request) => request.path), ['/api/auth/webauthn/', '/api/auth/csrf/', '/api/auth/webauthn/'])
+  assert.equal(requests[2].init?.body, JSON.stringify({ name: 'My key', credential }))
+  assert.equal((requests[2].init?.headers as Record<string, string>)['X-CSRFToken'], 'token')
+})
+
+test('does not submit an enrollment when the browser prompt is cancelled', async () => {
+  const { enrollWebAuthn } = await import('../src/features/auth/api.ts')
+  class TestCredential { static parseCreationOptionsFromJSON() { return {} } }
+  Object.defineProperty(globalThis, 'PublicKeyCredential', { configurable: true, value: TestCredential })
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { credentials: {
+    create: async () => { throw new DOMException('Cancelled', 'NotAllowedError') },
+  } } })
+  let requests = 0
+  globalThis.fetch = async () => {
+    requests += 1
+    return json(200, { data: { creation_options: { publicKey: { challenge: 'challenge' } } } })
+  }
+  await assert.rejects(enrollWebAuthn(''), { name: 'NotAllowedError' })
+  assert.equal(requests, 1)
+})
+
 test('keeps a pending MFA login separate from a signed-out session', async () => {
   globalThis.fetch = async (input) => {
     assert.equal(input, '/api/auth/session/')

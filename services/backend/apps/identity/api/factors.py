@@ -101,10 +101,23 @@ class SameOriginAddWebAuthnInput(inputs.AddWebAuthnInput):
 class ManageWebAuthnView(RecentFactorChangeMixin, views.ManageWebAuthnView):
     input_class = {**views.ManageWebAuthnView.input_class, 'POST': SameOriginAddWebAuthnInput}
 
+    def consume_confirmation(self, request):
+        if request.method == 'POST':
+            proof = recent_factor_confirmation(request)
+            if proof and proof['at'] == request.session.get('identity_webauthn_setup_proof_at'):
+                return consume_factor_confirmation(request, purpose='webauthn_setup')
+            return None
+        return super().consume_confirmation(request)
+
     def get(self, request, *args, **kwargs):
         if 'passwordless' in request.GET:
             return JsonResponse({'error': 'passwordless_disabled'}, status=400)
         response = super().get(request, *args, **kwargs)
+        if response.status_code == 200:
+            proof = consume_factor_confirmation(request)
+            if proof is None:
+                raise ReauthenticationRequired()
+            request.session['identity_webauthn_setup_proof_at'] = proof['at']
         response['Cache-Control'] = 'no-store'
         return response
 

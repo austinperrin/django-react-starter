@@ -253,6 +253,29 @@ export function reauthenticateWebAuthn(): Promise<AuthResponse> {
   return webAuthnChallenge('webauthn/reauthenticate/')
 }
 
+export async function enrollWebAuthn(name: string): Promise<AuthResponse> {
+  if (typeof PublicKeyCredential === 'undefined' ||
+      typeof PublicKeyCredential.parseCreationOptionsFromJSON !== 'function' ||
+      !navigator.credentials?.create) {
+    throw new Error('This browser cannot set up a security key or passkey. Try another browser.')
+  }
+  const response = await fetch(`${AUTH_PATH}webauthn/`, {
+    credentials: 'same-origin', cache: 'no-store',
+  })
+  if (!response.ok) throw new Error('Setup could not be started. Confirm your identity and try again.')
+  const body = await readJson(response)
+  const options = record(record(record(body.data).creation_options).publicKey)
+  if (typeof options.challenge !== 'string') throw new Error('Setup could not be started. Try again.')
+  const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(
+    options as unknown as PublicKeyCredentialCreationOptionsJSON,
+  )
+  const credential = await navigator.credentials.create({ publicKey })
+  if (!(credential instanceof PublicKeyCredential) || typeof credential.toJSON !== 'function') {
+    throw new Error('The security key could not be created. Try again.')
+  }
+  return changeSession('webauthn/', 'POST', { name, credential: credential.toJSON() })
+}
+
 export function webAuthnError(cause: unknown): string {
   if (cause instanceof DOMException && cause.name === 'NotAllowedError') {
     return 'Security key verification was cancelled or timed out. You can try again.'

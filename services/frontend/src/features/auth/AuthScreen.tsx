@@ -474,7 +474,7 @@ export function AuthScreen() {
         }} onSecurityChangeComplete={async (action) => {
           setAccount(await loadAccountState())
           setMode('signin')
-          setNotice(`Authenticator ${action}. Sign in again to continue.`)
+          setNotice(`Security method ${action}. Sign in again to continue.`)
         }} recoveryCodesVisible={recoveryCodesVisible} onRecoveryCodesVisibilityChange={setRecoveryCodesVisible} />
       )}
       {account?.kind === 'restricted' && (
