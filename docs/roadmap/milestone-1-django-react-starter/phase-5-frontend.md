@@ -56,8 +56,10 @@ complete journeys, including denied access and changed permissions.
   stale-data handling.
 - [x] Assign permissions to roles with session authorization and stale-data
   handling.
-- [ ] Add remaining direct permission and administrator grant management
-  views with appropriate authorization and stale-data handling.
+- [x] Grant or remove superuser status for another account with
+  explicit confirmation, session authorization, and stale-data checks.
+- [ ] Add direct account permission management with appropriate authorization
+  and stale-data handling.
 
 ### 5. Verification
 
@@ -89,8 +91,7 @@ email verification, password recovery, account settings, identity confirmation,
 deactivation, and reactivation are implemented on the branch. Email-first
 registration replaces the prior password-first signup flow as recorded in
 [ADR-0009](../../adr/0009-email-first-registration.md). Administrator
-direct permission and administrator grant management, broader factor
-management, and phase-level
+direct account permission management, broader factor management, and phase-level
 verification remain. Administrators can list and create roles with an optional
 security-method requirement, edit those fields, inspect current permissions,
 assign permissions, and delete eligible roles; new roles

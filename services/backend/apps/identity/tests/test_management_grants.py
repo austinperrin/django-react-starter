@@ -274,6 +274,26 @@ class ManagementGrantTests(TestCase):
         self.owner.refresh_from_db()
         self.assertTrue(self.owner.is_superuser)
 
+    def test_superuser_change_rejects_stale_status(self):
+        self.login(self.admin)
+        self.reauthenticate()
+        path = f'/auth/accounts/{self.owner.pk}/superuser/'
+        promoted = self.request('put', path, {
+            'is_superuser': True, 'expected_is_superuser': False,
+        })
+        self.assertEqual(promoted.status_code, 200, promoted.content)
+        stale = self.request('put', path, {
+            'is_superuser': False, 'expected_is_superuser': False,
+        })
+        self.assertEqual(stale.status_code, 409, stale.content)
+        self.assertEqual(stale.json()['error'], 'stale_superuser')
+        self.owner.refresh_from_db()
+        self.assertTrue(self.owner.is_superuser)
+        invalid = self.request('put', path, {
+            'is_superuser': False, 'expected_is_superuser': 'true',
+        })
+        self.assertEqual(invalid.status_code, 400)
+
     def test_role_policy_change_revokes_assigned_sessions(self):
         self.login(self.admin)
         self.reauthenticate()

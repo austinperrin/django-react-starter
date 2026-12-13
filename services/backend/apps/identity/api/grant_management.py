@@ -83,12 +83,14 @@ class AccountSuperuserView(SystemAdministratorView):
         data = self.data
         if (
             not isinstance(data, dict)
-            or set(data) != {'is_superuser'}
+            or set(data) not in ({'is_superuser'}, {'is_superuser', 'expected_is_superuser'})
             or type(data['is_superuser']) is not bool
+            or ('expected_is_superuser' in data and type(data['expected_is_superuser']) is not bool)
         ):
             return JsonResponse({'error': 'invalid_grant_fields'}, status=400)
         try:
-            target = set_superuser(request.user, user_id, data['is_superuser'])
+            target = set_superuser(request.user, user_id, data['is_superuser'],
+                                   expected=data.get('expected_is_superuser'))
         except GrantError as exc:
             return _error(exc)
         return JsonResponse({

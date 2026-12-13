@@ -204,7 +204,7 @@ def replace_direct_permissions(actor, user_id, ids):
     return target
 
 
-def set_superuser(actor, user_id, enabled):
+def set_superuser(actor, user_id, enabled, *, expected=None):
     """Promote or demote another account and invalidate old sessions."""
     with transaction.atomic():
         target = User.objects.select_for_update().filter(pk=user_id).first()
@@ -212,6 +212,8 @@ def set_superuser(actor, user_id, enabled):
             raise GrantError('not_found', 404)
         if target.pk == actor.pk:
             raise GrantError('self_lockout', 409)
+        if expected is not None and target.is_superuser != expected:
+            raise GrantError('stale_superuser', 409)
         if target.is_superuser != enabled:
             target.is_superuser = enabled
             target.save(update_fields=['is_superuser'])

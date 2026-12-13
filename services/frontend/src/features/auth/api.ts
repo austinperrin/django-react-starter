@@ -326,6 +326,20 @@ export async function getManagedAccounts(offset = 0): Promise<ApiResult> {
   }
 }
 
+export async function getManagedAccount(id: string): Promise<ApiResult> {
+  const response = await fetch(`${AUTH_PATH}accounts/${encodeURIComponent(id)}/`, {
+    credentials: 'same-origin', cache: 'no-store',
+  })
+  if (response.status >= 500) throw new Error('The service is unavailable.')
+  return { status: response.status, data: await readJson(response) }
+}
+
+export function setSuperuserAccess(id: string, enabled: boolean, expected: boolean): Promise<ApiResult> {
+  return callAccountApi(`accounts/${encodeURIComponent(id)}/superuser/`, 'PUT', {
+    is_superuser: enabled, expected_is_superuser: expected,
+  })
+}
+
 export function createManagedAccount(email: string, username: string): Promise<ApiResult> {
   return callAccountApi('accounts/', 'POST', { email, username })
 }
