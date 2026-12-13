@@ -126,7 +126,7 @@ async function changeSession(
 
 async function callAccountApi(
   path: string,
-  method: 'POST' | 'PUT' | 'PATCH',
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   payload?: Record<string, unknown>,
 ): Promise<ApiResult> {
   const response = await requestWithCsrf(path, method, payload)
@@ -350,6 +350,10 @@ export async function getRole(id: number): Promise<ApiResult> {
 
 export function updateRole(id: number, name: string, requiresMfa: boolean, expected: { name: string; requires_mfa: boolean }): Promise<ApiResult> {
   return callAccountApi(`roles/${id}/`, 'PATCH', { name, requires_mfa: requiresMfa, expected })
+}
+
+export function deleteRole(id: number, expected: { name: string; requires_mfa: boolean; permission_ids: number[] }): Promise<ApiResult> {
+  return callAccountApi(`roles/${id}/`, 'DELETE', { expected })
 }
 
 export async function getPermissions(offset = 0): Promise<ApiResult> {

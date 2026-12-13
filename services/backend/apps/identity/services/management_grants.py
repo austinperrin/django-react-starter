@@ -102,12 +102,19 @@ def update_role(actor, role_id, *, name=None, requires_mfa=None, permission_ids=
     return role
 
 
-def delete_role(actor, role_id):
+def delete_role(actor, role_id, *, expected=None):
     """Preserve the default role and roles with enabled assignments."""
     with transaction.atomic():
         role = Role.objects.select_for_update().filter(pk=role_id).first()
         if role is None:
             raise GrantError('not_found', 404)
+        group = Group.objects.select_for_update().get(pk=role.group_id)
+        if expected is not None and (
+            group.name != expected['name']
+            or role.requires_mfa != expected['requires_mfa']
+            or set(group.permissions.values_list('pk', flat=True)) != set(expected['permission_ids'])
+        ):
+            raise GrantError('stale_role', 409)
         if role.is_default or role.assignments.filter(enabled=True).exists():
             raise GrantError('role_in_use', 409)
         for assignment in role.assignments.select_for_update().filter(enabled=False):
@@ -116,7 +123,6 @@ def delete_role(actor, role_id):
                 assignment.delete()
             finally:
                 delattr(assignment, '_identity_record_grant_explicitly')
-        group = Group.objects.select_for_update().get(pk=role.group_id)
         try:
             group.delete()
         except ProtectedError as exc:

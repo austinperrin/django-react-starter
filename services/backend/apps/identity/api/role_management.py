@@ -114,7 +114,23 @@ class RoleView(SystemAdministratorView):
 
     def delete(self, request, role_id, *args, **kwargs):
         try:
-            delete_role(request.user, role_id)
+            raw = self.data
+            expected = None
+            if raw:
+                if not isinstance(raw, dict) or set(raw) != {'expected'}:
+                    raise GrantError('invalid_expected_role', 400)
+                expected = raw['expected']
+                if (not isinstance(expected, dict)
+                        or set(expected) != {'name', 'requires_mfa', 'permission_ids'}
+                        or not isinstance(expected['name'], str)
+                        or not expected['name'] or len(expected['name']) > 150
+                        or type(expected['requires_mfa']) is not bool
+                        or not isinstance(expected['permission_ids'], list)
+                        or len(expected['permission_ids']) > 10000
+                        or any(type(value) is not int or value <= 0 for value in expected['permission_ids'])
+                        or len(set(expected['permission_ids'])) != len(expected['permission_ids'])):
+                    raise GrantError('invalid_expected_role', 400)
+            delete_role(request.user, role_id, expected=expected)
         except GrantError as exc:
             return _error(exc)
         return JsonResponse({'status': 'deleted'})

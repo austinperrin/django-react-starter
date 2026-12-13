@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { RoleEditor } from './RoleEditor'
+import { RoleDelete } from './RoleDelete'
 import { Dialog } from '../../components/Dialog'
 import { authorizeGrantChanges, createRole, getPermissions, getRole, getRolePage, reauthenticatePassword, reauthenticateRecovery, reauthenticateTotp } from '../auth/api'
 
@@ -33,6 +34,7 @@ export function RoleManagement({ onAccessDenied }: Props) {
   const [error, setError] = useState('')
   const [details, setDetails] = useState<{ name: string; permissions: string[] } | null>(null)
   const [editingId, setEditingId] = useState<number | null>(null)
+  const [deletingId, setDeletingId] = useState<number | null>(null)
 
   useEffect(() => {
     let active = true
@@ -161,8 +163,11 @@ export function RoleManagement({ onAccessDenied }: Props) {
     {!loaded && !error && <p role="status">Loading roles…</p>}
     {loaded && (roles.length === 0 ? <p>No roles are available.</p> : <div className="account-table-scroll" role="region" aria-labelledby="roles-table-heading" tabIndex={0}>
       <table className="account-table" aria-labelledby="roles-table-heading"><thead><tr><th scope="col">Name</th><th scope="col">Security method</th><th scope="col">Permissions</th><th scope="col">Default</th><th scope="col">Actions</th></tr></thead>
-        <tbody>{roles.map((role) => <tr key={role.id}><th scope="row">{role.name}</th><td>{role.requiresMfa ? 'Required' : 'Optional'}</td><td>{role.permissionCount}</td><td>{role.isDefault ? 'Yes' : 'No'}</td><td><div className="account-actions"><button type="button" disabled={busy} aria-label={`View permissions for ${role.name}`} onClick={() => void inspectRole(role.id)}>View permissions</button><button type="button" disabled={busy} aria-label={`Edit ${role.name}`} onClick={() => { setDetails(null); setError(''); setNotice(''); setEditingId(role.id) }}>Edit role</button></div></td></tr>)}</tbody>
+        <tbody>{roles.map((role) => <tr key={role.id}><th scope="row">{role.name}</th><td>{role.requiresMfa ? 'Required' : 'Optional'}</td><td>{role.permissionCount}</td><td>{role.isDefault ? 'Yes' : 'No'}</td><td><div className="account-actions"><button type="button" disabled={busy} aria-label={`View permissions for ${role.name}`} onClick={() => void inspectRole(role.id)}>View permissions</button><button type="button" disabled={busy} aria-label={`Edit ${role.name}`} onClick={() => { setDetails(null); setError(''); setNotice(''); setEditingId(role.id) }}>Edit role</button>{!role.isDefault && <button type="button" disabled={busy} aria-label={`Delete ${role.name}`} onClick={() => { setError(''); setNotice(''); setDeletingId(role.id) }}>Delete role</button>}</div></td></tr>)}</tbody>
       </table></div>)}
+    {deletingId !== null && <RoleDelete key={deletingId} roleId={deletingId} onDenied={onAccessDenied}
+      onClose={() => setDeletingId(null)}
+      onDeleted={() => { setDeletingId(null); setNotice('Role deleted.'); void reload().catch(() => setError('The role was deleted, but the list could not be refreshed.')) }} />}
     {editingId !== null && <RoleEditor key={editingId} roleId={editingId} onDenied={onAccessDenied}
       onClose={() => setEditingId(null)}
       onSaved={() => { setEditingId(null); setNotice('Role updated.'); void reload().catch(() => setError('The role was updated, but the list could not be refreshed.')) }} />}

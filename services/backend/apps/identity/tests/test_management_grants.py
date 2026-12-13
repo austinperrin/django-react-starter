@@ -146,6 +146,24 @@ class ManagementGrantTests(TestCase):
         })
         self.assertEqual(malformed.status_code, 400)
 
+    def test_role_deletion_rejects_changes_to_reviewed_details(self):
+        self.login(self.admin)
+        self.reauthenticate()
+        created = self.request('post', '/auth/roles/', {'name': 'Reviewers'})
+        role_id = created.json()['id']
+        path = f'/auth/roles/{role_id}/'
+        expected = {'name': 'Reviewers', 'requires_mfa': False, 'permission_ids': []}
+        changed = self.request('patch', path, {'permission_ids': [self.permission.pk]})
+        self.assertEqual(changed.status_code, 200, changed.content)
+        stale = self.request('delete', path, {'expected': expected})
+        self.assertEqual(stale.status_code, 409, stale.content)
+        self.assertEqual(stale.json()['error'], 'stale_role')
+        self.assertTrue(Role.objects.filter(pk=role_id).exists())
+        expected['permission_ids'] = [self.permission.pk]
+        deleted = self.request('delete', path, {'expected': expected})
+        self.assertEqual(deleted.status_code, 200, deleted.content)
+        self.assertFalse(Role.objects.filter(pk=role_id).exists())
+
     def test_role_replacement_rejects_stale_expected_assignments(self):
         self.login(self.admin)
         self.reauthenticate()

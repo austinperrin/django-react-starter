@@ -334,3 +334,19 @@ test('updates a role with its original values and CSRF protection', async () => 
   assert.equal(requests[1].init?.body, JSON.stringify({ name: 'Leads', requires_mfa: true, expected: { name: 'Manager', requires_mfa: false } }))
   assert.equal((requests[1].init?.headers as Record<string, string>)['X-CSRFToken'], 'token')
 })
+
+test('deletes a role with reviewed details and CSRF protection', async () => {
+  const { deleteRole } = await import('../src/features/auth/api.ts')
+  const requests: Array<{ path: string; init?: RequestInit }> = []
+  globalThis.fetch = async (input, init) => {
+    const path = String(input)
+    requests.push({ path, init })
+    return path.endsWith('csrf/') ? json(200, { csrfToken: 'token' }) : json(200, { status: 'deleted' })
+  }
+  const expected = { name: 'Reviewers', requires_mfa: false, permission_ids: [4] }
+  assert.equal((await deleteRole(7, expected)).status, 200)
+  assert.equal(requests[1].path, '/api/auth/roles/7/')
+  assert.equal(requests[1].init?.method, 'DELETE')
+  assert.equal(requests[1].init?.body, JSON.stringify({ expected }))
+  assert.equal((requests[1].init?.headers as Record<string, string>)['X-CSRFToken'], 'token')
+})
