@@ -71,8 +71,13 @@ class AccountDirectPermissionsView(SystemAdministratorView):
 
     def put(self, request, user_id, *args, **kwargs):
         try:
-            ids = _ids(self.data, 'permission_ids')
-            replace_direct_permissions(request.user, user_id, ids)
+            data = self.data
+            expected = None
+            if isinstance(data, dict) and set(data) == {'permission_ids', 'expected_permission_ids'}:
+                expected = _ids({'permission_ids': data['expected_permission_ids']}, 'permission_ids')
+                data = {'permission_ids': data['permission_ids']}
+            ids = _ids(data, 'permission_ids')
+            replace_direct_permissions(request.user, user_id, ids, expected_ids=expected)
         except GrantError as exc:
             return _error(exc)
         return self.get(request, user_id)

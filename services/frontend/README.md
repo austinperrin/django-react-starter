@@ -43,10 +43,11 @@ settings; authorized users can also view, invite, and update accounts.
 System administrators can list and create roles, edit their names and security
 requirements, inspect and assign permissions, delete eligible roles, and assign
 roles to accounts. They can also grant or remove superuser access
-for another account. Permission changes are reviewed before saving, and identity
+for another account and manage user permissions assigned directly to an account separately from role
+permissions. Permission changes are reviewed before saving, and identity
 verification is requested when the grant-authorization window has expired.
 Changes to a role can sign out accounts assigned to it. New roles start without permissions. Passkey ceremonies, broader factor
-management and direct account permission management are tracked
+management are tracked
 in the [roadmap](../../docs/roadmap/README.md).
 
 ## Layout

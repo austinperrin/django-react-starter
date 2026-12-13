@@ -114,7 +114,7 @@ export function RolePermissions({ roleId, currentUserId, onDenied, onClose, onSa
   const removed = permissions.filter((item) => original?.permission_ids.includes(item.id) && !selected.includes(item.id))
   const visible = permissions.filter((item) => `${item.name} ${item.app} ${item.code}`.toLowerCase().includes(query.trim().toLowerCase()))
   return <Dialog labelledBy="edit-permissions-heading" busy={busy} onCancel={onClose}><section aria-labelledby="edit-permissions-heading">
-    <h2 id="edit-permissions-heading">Edit permissions{original ? `: ${original.name}` : ''}</h2>
+    <h2 id="edit-permissions-heading">Edit role permissions{original ? `: ${original.name}` : ''}</h2>
     {error && <p role="alert">{error}</p>}
     {!original && !error && <p role="status">Loading permissions…</p>}
     {original && !confirming && !reviewing && <form onSubmit={save}>

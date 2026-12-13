@@ -185,7 +185,7 @@ def replace_account_roles(actor, user_id, ids, *, expected_ids=None):
     return target
 
 
-def replace_direct_permissions(actor, user_id, ids):
+def replace_direct_permissions(actor, user_id, ids, *, expected_ids=None):
     """Replace direct Django permissions for another account only."""
     with transaction.atomic():
         target = User.objects.select_for_update().filter(pk=user_id).first()
@@ -193,8 +193,11 @@ def replace_direct_permissions(actor, user_id, ids):
             raise GrantError('not_found', 404)
         if target.pk == actor.pk:
             raise GrantError('self_lockout', 409)
+        existing = set(target.user_permissions.values_list('pk', flat=True))
+        if expected_ids is not None and existing != set(expected_ids):
+            raise GrantError('stale_permissions', 409)
         permissions = _permissions(ids)
-        if set(target.user_permissions.values_list('pk', flat=True)) != set(ids):
+        if existing != set(ids):
             target.user_permissions.set(permissions)
             target.revoke_sessions()
             record_security_event(

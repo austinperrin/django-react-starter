@@ -206,6 +206,23 @@ class ManagementGrantTests(TestCase):
             user=self.owner, enabled=True,
         ).values_list('role_id', flat=True)), {default_id, other.pk})
 
+    def test_direct_permission_update_rejects_stale_grants(self):
+        self.login(self.admin)
+        self.reauthenticate()
+        path = f'/auth/accounts/{self.owner.pk}/permissions/'
+        first = self.request('put', path, {
+            'permission_ids': [self.permission.pk], 'expected_permission_ids': [],
+        })
+        self.assertEqual(first.status_code, 200, first.content)
+        stale = self.request('put', path, {'permission_ids': [], 'expected_permission_ids': []})
+        self.assertEqual(stale.status_code, 409, stale.content)
+        self.assertEqual(stale.json()['error'], 'stale_permissions')
+        self.assertEqual(list(self.owner.user_permissions.values_list('pk', flat=True)), [self.permission.pk])
+        invalid = self.request('put', path, {
+            'permission_ids': [], 'expected_permission_ids': [True],
+        })
+        self.assertEqual(invalid.status_code, 400)
+
     def test_role_and_direct_grants_revoke_target_session(self):
         owner_client = Client()
         self.owner.refresh_from_db()

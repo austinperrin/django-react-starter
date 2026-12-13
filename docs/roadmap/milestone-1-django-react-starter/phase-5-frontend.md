@@ -21,7 +21,7 @@ complete journeys, including denied access and changed permissions.
 | 1. Application foundation | Frontend, API proxy, and session states | Implemented; final verification pending |
 | 2. Account journeys | Registration, recovery, sign-in, and self-service | Implemented; final verification pending |
 | 3. Security methods | Required enrollment, challenges, and recovery | Partial; broader factor management remains |
-| 4. Administration | Account, role, and permission management | Partial; grant management remains |
+| 4. Administration | Account, role, and permission management | Implemented; final verification pending |
 | 5. Verification | Clean setup and complete browser journeys | Pending |
 
 ## Development Checklist
@@ -58,8 +58,8 @@ complete journeys, including denied access and changed permissions.
   handling.
 - [x] Grant or remove superuser status for another account with
   explicit confirmation, session authorization, and stale-data checks.
-- [ ] Add direct account permission management with appropriate authorization
-  and stale-data handling.
+- [x] Manage directly assigned user permissions with authorization, review, and
+  stale-data handling; distinguish permissions inherited from roles.
 
 ### 5. Verification
 
@@ -91,7 +91,7 @@ email verification, password recovery, account settings, identity confirmation,
 deactivation, and reactivation are implemented on the branch. Email-first
 registration replaces the prior password-first signup flow as recorded in
 [ADR-0009](../../adr/0009-email-first-registration.md). Administrator
-direct account permission management, broader factor management, and phase-level
+broader factor management and phase-level
 verification remain. Administrators can list and create roles with an optional
 security-method requirement, edit those fields, inspect current permissions,
 assign permissions, and delete eligible roles; new roles

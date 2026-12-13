@@ -384,6 +384,18 @@ export function createRole(name: string, requiresMfa: boolean): Promise<ApiResul
   return callAccountApi('roles/', 'POST', { name, requires_mfa: requiresMfa })
 }
 
+export async function getAccountPermissions(accountId: string): Promise<ApiResult> {
+  const response = await fetch(`${AUTH_PATH}accounts/${encodeURIComponent(accountId)}/permissions/`, {
+    credentials: 'same-origin', cache: 'no-store',
+  })
+  if (response.status >= 500) throw new Error('The service is unavailable.')
+  return { status: response.status, data: await readJson(response) }
+}
+
+export function setAccountPermissions(accountId: string, permissionIds: number[], expectedPermissionIds: number[]): Promise<ApiResult> {
+  return callAccountApi(`accounts/${encodeURIComponent(accountId)}/permissions/`, 'PUT', { permission_ids: permissionIds, expected_permission_ids: expectedPermissionIds })
+}
+
 export async function getAccountRoles(accountId: string): Promise<ApiResult> {
   const response = await fetch(`${AUTH_PATH}accounts/${encodeURIComponent(accountId)}/roles/`, {
     credentials: 'same-origin', cache: 'no-store',

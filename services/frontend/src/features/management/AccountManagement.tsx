@@ -3,6 +3,7 @@ import { createManagedAccount, getManagedAccounts, getRolePage, updateManagedAcc
 import { AccountRoles } from './AccountRoles'
 import { Dialog } from '../../components/Dialog'
 import { SuperuserAccess } from './SuperuserAccess'
+import { AccountPermissions } from './AccountPermissions'
 
 type ManagedAccount = { id: string; email: string | null; username: string | null; state: string }
 type Props = { currentUserId: string; onAccessDenied: () => void }
@@ -39,6 +40,7 @@ export function AccountManagement({ currentUserId, onAccessDenied }: Props) {
   const [editedUsername, setEditedUsername] = useState('')
   const [canManageRoles, setCanManageRoles] = useState(false)
   const [roleAccount, setRoleAccount] = useState<ManagedAccount | null>(null)
+  const [permissionsAccount, setPermissionsAccount] = useState<ManagedAccount | null>(null)
   const [superuserAccount, setSuperuserAccount] = useState<ManagedAccount | null>(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
@@ -83,6 +85,11 @@ export function AccountManagement({ currentUserId, onAccessDenied }: Props) {
     setRoleAccount(null)
     setError('Role management is no longer available for this session.')
   }, [])
+
+  const permissionsAccessDenied = useCallback(() => {
+    setPermissionsAccount(null)
+    roleAccessDenied()
+  }, [roleAccessDenied])
 
   const superuserAccessDenied = useCallback(() => {
     setSuperuserAccount(null)
@@ -173,6 +180,7 @@ export function AccountManagement({ currentUserId, onAccessDenied }: Props) {
                         <div className="account-action-options">
                         <button type="button" disabled={busy} aria-label={`Edit username for ${account.email ?? 'account'}`} onClick={(event) => { closeActions(event); setError(''); setNotice(''); setSelected(account.id); setEditedUsername(account.username ?? '') }}>Edit username</button>
                         {canManageRoles && account.id !== currentUserId && <button type="button" disabled={busy} aria-label={`Manage roles for ${account.email ?? 'account'}`} onClick={(event) => { closeActions(event); setRoleAccount(account) }}>Manage roles</button>}
+                        {canManageRoles && account.id !== currentUserId && <button type="button" disabled={busy} aria-label={`Manage user permissions for ${account.email ?? 'account'}`} onClick={(event) => { closeActions(event); setError(''); setNotice(''); setPermissionsAccount(account) }}>User permissions</button>}
                         {canManageRoles && account.id !== currentUserId && <button type="button" disabled={busy} aria-label={`Manage superuser access for ${account.email ?? 'account'}`} onClick={(event) => { closeActions(event); setError(''); setNotice(''); setSuperuserAccount(account) }}>Superuser access</button>}
                         {account.id !== currentUserId && account.state !== 'suspended' && <button type="button" disabled={busy} aria-label={`Suspend ${account.email ?? 'account'}`} onClick={(event) => { closeActions(event); void update(account.id, { state: 'suspended' }) }}>Suspend</button>}
                         {account.id !== currentUserId && account.state === 'suspended' && <button type="button" disabled={busy} aria-label={`Restore ${account.email ?? 'account'}`} onClick={(event) => { closeActions(event); void update(account.id, { state: 'active' }) }}>Restore</button>}
@@ -198,6 +206,9 @@ export function AccountManagement({ currentUserId, onAccessDenied }: Props) {
             </form>
           </section>
         </Dialog>}
+        {permissionsAccount && <AccountPermissions key={permissionsAccount.id} accountId={permissionsAccount.id} email={permissionsAccount.email ?? 'account'}
+          onClose={() => setPermissionsAccount(null)} onDenied={permissionsAccessDenied}
+          onSaved={() => { setPermissionsAccount(null); setNotice('User permissions updated.'); void load().catch(() => setError('Permissions were updated, but the account list could not be refreshed.')) }} />}
         {superuserAccount && <SuperuserAccess key={superuserAccount.id} accountId={superuserAccount.id} email={superuserAccount.email ?? 'account'}
           onClose={() => setSuperuserAccount(null)} onDenied={superuserAccessDenied}
           onSaved={() => { setSuperuserAccount(null); setNotice('Superuser access updated.'); void load().catch(() => setError('Access was updated, but the account list could not be refreshed.')) }} />}

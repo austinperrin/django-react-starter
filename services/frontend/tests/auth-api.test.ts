@@ -384,3 +384,21 @@ test('loads and updates superuser status with the reviewed value and CSRF', asyn
   assert.equal(requests[2].init?.body, JSON.stringify({ is_superuser: true, expected_is_superuser: false }))
   assert.equal((requests[2].init?.headers as Record<string, string>)['X-CSRFToken'], 'token')
 })
+
+test('loads and replaces direct account permissions with CSRF and stale protection', async () => {
+  const { getAccountPermissions, setAccountPermissions } = await import('../src/features/auth/api.ts')
+  const requests: Array<{ path: string; init?: RequestInit }> = []
+  globalThis.fetch = async (input, init) => {
+    const path = String(input)
+    requests.push({ path, init })
+    return path.endsWith('csrf/') ? json(200, { csrfToken: 'token' }) : json(200, { permission_ids: [3] })
+  }
+  assert.equal((await getAccountPermissions('account-id')).status, 200)
+  assert.equal(requests[0].path, '/api/auth/accounts/account-id/permissions/')
+  assert.equal(requests[0].init?.cache, 'no-store')
+  assert.equal((await setAccountPermissions('account-id', [3], [])).status, 200)
+  assert.equal(requests[2].path, '/api/auth/accounts/account-id/permissions/')
+  assert.equal(requests[2].init?.method, 'PUT')
+  assert.equal(requests[2].init?.body, JSON.stringify({ permission_ids: [3], expected_permission_ids: [] }))
+  assert.equal((requests[2].init?.headers as Record<string, string>)['X-CSRFToken'], 'token')
+})
