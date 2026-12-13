@@ -1,22 +1,37 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Dialog } from '../../components/Dialog'
 import {
-  enrollWebAuthn, reauthenticatePassword, reauthenticateRecovery,
+  enrollWebAuthn, getRecoveryCodes, reauthenticatePassword, reauthenticateRecovery,
   reauthenticateTotp, reauthenticateWebAuthn, webAuthnError,
 } from './api'
+import { enrollmentConfirmationMethods, type ConfirmationMethod, type SecurityMethodAvailability } from './confirmationMethods'
 
-type Props = { hasMethods: boolean; onCancel: () => void; onComplete: () => Promise<void> }
+type Props = { methods: SecurityMethodAvailability[]; onCancel: () => void; onComplete: () => Promise<void> }
 
-export function PasskeySetup({ hasMethods, onCancel, onComplete }: Props) {
-  const [method, setMethod] = useState(hasMethods ? 'totp' : 'password')
+export function PasskeySetup({ methods, onCancel, onComplete }: Props) {
+  const [options, setOptions] = useState<ConfirmationMethod[] | null>(methods.length ? null : ['password'])
+  const [method, setMethod] = useState<ConfirmationMethod>(methods.length ? 'totp' : 'password')
   const [proof, setProof] = useState('')
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
+  useEffect(() => {
+    if (!methods.length) return
+    let active = true
+    getRecoveryCodes().then((result) => {
+      if (!active) return
+      if (result.status !== 200 || typeof result.data.remaining !== 'number') throw new Error('Unavailable')
+      const available = enrollmentConfirmationMethods(methods, result.data.remaining)
+      setOptions(available)
+      if (available[0]) setMethod(available[0])
+    }).catch(() => { if (active) setError('Confirmation methods could not be loaded. Close this dialog and try again.') })
+    return () => { active = false }
+  }, [methods])
+
   async function setup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy) return
+    if (busy || !options?.includes(method)) return
     setBusy(true); setError('')
     let submitting = false
     try {
@@ -47,13 +62,18 @@ export function PasskeySetup({ hasMethods, onCancel, onComplete }: Props) {
     {error && <p role="alert">{error}</p>}
     <label htmlFor="passkey-name">Name (optional)</label>
     <input autoFocus id="passkey-name" maxLength={150} value={name} onChange={(event) => setName(event.target.value)} />
-    <label htmlFor="passkey-proof-method">Confirmation method</label>
-    <select id="passkey-proof-method" value={method} onChange={(event) => { setMethod(event.target.value); setProof(''); setError('') }}>
-      {hasMethods ? <><option value="totp">Authenticator code</option><option value="webauthn">Security key or passkey</option><option value="recovery">Recovery code</option></> : <option value="password">Password</option>}
+    {!options && !error && <p role="status">Loading confirmation methods…</p>}
+    {options?.length === 0 && <p>No usable confirmation method is available. Contact an administrator for account recovery.</p>}
+    {options && options.length > 0 && <><label htmlFor="passkey-proof-method">Confirmation method</label>
+    <select id="passkey-proof-method" value={method} onChange={(event) => { setMethod(event.target.value as ConfirmationMethod); setProof(''); setError('') }}>
+      {options.includes('password') && <option value="password">Password</option>}
+      {options.includes('totp') && <option value="totp">Authenticator code</option>}
+      {options.includes('webauthn') && <option value="webauthn">Security key or passkey</option>}
+      {options.includes('recovery') && <option value="recovery">Recovery code</option>}
     </select>
     {method !== 'webauthn' && <><label htmlFor="passkey-proof">{method === 'password' ? 'Password' : 'Code'}</label>
     <input id="passkey-proof" type={method === 'password' ? 'password' : 'text'} autoComplete={method === 'password' ? 'current-password' : 'one-time-code'} required value={proof} onChange={(event) => setProof(event.target.value)} /></>}
-    <button type="submit" disabled={busy}>Verify and add</button>
+    <button type="submit" disabled={busy}>Verify and add</button></>}
     <button type="button" disabled={busy} onClick={onCancel}>Cancel</button>
   </form></Dialog>
 }

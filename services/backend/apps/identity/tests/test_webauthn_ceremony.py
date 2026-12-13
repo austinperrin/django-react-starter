@@ -160,7 +160,7 @@ class WebAuthnCeremonyTests(TestCase):
         self.refresh_csrf()
         factor = Authenticator.objects.get(user=self.user, type=Authenticator.Type.WEBAUTHN)
         self.assertEqual(self.client.get('/auth/factors/').json()['factors'], [{
-            'id': factor.pk, 'type': 'webauthn', 'name': 'Test passkey',
+            'id': factor.pk, 'type': 'webauthn', 'name': 'Test passkey', 'available': True,
         }])
         payload = json.dumps({'authenticators': [factor.pk]})
         self.assertEqual(self.client.delete(

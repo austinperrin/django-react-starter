@@ -93,7 +93,7 @@ class FactorManagementTests(TestCase):
             }).status_code, 200)
         response = self.client.get('/auth/factors/')
         self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(response.json()['factors'], [{'id': factor.pk, 'type': 'totp'}])
+        self.assertEqual(response.json()['factors'], [{'id': factor.pk, 'type': 'totp', 'available': True}])
         self.assertEqual(response['Cache-Control'], 'no-store')
 
     def test_first_totp_enrollment_requires_password_reauthentication(self):
@@ -231,6 +231,9 @@ class FactorManagementTests(TestCase):
         self.assertEqual(self.post('/auth/mfa/recovery/authenticate/', {
             'code': codes[0],
         }).status_code, 200)
+        self.assertEqual(self.client.get('/auth/factors/').json()['factors'], [{
+            'id': factor.pk, 'type': 'totp', 'available': False,
+        }])
         self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
         self.assertEqual(self.post('/auth/mfa/recovery/reauthenticate/', {
             'code': codes[1],

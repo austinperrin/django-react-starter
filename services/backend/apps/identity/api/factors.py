@@ -146,9 +146,13 @@ class AuthenticatorsView(AuthenticatedAPIView):
         if has_enrolled_factor(request.user):
             authenticators = Authenticator.objects.filter(
                 user=request.user, type__in=FACTOR_TYPES,
-            ).only('id', 'type', 'data')
+            ).select_related('identity_failure')
             for authenticator in authenticators:
-                factor = {'id': authenticator.pk, 'type': authenticator.type}
+                failure = getattr(authenticator, 'identity_failure', None)
+                factor = {
+                    'id': authenticator.pk, 'type': authenticator.type,
+                    'available': failure is None or failure.disabled_at is None,
+                }
                 if authenticator.type == Authenticator.Type.WEBAUTHN:
                     name = authenticator.data.get('name')
                     if isinstance(name, str) and name:

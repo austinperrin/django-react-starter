@@ -5,7 +5,7 @@ import { RemoveTotp } from './RemoveTotp'
 import { PasskeySetup } from './PasskeySetup'
 import { RemovePasskey } from './RemovePasskey'
 
-type Method = { id: number; type: string; name?: string }
+type Method = { id: number; type: string; available: boolean; name?: string }
 type Props = { onChangeComplete: (action: 'enabled' | 'removed') => Promise<void> }
 
 export function SecurityMethods({ onChangeComplete }: Props) {
@@ -24,8 +24,8 @@ export function SecurityMethods({ onChangeComplete }: Props) {
       const rows: Method[] = result.data.factors.map((value: unknown) => {
         if (!value || typeof value !== 'object') throw new Error('Invalid security method')
         const row = value as Record<string, unknown>
-        if (!Number.isSafeInteger(row.id) || typeof row.type !== 'string') throw new Error('Invalid security method')
-        return { id: row.id as number, type: row.type, ...(typeof row.name === 'string' && row.name ? { name: row.name } : {}) }
+        if (!Number.isSafeInteger(row.id) || typeof row.type !== 'string' || typeof row.available !== 'boolean') throw new Error('Invalid security method')
+        return { id: row.id as number, type: row.type, available: row.available, ...(typeof row.name === 'string' && row.name ? { name: row.name } : {}) }
       })
       setMethods(rows)
     }).catch(() => { if (active) setError('Security methods could not be loaded. Sign in again if your session has expired.') })
@@ -48,7 +48,7 @@ export function SecurityMethods({ onChangeComplete }: Props) {
     {methods && !methods.some((method) => method.type === 'totp') && <button type="button" onClick={() => setSetup(true)}>Set up an authenticator</button>}
     {methods && <button type="button" onClick={() => setPasskeySetup(true)}>Add security key or passkey</button>}
     {setup && methods && <TotpSetup hasMethods={methods.length > 0} onCancel={() => setSetup(false)} onComplete={() => onChangeComplete('enabled')} />}
-    {passkeySetup && methods && <PasskeySetup hasMethods={methods.length > 0} onCancel={() => setPasskeySetup(false)} onComplete={() => onChangeComplete('enabled')} />}
+    {passkeySetup && methods && <PasskeySetup methods={methods} onCancel={() => setPasskeySetup(false)} onComplete={() => onChangeComplete('enabled')} />}
     {removing && <RemoveTotp onCancel={() => setRemoving(false)} onComplete={() => onChangeComplete('removed')} />}
     {passkeyToRemove && <RemovePasskey id={passkeyToRemove.id} name={passkeyToRemove.name || 'Security key or passkey'} onCancel={() => setPasskeyToRemove(null)} onComplete={() => onChangeComplete('removed')} />}
   </section>
