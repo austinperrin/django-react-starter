@@ -13,14 +13,70 @@ import {
 } from '../src/features/auth/api.ts'
 
 const originalFetch = globalThis.fetch
+const originalCredential = Object.getOwnPropertyDescriptor(globalThis, 'PublicKeyCredential')
+const originalNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
 
 afterEach(() => {
   globalThis.fetch = originalFetch
+  if (originalCredential) Object.defineProperty(globalThis, 'PublicKeyCredential', originalCredential)
+  else Reflect.deleteProperty(globalThis, 'PublicKeyCredential')
+  if (originalNavigator) Object.defineProperty(globalThis, 'navigator', originalNavigator)
+  else Reflect.deleteProperty(globalThis, 'navigator')
 })
 
 function json(status: number, body: object): Response {
   return Response.json(body, { status })
 }
+
+test('signs in with the server challenge and a browser credential', async () => {
+  const { completeWebAuthn } = await import('../src/features/auth/api.ts')
+  const requests: Array<{ path: string; init?: RequestInit }> = []
+  const publicKey = { challenge: 'server-challenge', rpId: 'localhost' }
+  const assertion = { id: 'credential-id', type: 'public-key', response: { signature: 'signed-value' } }
+  class TestCredential {
+    static parseRequestOptionsFromJSON(options: unknown) {
+      assert.deepEqual(options, publicKey)
+      return { challenge: new Uint8Array([1, 2]) }
+    }
+    toJSON() { return assertion }
+  }
+  Object.defineProperty(globalThis, 'PublicKeyCredential', { configurable: true, value: TestCredential })
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { credentials: {
+    get: async (options: unknown) => {
+      assert.deepEqual(options, { publicKey: { challenge: new Uint8Array([1, 2]) } })
+      return new TestCredential()
+    },
+  } } })
+  globalThis.fetch = async (input, init) => {
+    const path = String(input)
+    requests.push({ path, init })
+    if (path.endsWith('csrf/')) return json(200, { csrfToken: 'token' })
+    if (!init?.method) return json(200, { data: { request_options: { publicKey } } })
+    return json(200, { meta: { is_authenticated: true } })
+  }
+  assert.equal((await completeWebAuthn()).status, 200)
+  assert.deepEqual(requests.map((request) => request.path), [
+    '/api/auth/webauthn/authenticate/', '/api/auth/csrf/', '/api/auth/webauthn/authenticate/',
+  ])
+  assert.equal(requests[2].init?.body, JSON.stringify({ credential: assertion }))
+  assert.equal((requests[2].init?.headers as Record<string, string>)['X-CSRFToken'], 'token')
+})
+
+test('does not submit an assertion if the browser cancels the challenge', async () => {
+  const { completeWebAuthn } = await import('../src/features/auth/api.ts')
+  class TestCredential { static parseRequestOptionsFromJSON() { return {} } }
+  Object.defineProperty(globalThis, 'PublicKeyCredential', { configurable: true, value: TestCredential })
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { credentials: {
+    get: async () => { throw new DOMException('Cancelled', 'NotAllowedError') },
+  } } })
+  let requests = 0
+  globalThis.fetch = async () => {
+    requests += 1
+    return json(200, { data: { request_options: { publicKey: { challenge: 'challenge' } } } })
+  }
+  await assert.rejects(completeWebAuthn(), { name: 'NotAllowedError' })
+  assert.equal(requests, 1)
+})
 
 test('keeps a pending MFA login separate from a signed-out session', async () => {
   globalThis.fetch = async (input) => {

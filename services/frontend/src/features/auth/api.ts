@@ -220,6 +220,31 @@ export function completeRecovery(code: string): Promise<AuthResponse> {
   return changeSession('mfa/recovery/authenticate/', 'POST', { code })
 }
 
+export async function completeWebAuthn(): Promise<AuthResponse> {
+  if (typeof PublicKeyCredential === 'undefined' ||
+      typeof PublicKeyCredential.parseRequestOptionsFromJSON !== 'function' ||
+      !navigator.credentials?.get) {
+    throw new Error('This browser cannot use a security key or passkey. Try another verification method.')
+  }
+  const response = await fetch(`${AUTH_PATH}webauthn/authenticate/`, {
+    credentials: 'same-origin', cache: 'no-store',
+  })
+  if (!response.ok) throw new Error('The security key request could not be started. Try again.')
+  const body = await readJson(response)
+  const options = record(record(record(body.data).request_options).publicKey)
+  if (typeof options.challenge !== 'string') {
+    throw new Error('The security key request could not be started. Try again.')
+  }
+  const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(
+    options as unknown as PublicKeyCredentialRequestOptionsJSON,
+  )
+  const credential = await navigator.credentials.get({ publicKey })
+  if (!(credential instanceof PublicKeyCredential) || typeof credential.toJSON !== 'function') {
+    throw new Error('The security key could not be used. Try again or choose another method.')
+  }
+  return changeSession('webauthn/authenticate/', 'POST', { credential: credential.toJSON() })
+}
+
 export function signOut(): Promise<AuthResponse> {
   return changeSession('session/', 'DELETE')
 }

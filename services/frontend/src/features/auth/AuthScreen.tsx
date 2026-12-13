@@ -9,6 +9,7 @@ import {
   checkClaim,
   requestClaim,
   completeTotp,
+  completeWebAuthn,
   loadAccountState,
   requestPasswordReset,
   resendVerification,
@@ -212,6 +213,22 @@ export function AuthScreen() {
     const action = useRecovery ? completeRecovery : completeTotp
     void submit(() => action(code), 'The code could not be verified.', 'challenge')
     setCode('')
+  }
+
+  async function handleWebAuthn() {
+    if (busy) return
+    setBusy(true); setError(''); setNotice('')
+    try {
+      const response = await completeWebAuthn()
+      setAccount(await loadAccountState())
+      if (response.status >= 400) setError(response.errorMessage ?? 'Your security key could not be verified.')
+    } catch (cause) {
+      if (cause instanceof DOMException && cause.name === 'NotAllowedError') {
+        setNotice('Security key verification was cancelled or timed out. You can try again.')
+      } else {
+        setError(cause instanceof Error ? cause.message : 'Your security key could not be verified. Try again.')
+      }
+    } finally { setBusy(false) }
   }
 
   async function handleReactivation(event: FormEvent<HTMLFormElement>) {
@@ -437,12 +454,15 @@ export function AuthScreen() {
                 onChange={(event) => setCode(event.target.value)} />
               <button type="submit" disabled={busy}>Continue</button>
             </form>
-          ) : <p>Another verification method is required for this account.</p>}
+          ) : !account.types.includes('webauthn') && <p>Another verification method is required for this account.</p>}
+          {account.types.includes('webauthn') && !useRecovery && (
+            <button type="button" disabled={busy} onClick={() => void handleWebAuthn()}>Use security key or passkey</button>
+          )}
           <button type="button" disabled={busy} onClick={() => {
             setUseRecovery(!useRecovery)
             setCode('')
             setError('')
-          }}>{useRecovery ? 'Use authenticator code' : 'Use recovery code'}</button>
+          }}>{useRecovery ? 'Back to verification methods' : 'Use recovery code'}</button>
         </>
       )}
 

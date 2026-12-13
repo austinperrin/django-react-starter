@@ -44,7 +44,9 @@ complete journeys, including denied access and changed permissions.
   challenges, security-method listing, and recovery code generation.
 - [x] Let users remove an authenticator after fresh verification, subject to
   the required-security-method policy.
-- [ ] Add broader factor management and passkey ceremonies.
+- [x] Allow an existing security key or passkey to complete a sign-in challenge.
+- [ ] Add broader factor management, passkey enrollment, and passkey confirmation
+  for sensitive actions.
 
 ### 4. Administration
 
@@ -107,7 +109,10 @@ from [ADR-0010](../../adr/0010-session-scoped-sensitive-action-verification.md);
 personal security actions request separate confirmation.
 First-time authenticator enrollment is available both to eligible signed-in
 accounts and to accounts restricted until they establish a required method.
-Signed-in accounts can list their methods and generate recovery codes when eligible. The phase is not complete until its exit
+Signed-in accounts can list their methods and generate recovery codes when eligible.
+An existing passkey or security key can complete a sign-in challenge in a
+compatible browser; enrollment and confirmation for sensitive actions remain.
+The phase is not complete until its exit
 criteria are reviewed and supported by evidence.
 
 ## Related Documents
