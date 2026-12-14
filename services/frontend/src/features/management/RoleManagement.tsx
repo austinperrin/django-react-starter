@@ -3,6 +3,8 @@ import { RoleEditor } from './RoleEditor'
 import { RoleDelete } from './RoleDelete'
 import { RolePermissions } from './RolePermissions'
 import { Dialog } from '../../components/Dialog'
+import { SecurityConfirmationForm } from '../auth/SecurityConfirmationForm'
+import type { ConfirmationMethod } from '../auth/confirmationMethods'
 import { authorizeGrantChanges, createRole, getPermissions, getRole, getRolePage, reauthenticatePassword, reauthenticateRecovery, reauthenticateTotp, reauthenticateWebAuthn, webAuthnError } from '../auth/api'
 
 type Role = { id: number; name: string; isDefault: boolean; requiresMfa: boolean; permissionCount: number }
@@ -29,8 +31,6 @@ export function RoleManagement({ currentUserId, onAccessDenied, refreshSession }
   const [requiresMfa, setRequiresMfa] = useState(false)
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
-  const [method, setMethod] = useState('totp')
-  const [proof, setProof] = useState('')
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [details, setDetails] = useState<{ name: string; permissions: string[] } | null>(null)
@@ -117,8 +117,7 @@ export function RoleManagement({ currentUserId, onAccessDenied, refreshSession }
     finally { setBusy(false) }
   }
 
-  async function confirm(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function confirm(method: ConfirmationMethod, proof: string) {
     if (busy) return
     setBusy(true); setError('')
     let verified = false
@@ -132,7 +131,7 @@ export function RoleManagement({ currentUserId, onAccessDenied, refreshSession }
       if (authorization.status !== 200) { setError('Administrator verification could not be completed. Sign in and try again.'); return }
       await submitRole()
     } catch (cause) { setError(method === 'webauthn' && !verified ? webAuthnError(cause) : 'The role service is unavailable. Check the list before trying again.') }
-    finally { setProof(''); setBusy(false) }
+    finally { setBusy(false) }
   }
 
   return <section aria-labelledby="manage-roles-heading">
@@ -150,19 +149,11 @@ export function RoleManagement({ currentUserId, onAccessDenied, refreshSession }
       </label>
       <button type="submit" disabled={busy || confirming}>Create role</button>
     </form>
-    {confirming && <Dialog labelledBy="create-role-verification-heading" busy={busy} onCancel={() => { setConfirming(false); setProof(''); setError('') }}><form onSubmit={confirm}>
-      <h3 id="create-role-verification-heading">Additional verification needed</h3>
-      <p>Verify your identity to create this role. It has not been created yet.</p>
-      {error && <p role="alert">{error}</p>}
-      <label htmlFor="role-confirm-method">Confirmation method</label>
-      <select id="role-confirm-method" value={method} onChange={(event) => { setMethod(event.target.value); setProof('') }}>
-        <option value="totp">Authenticator code</option><option value="webauthn">Security key or passkey</option><option value="recovery">Recovery code</option><option value="password">Password</option>
-      </select>
-      {method !== 'webauthn' && <><label htmlFor="role-confirm-proof">{method === 'password' ? 'Password' : 'Code'}</label>
-      <input autoFocus id="role-confirm-proof" type={method === 'password' ? 'password' : 'text'} autoComplete={method === 'password' ? 'current-password' : 'one-time-code'} required value={proof} onChange={(event) => setProof(event.target.value)} /></>}
-      <button type="submit" disabled={busy}>Verify and create role</button>
-      <button type="button" disabled={busy} onClick={() => { setConfirming(false); setProof(''); setError('') }}>Cancel</button>
-    </form></Dialog>}
+    {confirming && <Dialog labelledBy="create-role-verification-heading" busy={busy} onCancel={() => { setConfirming(false); setError('') }}>
+      <SecurityConfirmationForm busy={busy} allowPassword headingId="create-role-verification-heading" error={error}
+        description="Verify your identity to create this role. It has not been created yet." submitLabel="Verify and create role"
+        onConfirm={(method, proof) => { void confirm(method, proof) }} onCancel={() => { setConfirming(false); setError('') }} />
+    </Dialog>}
     <h3 id="roles-table-heading">Roles</h3>
     <p>Role names do not grant permissions by themselves. The System Administrator role does not grant superuser access.</p>
     {!loaded && !error && <p role="status">Loading roles…</p>}

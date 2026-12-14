@@ -1,3 +1,5 @@
+import { SecurityConfirmationForm } from '../auth/SecurityConfirmationForm'
+import type { ConfirmationMethod } from '../auth/confirmationMethods'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Dialog } from '../../components/Dialog'
 import { authorizeGrantChanges, getAccountRoles, getPermissions, getRole, reauthenticatePassword, reauthenticateRecovery, reauthenticateTotp, reauthenticateWebAuthn, webAuthnError, updateRolePermissions } from '../auth/api'
@@ -17,8 +19,6 @@ export function RolePermissions({ roleId, currentUserId, onDenied, onClose, onSa
   const [reviewing, setReviewing] = useState(false)
   const [affectsCurrentUser, setAffectsCurrentUser] = useState(false)
   const [stale, setStale] = useState(false)
-  const [method, setMethod] = useState('totp')
-  const [proof, setProof] = useState('')
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -92,8 +92,7 @@ export function RolePermissions({ roleId, currentUserId, onDenied, onClose, onSa
     finally { setBusy(false) }
   }
 
-  async function confirm(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function confirm(method: ConfirmationMethod, proof: string) {
     if (busy) return
     setBusy(true); setError('')
     let verified = false
@@ -107,7 +106,7 @@ export function RolePermissions({ roleId, currentUserId, onDenied, onClose, onSa
       if (authorized.status !== 200) { setError('Administrator verification could not be completed. Sign in and try again.'); return }
       await savePermissions()
     } catch (cause) { setError(method === 'webauthn' && !verified ? webAuthnError(cause) : 'The role service is unavailable. Check the role before trying again.') }
-    finally { setProof(''); setBusy(false) }
+    finally { setBusy(false) }
   }
 
   const unchanged = original !== null && selected.length === original.permission_ids.length &&
@@ -145,17 +144,10 @@ export function RolePermissions({ roleId, currentUserId, onDenied, onClose, onSa
       <button type="button" disabled={busy} onClick={() => { setReviewing(false); setError('') }}>Back to editing</button>
       <button type="button" disabled={busy} onClick={onClose}>Cancel</button>
     </form>}
-    {confirming && <form onSubmit={confirm}>
-      <h3>Additional verification needed</h3>
-      <p>Verify your identity to save these permissions. Your changes have not been saved yet. Verification authorizes grant management in this session for one hour.</p>
-      <label htmlFor="permissions-method">Confirmation method</label>
-      <select id="permissions-method" value={method} onChange={(event) => { setMethod(event.target.value); setProof('') }}><option value="totp">Authenticator code</option><option value="webauthn">Security key or passkey</option><option value="recovery">Recovery code</option><option value="password">Password</option></select>
-      {method !== 'webauthn' && <><label htmlFor="permissions-proof">{method === 'password' ? 'Password' : 'Code'}</label>
-      <input autoFocus id="permissions-proof" type={method === 'password' ? 'password' : 'text'} autoComplete={method === 'password' ? 'current-password' : 'one-time-code'} required value={proof} onChange={(event) => setProof(event.target.value)} /></>}
-      <button type="submit" disabled={busy}>Verify and save changes</button>
-      <button type="button" disabled={busy} onClick={() => { setConfirming(false); setReviewing(true); setProof(''); setError('') }}>Back to review</button>
-      <button type="button" disabled={busy} onClick={onClose}>Cancel</button>
-    </form>}
+    {confirming && <SecurityConfirmationForm busy={busy} allowPassword
+      description="Verify your identity to save these permissions. Your changes have not been saved yet. Verification authorizes grant management in this session for one hour." submitLabel="Verify and save changes"
+      onConfirm={(method, proof) => { void confirm(method, proof) }}
+      onBack={() => { setConfirming(false); setReviewing(true); setError('') }} backLabel="Back to review" onCancel={onClose} />}
     {!original && <button type="button" disabled={busy} onClick={onClose}>Close</button>}
   </section></Dialog>
 }

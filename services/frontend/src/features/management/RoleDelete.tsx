@@ -1,3 +1,5 @@
+import { SecurityConfirmationForm } from '../auth/SecurityConfirmationForm'
+import type { ConfirmationMethod } from '../auth/confirmationMethods'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Dialog } from '../../components/Dialog'
 import { authorizeGrantChanges, deleteRole, getRole, reauthenticatePassword, reauthenticateRecovery, reauthenticateTotp, reauthenticateWebAuthn, webAuthnError } from '../auth/api'
@@ -10,8 +12,6 @@ export function RoleDelete({ roleId, onDenied, onClose, onDeleted }: Props) {
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [stale, setStale] = useState(false)
-  const [method, setMethod] = useState('totp')
-  const [proof, setProof] = useState('')
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -51,8 +51,7 @@ export function RoleDelete({ roleId, onDenied, onClose, onDeleted }: Props) {
     finally { setBusy(false) }
   }
 
-  async function confirm(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function confirm(method: ConfirmationMethod, proof: string) {
     if (busy) return
     setBusy(true); setError('')
     let verified = false
@@ -66,7 +65,7 @@ export function RoleDelete({ roleId, onDenied, onClose, onDeleted }: Props) {
       if (authorized.status !== 200) { setError('Administrator verification could not be completed. Sign in and try again.'); return }
       await remove()
     } catch (cause) { setError(method === 'webauthn' && !verified ? webAuthnError(cause) : 'The role service is unavailable. Check the role before trying again.') }
-    finally { setProof(''); setBusy(false) }
+    finally { setBusy(false) }
   }
 
   return <Dialog labelledBy="delete-role-heading" busy={busy} onCancel={onClose}><section aria-labelledby="delete-role-heading">
@@ -78,17 +77,10 @@ export function RoleDelete({ roleId, onDenied, onClose, onDeleted }: Props) {
       <button type="submit" disabled={busy || stale}>Delete role</button>
       <button type="button" autoFocus disabled={busy} onClick={onClose}>Cancel</button>
     </form>}
-    {confirming && <form onSubmit={confirm}>
-      <h3>Additional verification needed</h3>
-      <p>Verify your identity to delete this role. It has not been deleted yet.</p>
-      <label htmlFor="delete-role-method">Confirmation method</label>
-      <select id="delete-role-method" value={method} onChange={(event) => { setMethod(event.target.value); setProof('') }}><option value="totp">Authenticator code</option><option value="webauthn">Security key or passkey</option><option value="recovery">Recovery code</option><option value="password">Password</option></select>
-      {method !== 'webauthn' && <><label htmlFor="delete-role-proof">{method === 'password' ? 'Password' : 'Code'}</label>
-      <input autoFocus id="delete-role-proof" type={method === 'password' ? 'password' : 'text'} autoComplete={method === 'password' ? 'current-password' : 'one-time-code'} required value={proof} onChange={(event) => setProof(event.target.value)} /></>}
-      <button type="submit" disabled={busy}>Verify and delete role</button>
-      <button type="button" disabled={busy} onClick={() => { setConfirming(false); setProof(''); setError('') }}>Back to deletion</button>
-      <button type="button" disabled={busy} onClick={onClose}>Cancel</button>
-    </form>}
+    {confirming && <SecurityConfirmationForm busy={busy} allowPassword
+      description="Verify your identity to delete this role. It has not been deleted yet." submitLabel="Verify and delete role"
+      onConfirm={(method, proof) => { void confirm(method, proof) }}
+      onBack={() => { setConfirming(false); setError('') }} backLabel="Back to deletion" onCancel={onClose} />}
     {!role && <button type="button" disabled={busy} onClick={onClose}>Close</button>}
   </section></Dialog>
 }

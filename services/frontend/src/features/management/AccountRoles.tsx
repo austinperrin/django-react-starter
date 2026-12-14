@@ -1,3 +1,5 @@
+import { SecurityConfirmationForm } from '../auth/SecurityConfirmationForm'
+import type { ConfirmationMethod } from '../auth/confirmationMethods'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Dialog } from '../../components/Dialog'
 import { authorizeGrantChanges, getAccountRoles, getRolePage, reauthenticatePassword, reauthenticateRecovery, reauthenticateTotp, reauthenticateWebAuthn, webAuthnError, setAccountRoles } from '../auth/api'
@@ -44,8 +46,6 @@ export function AccountRoles({ accountId, email, onClose, onDenied }: Props) {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [needsConfirmation, setNeedsConfirmation] = useState(false)
-  const [confirmationMethod, setConfirmationMethod] = useState('totp')
-  const [confirmationCode, setConfirmationCode] = useState('')
 
   useEffect(() => {
     headingRef.current?.focus()
@@ -106,8 +106,7 @@ export function AccountRoles({ accountId, email, onClose, onDenied }: Props) {
     finally { setBusy(false) }
   }
 
-  async function confirmAndSave(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function confirmAndSave(confirmationMethod: ConfirmationMethod, confirmationCode: string) {
     if (busy) return
     setBusy(true); setError('')
     let verified = false
@@ -128,7 +127,7 @@ export function AccountRoles({ accountId, email, onClose, onDenied }: Props) {
       }
       await applyRoles()
     } catch (cause) { setError(confirmationMethod === 'webauthn' && !verified ? webAuthnError(cause) : 'The account service is unavailable. Try again.') }
-    finally { setConfirmationCode(''); setBusy(false) }
+    finally { setBusy(false) }
   }
 
   return (
@@ -151,22 +150,10 @@ export function AccountRoles({ accountId, email, onClose, onDenied }: Props) {
         <button type="submit" disabled={busy || needsConfirmation || selected.length > 200}>Save roles</button>
         {selected.length > 200 && <p role="alert">At most 200 roles can be assigned to an account.</p>}
       </form>}
-      {needsConfirmation && <form onSubmit={confirmAndSave}>
-        <h4>Additional verification needed</h4>
-        <p>Verify your identity to save these roles. Your changes have not been saved yet.</p>
-        <label htmlFor="grant-confirmation-method">Confirmation method</label>
-        <select id="grant-confirmation-method" value={confirmationMethod} onChange={(event) => { setConfirmationMethod(event.target.value); setConfirmationCode('') }}>
-          <option value="totp">Authenticator code</option>
-          <option value="webauthn">Security key or passkey</option>
-          <option value="recovery">Recovery code</option>
-          <option value="password">Password</option>
-        </select>
-        {confirmationMethod !== 'webauthn' && <><label htmlFor="grant-confirmation">{confirmationMethod === 'password' ? 'Password' : 'Code'}</label>
-        <input autoFocus id="grant-confirmation" type={confirmationMethod === 'password' ? 'password' : 'text'} autoComplete={confirmationMethod === 'password' ? 'current-password' : 'one-time-code'} required value={confirmationCode} onChange={(event) => setConfirmationCode(event.target.value)} /></>}
-        <button type="submit" disabled={busy}>Verify and save roles</button>
-        <button type="button" disabled={busy} onClick={() => { setNeedsConfirmation(false); setConfirmationCode(''); setError('') }}>Back to editing</button>
-        <button type="button" disabled={busy} onClick={onClose}>Cancel</button>
-      </form>}
+      {needsConfirmation && <SecurityConfirmationForm busy={busy} allowPassword
+        description="Verify your identity to save these roles. Your changes have not been saved yet."
+        submitLabel="Verify and save roles" onConfirm={(method, proof) => { void confirmAndSave(method, proof) }}
+        onBack={() => { setNeedsConfirmation(false); setError('') }} backLabel="Back to editing" onCancel={onClose} />}
       {!needsConfirmation && <button type="button" disabled={busy} onClick={onClose}>Close</button>}
     </section></Dialog>
   )
