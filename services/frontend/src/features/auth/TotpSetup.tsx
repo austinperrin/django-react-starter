@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Dialog } from '../../components/Dialog'
-import { activateTotp, getTotpSetup, reauthenticatePassword, reauthenticateRecovery, reauthenticateWebAuthn, webAuthnError } from './api'
+import { activateTotp, getTotpSetup, reauthenticatePassword, reauthenticateRecovery, reauthenticateTotp, reauthenticateWebAuthn, webAuthnError } from './api'
+import { SecurityConfirmationForm } from './SecurityConfirmationForm'
+import type { ConfirmationMethod } from './confirmationMethods'
 
 type Props = { onComplete: () => Promise<void>; onCancel?: () => void; hasMethods?: boolean }
 
 export function TotpSetup({ onComplete, onCancel, hasMethods = false }: Props) {
-  const [method, setMethod] = useState(hasMethods ? 'webauthn' : 'password')
   const [proofValue, setProofValue] = useState('')
   const [code, setCode] = useState('')
   const [secret, setSecret] = useState('')
@@ -14,14 +15,14 @@ export function TotpSetup({ onComplete, onCancel, hasMethods = false }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  async function begin(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function begin(method: ConfirmationMethod, confirmation: string) {
     if (busy) return
     setBusy(true)
     setError('')
     try {
       const proof = method === 'webauthn' ? await reauthenticateWebAuthn() :
-        await (method === 'recovery' ? reauthenticateRecovery(proofValue.trim()) : reauthenticatePassword(proofValue))
+        method === 'recovery' ? await reauthenticateRecovery(confirmation.trim()) :
+          method === 'totp' ? await reauthenticateTotp(confirmation.trim()) : await reauthenticatePassword(confirmation)
       if (proof.status !== 200) {
         setError(proof.errorMessage ?? 'Identity confirmation failed.')
         return
@@ -74,16 +75,16 @@ export function TotpSetup({ onComplete, onCancel, hasMethods = false }: Props) {
     <section aria-labelledby="totp-setup-heading">
       <h2 id="totp-setup-heading">Set up an authenticator</h2>
       {error && <p role="alert">{error}</p>}
-      {!secret ? (
-        <form onSubmit={begin}>
+      {!secret ? hasMethods ? (
+        <SecurityConfirmationForm busy={busy} preferred="webauthn"
+          description="Confirm your identity to set up an authenticator. Using a recovery code consumes it. After enabling it, you will sign in again."
+          submitLabel="Continue" onConfirm={(method, proof) => { void begin(method, proof) }} onCancel={() => onCancel?.()} />
+      ) : (
+        <form onSubmit={(event) => { event.preventDefault(); void begin('password', proofValue) }}>
           <p>Confirm your identity to set up an authenticator. After enabling it, you will sign in again.</p>
-          {hasMethods && <><label htmlFor="setup-method">Confirmation method</label>
-          <select id="setup-method" value={method} onChange={(event) => { setMethod(event.target.value); setProofValue(''); setError('') }}>
-            <option value="webauthn">Security key or passkey</option><option value="recovery">Recovery code</option>
-          </select></>}
-          {method !== 'webauthn' && <><label htmlFor="setup-proof">{method === 'password' ? 'Password' : 'Recovery code'}</label>
-          <input autoFocus id="setup-proof" type={method === 'password' ? 'password' : 'text'} autoComplete={method === 'password' ? 'current-password' : 'one-time-code'} required
-            value={proofValue} onChange={(event) => setProofValue(event.target.value)} /></>}
+          <label htmlFor="setup-proof">Password</label>
+          <input autoFocus id="setup-proof" type="password" autoComplete="current-password" required
+            value={proofValue} onChange={(event) => setProofValue(event.target.value)} />
           <button disabled={busy}>Continue</button>
         </form>
       ) : (
@@ -100,7 +101,7 @@ export function TotpSetup({ onComplete, onCancel, hasMethods = false }: Props) {
           <button disabled={busy}>Verify and enable</button>
         </form>
       )}
-      {onCancel && <button type="button" disabled={busy} onClick={onCancel}>Cancel</button>}
+      {onCancel && (!hasMethods || secret) && <button type="button" disabled={busy} onClick={onCancel}>Cancel</button>}
     </section>
   )
   return onCancel ? <Dialog labelledBy="totp-setup-heading" busy={busy} onCancel={onCancel}>{content}</Dialog> : content

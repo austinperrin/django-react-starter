@@ -57,9 +57,9 @@ complete journeys, including denied access and changed permissions.
   confirmation, subject to the required-security-method policy.
 - [ ] Show usable confirmation methods and select an appropriate default in
   personal and administrator flows. Passkey enrollment, personal account
-  changes, security-method removal, and recovery-code generation filter by usable
-  factors and remaining recovery codes; authenticator setup and administrator
-  confirmation dialogs remain.
+  changes, security-method removal, authenticator setup, and recovery-code
+  generation filter by usable factors and remaining recovery codes;
+  administrator confirmation dialogs remain.
 - [ ] Explain disabled methods and guide users through recovery and replacement;
   verify recovery for a required account with no usable method.
 - [ ] Encourage users to save recovery codes or add another method after their
