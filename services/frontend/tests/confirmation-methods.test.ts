@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
-import { enrollmentConfirmationMethods, loadConfirmationMethods } from '../src/features/auth/confirmationMethods.ts'
+import { enrollmentConfirmationMethods, factorConfirmationMethods, loadConfirmationMethods } from '../src/features/auth/confirmationMethods.ts'
 
 const originalFetch = globalThis.fetch
 afterEach(() => { globalThis.fetch = originalFetch })
@@ -19,6 +19,11 @@ test('offers enrolled usable methods and existing recovery codes', () => {
 test('does not offer a disabled method or password as an MFA fallback', () => {
   assert.deepEqual(enrollmentConfirmationMethods([{ type: 'totp', available: false }], 2), ['recovery'])
   assert.deepEqual(enrollmentConfirmationMethods([{ type: 'totp', available: false }], 0), [])
+})
+
+test('factor changes never offer password as the required factor', () => {
+  assert.deepEqual(factorConfirmationMethods(['password']), [])
+  assert.deepEqual(factorConfirmationMethods(['webauthn', 'recovery']), ['webauthn', 'recovery'])
 })
 
 test('loads a fresh list and recovery status for an enrolled account', async () => {

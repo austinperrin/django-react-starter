@@ -1,14 +1,14 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { Dialog } from '../../components/Dialog'
 import { generateRecoveryCodes, getRecoveryCodes, reauthenticateRecovery, reauthenticateTotp, reauthenticateWebAuthn, webAuthnError } from './api'
+import { SecurityConfirmationForm } from './SecurityConfirmationForm'
+import type { ConfirmationMethod } from './confirmationMethods'
 
 type Props = { onSaved: () => Promise<void>; onVisibilityChange: (visible: boolean) => void }
 
 export function RecoveryCodes({ onSaved, onVisibilityChange }: Props) {
   const [remaining, setRemaining] = useState<number | null>(null)
   const [available, setAvailable] = useState(false)
-  const [method, setMethod] = useState('totp')
-  const [proof, setProof] = useState('')
   const [codes, setCodes] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -28,8 +28,7 @@ export function RecoveryCodes({ onSaved, onVisibilityChange }: Props) {
     return () => { active = false }
   }, [])
 
-  async function generate(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function generate(method: ConfirmationMethod, proof: string) {
     if (busy) return
     setBusy(true)
     setError('')
@@ -59,7 +58,6 @@ export function RecoveryCodes({ onSaved, onVisibilityChange }: Props) {
     } catch (cause) {
       setError(method === 'webauthn' && !verified ? webAuthnError(cause) : 'The request could not be completed. Sign in and check your recovery codes before trying again.')
     } finally {
-      setProof('')
       setBusy(false)
     }
   }
@@ -89,21 +87,12 @@ export function RecoveryCodes({ onSaved, onVisibilityChange }: Props) {
         )}
         <p>Generating codes signs you out and invalidates any previously generated codes.</p>
         <button type="button" disabled={busy} onClick={() => { setError(''); setConfirming(true) }}>{remaining ? 'Replace recovery codes' : 'Generate recovery codes'}</button>
-        {confirming && <Dialog labelledBy="recovery-verification-heading" busy={busy} onCancel={() => { setConfirming(false); setProof(''); setError('') }}><form onSubmit={generate}>
-          <h3 id="recovery-verification-heading">Additional verification needed</h3>
-          <p>Verify your identity to generate recovery codes. Using an existing recovery code consumes it. No new codes are generated until you continue.</p>
-          {error && <p role="alert">{error}</p>}
-          <label htmlFor="recovery-proof-method">Confirmation method</label>
-          <select id="recovery-proof-method" value={method} onChange={(event) => { setMethod(event.target.value); setProof('') }}>
-            <option value="totp">Authenticator code</option>
-            <option value="webauthn">Security key or passkey</option>
-            {remaining !== null && remaining > 0 && <option value="recovery">Existing recovery code</option>}
-          </select>
-          {method !== 'webauthn' && <><label htmlFor="recovery-proof">{method === 'totp' ? 'Authenticator code' : 'Existing recovery code'}</label>
-          <input autoFocus id="recovery-proof" type="text" autoComplete="one-time-code" required value={proof} onChange={(event) => setProof(event.target.value)} /></>}
-          <button disabled={busy}>Verify and {remaining ? 'replace' : 'generate'} codes</button>
-          <button type="button" disabled={busy} onClick={() => { setConfirming(false); setProof(''); setError('') }}>Cancel</button>
-        </form></Dialog>}
+        {confirming && <Dialog labelledBy="recovery-verification-heading" busy={busy} onCancel={() => { setConfirming(false); setError('') }}>
+          <SecurityConfirmationForm busy={busy} error={error} headingId="recovery-verification-heading"
+            description="Verify your identity to generate recovery codes. Using an existing recovery code consumes it. No new codes are generated until you continue."
+            submitLabel={`Verify and ${remaining ? 'replace' : 'generate'} codes`}
+            onConfirm={(method, proof) => { void generate(method, proof) }} onCancel={() => { setConfirming(false); setError('') }} />
+        </Dialog>}
       </>}
     </section>
   )

@@ -11,6 +11,10 @@ export function enrollmentConfirmationMethods(
   if (remainingRecoveryCodes > 0) options.push('recovery')
   return options
 }
+
+export function factorConfirmationMethods(methods: ConfirmationMethod[]): ConfirmationMethod[] {
+  return methods.filter((method) => method !== 'password')
+}
 import { getRecoveryCodes, getSecurityMethods } from './api.ts'
 
 
