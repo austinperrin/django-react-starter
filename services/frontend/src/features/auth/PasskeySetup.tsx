@@ -4,7 +4,7 @@ import {
   enrollWebAuthn, getRecoveryCodes, reauthenticatePassword, reauthenticateRecovery,
   reauthenticateTotp, reauthenticateWebAuthn, webAuthnError,
 } from './api'
-import { enrollmentConfirmationMethods, type ConfirmationMethod, type SecurityMethodAvailability } from './confirmationMethods'
+import { availableRecoveryCodes, enrollmentConfirmationMethods, type ConfirmationMethod, type SecurityMethodAvailability } from './confirmationMethods'
 
 type Props = { methods: SecurityMethodAvailability[]; onCancel: () => void; onComplete: () => Promise<void> }
 
@@ -21,8 +21,8 @@ export function PasskeySetup({ methods, onCancel, onComplete }: Props) {
     let active = true
     getRecoveryCodes().then((result) => {
       if (!active) return
-      if (result.status !== 200 || typeof result.data.remaining !== 'number') throw new Error('Unavailable')
-      const available = enrollmentConfirmationMethods(methods, result.data.remaining)
+      if (result.status !== 200) throw new Error('Unavailable')
+      const available = enrollmentConfirmationMethods(methods, availableRecoveryCodes(result.data))
       setOptions(available)
       if (available[0]) setMethod(available[0])
     }).catch(() => { if (active) setError('Confirmation methods could not be loaded. Close this dialog and try again.') })

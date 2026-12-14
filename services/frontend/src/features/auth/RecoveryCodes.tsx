@@ -9,6 +9,7 @@ type Props = { onSaved: () => Promise<void>; onVisibilityChange: (visible: boole
 export function RecoveryCodes({ onSaved, onVisibilityChange }: Props) {
   const [remaining, setRemaining] = useState<number | null>(null)
   const [available, setAvailable] = useState(false)
+  const [locked, setLocked] = useState(false)
   const [codes, setCodes] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -18,9 +19,10 @@ export function RecoveryCodes({ onSaved, onVisibilityChange }: Props) {
     let active = true
     getRecoveryCodes().then((result) => {
       if (!active) return
-      if (result.status === 200 && typeof result.data.remaining === 'number') {
+      if (result.status === 200 && typeof result.data.remaining === 'number' && typeof result.data.locked === 'boolean') {
         setAvailable(true)
         setRemaining(result.data.remaining)
+        setLocked(result.data.locked)
       } else if (result.status !== 409) {
         setError('Recovery code status could not be loaded. Sign in again if your session has expired.')
       }
@@ -77,7 +79,7 @@ export function RecoveryCodes({ onSaved, onVisibilityChange }: Props) {
       <h3 id="recovery-codes-heading">Recovery codes</h3>
       {error && !confirming && <p role="alert">{error}</p>}
       {available && <>
-        {remaining === 0 ? (
+        {locked ? <p role="status">Recovery codes are unavailable after too many attempts. Contact an administrator for help restoring access.</p> : remaining === 0 ? (
           <p>You have no unused recovery codes. Generate codes to help regain access if you lose your authenticator.</p>
         ) : (
           <>
@@ -85,8 +87,8 @@ export function RecoveryCodes({ onSaved, onVisibilityChange }: Props) {
             {remaining !== null && remaining <= 2 && <p role="status">Only a few unused recovery codes remain. Consider replacing them.</p>}
           </>
         )}
-        <p>Generating codes signs you out and invalidates any previously generated codes.</p>
-        <button type="button" disabled={busy} onClick={() => { setError(''); setConfirming(true) }}>{remaining ? 'Replace recovery codes' : 'Generate recovery codes'}</button>
+        {!locked && <><p>Generating codes signs you out and invalidates any previously generated codes.</p>
+        <button type="button" disabled={busy} onClick={() => { setError(''); setConfirming(true) }}>{remaining ? 'Replace recovery codes' : 'Generate recovery codes'}</button></>}
         {confirming && <Dialog labelledBy="recovery-verification-heading" busy={busy} onCancel={() => { setConfirming(false); setError('') }}>
           <SecurityConfirmationForm busy={busy} error={error} headingId="recovery-verification-heading"
             description="Verify your identity to generate recovery codes. Using an existing recovery code consumes it. No new codes are generated until you continue."

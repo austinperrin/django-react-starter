@@ -1,3 +1,5 @@
+import { getRecoveryCodes, getSecurityMethods } from './api.ts'
+
 export type ConfirmationMethod = 'password' | 'totp' | 'webauthn' | 'recovery'
 export type SecurityMethodAvailability = { type: string; available: boolean }
 
@@ -15,8 +17,13 @@ export function enrollmentConfirmationMethods(
 export function factorConfirmationMethods(methods: ConfirmationMethod[]): ConfirmationMethod[] {
   return methods.filter((method) => method !== 'password')
 }
-import { getRecoveryCodes, getSecurityMethods } from './api.ts'
-
+export function availableRecoveryCodes(data: Record<string, unknown>): number {
+  if (typeof data.remaining !== 'number' || !Number.isSafeInteger(data.remaining) ||
+      data.remaining < 0 || typeof data.locked !== 'boolean') {
+    throw new Error('Recovery status unavailable')
+  }
+  return data.locked ? 0 : data.remaining
+}
 
 export async function loadConfirmationMethods(): Promise<ConfirmationMethod[]> {
   const result = await getSecurityMethods()
@@ -29,9 +36,6 @@ export async function loadConfirmationMethods(): Promise<ConfirmationMethod[]> {
   })
   if (methods.length === 0) return ['password']
   const recovery = await getRecoveryCodes()
-  if (recovery.status !== 200 || typeof recovery.data.remaining !== 'number' ||
-      !Number.isSafeInteger(recovery.data.remaining) || recovery.data.remaining < 0) {
-    throw new Error('Recovery status unavailable')
-  }
-  return enrollmentConfirmationMethods(methods, recovery.data.remaining)
+  if (recovery.status !== 200) throw new Error('Recovery status unavailable')
+  return enrollmentConfirmationMethods(methods, availableRecoveryCodes(recovery.data))
 }

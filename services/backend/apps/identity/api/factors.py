@@ -10,16 +10,17 @@ from allauth.mfa.adapter import get_adapter as get_mfa_adapter
 from allauth.mfa.models import Authenticator
 from allauth.mfa.webauthn.internal import auth as webauthn_auth
 from django.db import transaction
+from django.db.models import Q
 from django.http import JsonResponse
 
-from apps.identity.models import RecoveryCode
+from apps.identity.models import RecoveryCode, RecoveryFailure
 from apps.identity.services.mfa_policy import (
     FACTOR_TYPES, has_enrolled_factor, policy_requires_mfa,
 )
 from apps.identity.services.recent_authentication import (
     consume_factor_confirmation, recent_factor_confirmation, recently_authorized_factor_change,
 )
-from apps.identity.services.recovery_codes import replace_recovery_codes
+from apps.identity.services.recovery_codes import RECOVERY_FAILURE_CEILING, replace_recovery_codes
 
 
 def _last_required_factor(request, removing):
@@ -172,7 +173,12 @@ class ManageRecoveryCodesView(AuthenticatedAPIView):
         remaining = RecoveryCode.objects.filter(
             user=request.user, used_at__isnull=True,
         ).count()
-        return JsonResponse({'remaining': remaining})
+        locked = RecoveryFailure.objects.filter(user=request.user).filter(
+            Q(disabled_at__isnull=False) | Q(attempts__gte=RECOVERY_FAILURE_CEILING),
+        ).exists()
+        response = JsonResponse({'remaining': remaining, 'locked': locked})
+        response['Cache-Control'] = 'no-store'
+        return response
 
     def post(self, request, *args, **kwargs):
         if not has_enrolled_factor(request.user):

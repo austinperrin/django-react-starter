@@ -17,7 +17,7 @@ from django.conf import settings
 from django.test import Client, RequestFactory, TestCase, override_settings
 from django.utils import timezone
 
-from apps.identity.models import FactorFailure, RecoveryCode, SecurityEvent, User
+from apps.identity.models import FactorFailure, RecoveryCode, RecoveryFailure, SecurityEvent, User
 from apps.identity.services.recent_authentication import recently_authorized_factor_change
 from apps.identity.services.recovery_codes import (
     redeem_recovery_code, replace_recovery_codes,
@@ -190,6 +190,24 @@ class FactorManagementTests(TestCase):
         self.assertEqual(replaced.status_code, 200, replaced.content)
         self.assertEqual(len(mail.outbox), 2)
         self.assertFalse(redeem_recovery_code(self.user, codes[2]))
+
+    def test_recovery_status_reports_lockout_even_with_unused_codes(self):
+        secret = generate_totp_secret()
+        TOTP.activate(self.user, secret)
+        replace_recovery_codes(self.user)
+        self.assertEqual(self.login().status_code, 401)
+        self.assertEqual(self.post('/auth/mfa/authenticate/', {
+            'code': self.current_code(secret),
+        }).status_code, 200)
+        status = self.client.get('/auth/recovery-codes/')
+        self.assertEqual(status.json(), {'remaining': 10, 'locked': False})
+        self.assertEqual(status['Cache-Control'], 'no-store')
+        failure = RecoveryFailure.objects.create(user=self.user, attempts=100)
+        self.assertEqual(self.client.get('/auth/recovery-codes/').json(), {'remaining': 10, 'locked': True})
+        failure.attempts = 0
+        failure.disabled_at = timezone.now()
+        failure.save(update_fields=['attempts', 'disabled_at'])
+        self.assertEqual(self.client.get('/auth/recovery-codes/').json(), {'remaining': 10, 'locked': True})
 
     def test_required_account_cannot_remove_its_last_factor(self):
         self.user.is_superuser = True
