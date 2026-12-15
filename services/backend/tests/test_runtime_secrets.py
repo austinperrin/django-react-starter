@@ -78,6 +78,18 @@ class RuntimeSecretsTests(unittest.TestCase):
             with self.assertRaisesRegex(ImproperlyConfigured, 'BACKEND_SECRETS_FILE'):
                 load_backend_secrets()
 
+    def test_debug_links_use_localhost_for_passkey_compatibility(self):
+        with patch.dict(os.environ, {
+            'BACKEND_SECRETS_FILE': str(self.path),
+            'BACKEND_DEBUG': '1',
+        }):
+            settings = load_settings_module()
+        self.assertEqual(settings.FRONTEND_ORIGIN, 'http://localhost:5173')
+        self.assertEqual(
+            settings.HEADLESS_FRONTEND_URLS['account_reset_password_from_key'],
+            'http://localhost:5173/account/password/reset/key/{key}',
+        )
+
     def test_insecure_permissions_are_rejected(self):
         if os.name != 'posix':
             self.skipTest('POSIX file modes required')

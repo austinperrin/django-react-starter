@@ -123,7 +123,7 @@ exit criteria:
 
 - [ ] The local application supports registration, verified sign-in, self-service
   account changes, and authorized administrator management through the API.
-- [x] Frontend checks pass from a clean checkout.
+- [ ] Frontend checks pass from a clean checkout including the latest changes.
 
 ## Progress and Evidence
 
@@ -173,6 +173,17 @@ passed from a clean checkout on the development Mac with five integration tests
 skipped. External linters and hosted CI were not part of that suite.
 Complete browser review remains before the phase exit criteria can be marked
 complete.
+
+Subsequent isolated browser checks covered registration and email verification,
+password reset, deactivation and reactivation, profile changes, administrator
+role dialogs, and member access restrictions. A virtual authenticator was used
+to exercise passkey enrollment, sign-in and removal, recovery codes, and security
+notifications. These checks use synthetic accounts and do not replace the full
+browser review above. They exposed an incompatibility between passkeys and the
+numeric loopback address; local development now uses `localhost` and warns
+before verification on the numeric address. The latest frontend changes passed
+checks on Node 24; the clean-checkout verification on Node 26 needs repeating
+for those changes.
 
 On 2026-12-14, the local frontend proxy returned a CSRF token to an anonymous
 client and denied anonymous access to the profile, security-method,

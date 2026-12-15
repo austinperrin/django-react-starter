@@ -15,6 +15,7 @@ import {
 const originalFetch = globalThis.fetch
 const originalCredential = Object.getOwnPropertyDescriptor(globalThis, 'PublicKeyCredential')
 const originalNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window')
 
 afterEach(() => {
   globalThis.fetch = originalFetch
@@ -22,11 +23,23 @@ afterEach(() => {
   else Reflect.deleteProperty(globalThis, 'PublicKeyCredential')
   if (originalNavigator) Object.defineProperty(globalThis, 'navigator', originalNavigator)
   else Reflect.deleteProperty(globalThis, 'navigator')
+  if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow)
+  else Reflect.deleteProperty(globalThis, 'window')
 })
 
 function json(status: number, body: object): Response {
   return Response.json(body, { status })
 }
+
+test('rejects numeric loopback passkey ceremonies before contacting the service', async () => {
+  const { completeWebAuthn, enrollWebAuthn } = await import('../src/features/auth/api.ts')
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: {
+    location: { protocol: 'http:', hostname: '127.0.0.1', port: '5173' },
+  } })
+  globalThis.fetch = async () => { throw new Error('No request should be sent') }
+  await assert.rejects(completeWebAuthn(), /Open http:\/\/localhost:5173/)
+  await assert.rejects(enrollWebAuthn('Test key'), /Open http:\/\/localhost:5173/)
+})
 
 test('signs in with the server challenge and a browser credential', async () => {
   const { completeWebAuthn } = await import('../src/features/auth/api.ts')

@@ -220,12 +220,20 @@ export function completeRecovery(code: string): Promise<AuthResponse> {
   return changeSession('mfa/recovery/authenticate/', 'POST', { code })
 }
 
-async function webAuthnChallenge(path: 'webauthn/authenticate/' | 'webauthn/reauthenticate/'): Promise<AuthResponse> {
-  if (typeof PublicKeyCredential === 'undefined' ||
-      typeof PublicKeyCredential.parseRequestOptionsFromJSON !== 'function' ||
-      !navigator.credentials?.get) {
-    throw new Error('This browser cannot use a security key or passkey. Try another verification method.')
+export function ensureWebAuthnAvailable(ceremony: 'create' | 'get'): void {
+  if (typeof window !== 'undefined' && window.location.protocol === 'http:' && window.location.hostname === '127.0.0.1') {
+    const port = window.location.port ? `:${window.location.port}` : ''
+    throw new Error(`Security keys and passkeys need localhost for local development. Open http://localhost${port}, sign in again, and try again.`)
   }
+  if (typeof PublicKeyCredential === 'undefined' || typeof navigator === 'undefined' ||
+      (ceremony === 'create' && (typeof PublicKeyCredential.parseCreationOptionsFromJSON !== 'function' || !navigator.credentials?.create)) ||
+      (ceremony === 'get' && (typeof PublicKeyCredential.parseRequestOptionsFromJSON !== 'function' || !navigator.credentials?.get))) {
+    throw new Error('This browser cannot use a security key or passkey. Try another verification method or browser.')
+  }
+}
+
+async function webAuthnChallenge(path: 'webauthn/authenticate/' | 'webauthn/reauthenticate/'): Promise<AuthResponse> {
+  ensureWebAuthnAvailable('get')
   const response = await fetch(`${AUTH_PATH}${path}`, {
     credentials: 'same-origin', cache: 'no-store',
   })
@@ -254,11 +262,7 @@ export function reauthenticateWebAuthn(): Promise<AuthResponse> {
 }
 
 export async function enrollWebAuthn(name: string): Promise<AuthResponse> {
-  if (typeof PublicKeyCredential === 'undefined' ||
-      typeof PublicKeyCredential.parseCreationOptionsFromJSON !== 'function' ||
-      !navigator.credentials?.create) {
-    throw new Error('This browser cannot set up a security key or passkey. Try another browser.')
-  }
+  ensureWebAuthnAvailable('create')
   const response = await fetch(`${AUTH_PATH}webauthn/`, {
     credentials: 'same-origin', cache: 'no-store',
   })

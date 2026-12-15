@@ -195,7 +195,7 @@ HEADLESS_ONLY = True
 HEADLESS_ADAPTER = 'apps.identity.headless.HeadlessAdapter'
 HEADLESS_CLIENTS = ('browser',)
 # Vite and Django use separate ports locally; deployed routing is same-origin.
-FRONTEND_ORIGIN = 'http://127.0.0.1:5173' if DEBUG else ''
+FRONTEND_ORIGIN = 'http://localhost:5173' if DEBUG else ''
 HEADLESS_FRONTEND_URLS = {
     'account_reset_password': f'{FRONTEND_ORIGIN}/account/password/reset',
     'account_reset_password_from_key': f'{FRONTEND_ORIGIN}/account/password/reset/key/{{key}}',

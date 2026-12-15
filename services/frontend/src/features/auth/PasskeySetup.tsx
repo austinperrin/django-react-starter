@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Dialog } from '../../components/Dialog'
 import {
-  enrollWebAuthn, getRecoveryCodes, reauthenticatePassword, reauthenticateRecovery,
+  enrollWebAuthn, ensureWebAuthnAvailable, getRecoveryCodes, reauthenticatePassword, reauthenticateRecovery,
   reauthenticateTotp, reauthenticateWebAuthn, webAuthnError,
 } from './api'
 import { availableRecoveryCodes, enrollmentConfirmationMethods, type ConfirmationMethod, type SecurityMethodAvailability } from './confirmationMethods'
@@ -32,6 +32,8 @@ export function PasskeySetup({ methods, onCancel, onComplete }: Props) {
   async function setup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy || !options?.includes(method)) return
+    try { ensureWebAuthnAvailable('create') }
+    catch (cause) { setError(cause instanceof Error ? cause.message : 'Security key setup is unavailable.'); return }
     setBusy(true); setError('')
     let submitting = false
     try {

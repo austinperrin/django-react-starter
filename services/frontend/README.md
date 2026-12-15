@@ -19,6 +19,11 @@ The local Vite server forwards `/api/` requests to Django at
 `http://127.0.0.1:8000`. Start the backend separately using its
 [service instructions](../backend/README.md). Use the frontend origin for
 browser testing so session cookies and CSRF requests share one origin.
+Open `http://localhost:5173` for local development. Security keys and passkeys
+require a valid relying-party domain; the numeric loopback address cannot be
+used as that domain. Browser sessions are scoped to their host, and passkeys
+are tied to their relying-party domain. Sign in again when switching from
+`127.0.0.1` to `localhost`.
 The proxy only configures local development; deployment routing remains a
 project decision.
 
