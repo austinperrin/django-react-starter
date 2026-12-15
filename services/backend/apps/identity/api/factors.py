@@ -17,6 +17,7 @@ from apps.identity.models import RecoveryCode, RecoveryFailure
 from apps.identity.services.mfa_policy import (
     FACTOR_TYPES, has_enrolled_factor, policy_requires_mfa,
 )
+from apps.identity.services.factor_failures import FACTOR_FAILURE_CEILING
 from apps.identity.services.recent_authentication import (
     consume_factor_confirmation, recent_factor_confirmation, recently_authorized_factor_change,
 )
@@ -152,7 +153,9 @@ class AuthenticatorsView(AuthenticatedAPIView):
                 failure = getattr(authenticator, 'identity_failure', None)
                 factor = {
                     'id': authenticator.pk, 'type': authenticator.type,
-                    'available': failure is None or failure.disabled_at is None,
+                    'available': failure is None or (
+                        failure.disabled_at is None and failure.attempts < FACTOR_FAILURE_CEILING
+                    ),
                 }
                 if authenticator.type == Authenticator.Type.WEBAUTHN:
                     name = authenticator.data.get('name')

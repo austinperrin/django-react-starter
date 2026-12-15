@@ -60,7 +60,7 @@ complete journeys, including denied access and changed permissions.
   changes, security-method removal, authenticator setup, and recovery-code
   generation, and administrator confirmation filter by usable factors and
   unlocked, remaining recovery codes.
-- [ ] Explain disabled methods and guide users through recovery and replacement;
+- [x] Explain disabled methods and guide users through recovery and replacement;
   verify recovery for a required account with no usable method.
 - [ ] Encourage users to save recovery codes or add another method after their
   first enrollment.

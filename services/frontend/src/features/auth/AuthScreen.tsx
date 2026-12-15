@@ -460,6 +460,7 @@ export function AuthScreen() {
             setCode('')
             setError('')
           }}>{useRecovery ? 'Back to verification methods' : 'Use recovery code'}</button>
+          <p>If you cannot use a security method or recovery code, contact an administrator for help.</p>
         </>
       )}
 

@@ -339,6 +339,16 @@
   font-weight: 600;
 }
 
+.app-shell .security-method-details {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.app-shell .security-method-status {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
 .app-shell .security-method-item button {
   margin: 0;
 }

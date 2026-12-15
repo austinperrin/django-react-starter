@@ -252,6 +252,14 @@ class FactorManagementTests(TestCase):
         self.assertEqual(self.client.get('/auth/factors/').json()['factors'], [{
             'id': factor.pk, 'type': 'totp', 'available': False,
         }])
+        failure = FactorFailure.objects.get(authenticator=factor)
+        failure.disabled_at = None
+        failure.save(update_fields=['disabled_at'])
+        self.assertEqual(self.client.get('/auth/factors/').json()['factors'], [{
+            'id': factor.pk, 'type': 'totp', 'available': False,
+        }])
+        failure.disabled_at = timezone.now()
+        failure.save(update_fields=['disabled_at'])
         self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
         self.assertEqual(self.post('/auth/mfa/recovery/reauthenticate/', {
             'code': codes[1],

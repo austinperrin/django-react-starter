@@ -38,13 +38,17 @@ export function SecurityMethods({ onChangeComplete }: Props) {
     {!methods && !error && <p role="status">Loading security methods…</p>}
     {methods && (methods.length ? <ul className="security-method-list">{methods.map((method) => (
       <li key={method.id} className="security-method-item">
-        <span className="security-method-name">{method.type === 'totp' ? 'Authenticator app' : method.type === 'webauthn' ? method.name || 'Security key or passkey' : 'Security method'}</span>
+        <div className="security-method-details">
+          <span className="security-method-name">{method.type === 'totp' ? 'Authenticator app' : method.type === 'webauthn' ? method.name || 'Security key or passkey' : 'Security method'}</span>
+          {!method.available && <span className="security-method-status">Unavailable</span>}
+        </div>
         {method.type === 'totp' && <button type="button" onClick={() => setRemoving(true)}>Remove authenticator</button>}
         {method.type === 'webauthn' && <button type="button" aria-label={`Remove ${method.name || 'security key or passkey'}`} onClick={() => setPasskeyToRemove(method)}>Remove</button>}
       </li>
     ))}</ul> : <>
       <p>No security method is set up. Add one for an additional sign-in check.</p>
     </>)}
+    {methods?.some((method) => !method.available) && <p>A security method is unavailable. To replace it, add another method using an available method or an unused recovery code, then remove the unavailable method. Contact an administrator if you cannot confirm your identity.</p>}
     {methods && !methods.some((method) => method.type === 'totp') && <button type="button" onClick={() => setSetup(true)}>Set up an authenticator</button>}
     {methods && <button type="button" onClick={() => setPasskeySetup(true)}>Add security key or passkey</button>}
     {setup && methods && <TotpSetup hasMethods={methods.length > 0} onCancel={() => setSetup(false)} onComplete={() => onChangeComplete('enabled')} />}
