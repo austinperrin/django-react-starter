@@ -123,7 +123,7 @@ exit criteria:
 
 - [ ] The local application supports registration, verified sign-in, self-service
   account changes, and authorized administrator management through the API.
-- [ ] Frontend checks pass from a clean checkout.
+- [x] Frontend checks pass from a clean checkout.
 
 ## Progress and Evidence
 
@@ -163,8 +163,15 @@ Node 26 binary, which requires macOS 13.5 or later.
 On 2026-12-14, a clean copy of the committed frontend at `ca6109b` was installed
 in an isolated Ubuntu container with Node 26.15.0 and npm 11.21.3. `npm ci`,
 all 38 frontend tests, lint, type checking, and the production build passed.
-The temporary container was removed after verification. A clean-checkout review
-and complete browser review remain before the phase exit criteria can be marked
+The temporary container was removed after verification.
+
+Also on 2026-12-14, a clean repository checkout at `e5adbb9` was copied into an
+isolated Ubuntu container. Under Node 26.15.0, `npm ci`, all 38 frontend tests,
+lint, type checking, and the production build passed. The checkout remained
+clean, and the temporary container was removed. The repository suite also
+passed from a clean checkout on the development Mac with five integration tests
+skipped. External linters and hosted CI were not part of that suite.
+Complete browser review remains before the phase exit criteria can be marked
 complete.
 
 On 2026-12-14, the local frontend proxy returned a CSRF token to an anonymous
