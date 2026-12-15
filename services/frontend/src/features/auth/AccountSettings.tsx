@@ -12,7 +12,7 @@ import {
 type Props = {
   account: Extract<AccountState, { kind: 'signed-in' }>
   refresh: () => Promise<void>
-  onSecurityChangeComplete: (action: 'enabled' | 'removed') => Promise<void>
+  onSecurityChangeComplete: (action: 'enabled' | 'removed', first?: boolean) => Promise<void>
   view: 'profile' | 'security'
   onRecoveryCodesVisibilityChange: (visible: boolean) => void
 }

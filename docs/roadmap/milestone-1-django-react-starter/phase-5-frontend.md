@@ -62,7 +62,7 @@ complete journeys, including denied access and changed permissions.
   unlocked, remaining recovery codes.
 - [x] Explain disabled methods and guide users through recovery and replacement;
   verify recovery for a required account with no usable method.
-- [ ] Encourage users to save recovery codes or add another method after their
+- [x] Encourage users to save recovery codes or add another method after their
   first enrollment.
 - [ ] Enable and verify account notifications for security-method additions and
   removals, including guidance for unexpected changes.

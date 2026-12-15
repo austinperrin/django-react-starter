@@ -472,10 +472,12 @@ export function AuthScreen() {
             setMode('signin')
             setNotice('Your session ended because your access changed. Sign in again to continue.')
           }
-        }} onSecurityChangeComplete={async (action) => {
+        }} onSecurityChangeComplete={async (action, first) => {
           setAccount(await loadAccountState())
           setMode('signin')
-          setNotice(`Security method ${action}. Sign in again to continue.`)
+          setNotice(first
+            ? 'Security method enabled. Sign in again, then visit Security to save recovery codes or add a backup method.'
+            : `Security method ${action}. Sign in again to continue.`)
         }} recoveryCodesVisible={recoveryCodesVisible} onRecoveryCodesVisibilityChange={setRecoveryCodesVisible} />
       )}
       {account?.kind === 'restricted' && (
@@ -484,7 +486,7 @@ export function AuthScreen() {
           <TotpSetup onComplete={async () => {
             setAccount(await loadAccountState())
             setMode('signin')
-            setNotice('Authenticator enabled. Sign in again to continue.')
+            setNotice('Authenticator enabled. Sign in again, then visit Security to save recovery codes or add a backup method.')
           }} />
         </>
       )}

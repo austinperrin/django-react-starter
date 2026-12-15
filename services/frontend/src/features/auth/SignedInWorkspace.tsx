@@ -9,7 +9,7 @@ type Props = {
   account: Extract<AccountState, { kind: 'signed-in' }>
   refresh: () => Promise<void>
   refreshAfterGrant: () => Promise<void>
-  onSecurityChangeComplete: (action: 'enabled' | 'removed') => Promise<void>
+  onSecurityChangeComplete: (action: 'enabled' | 'removed', first?: boolean) => Promise<void>
   recoveryCodesVisible: boolean
   onRecoveryCodesVisibilityChange: (visible: boolean) => void
 }
