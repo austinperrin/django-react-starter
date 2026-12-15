@@ -193,8 +193,11 @@ On 2026-12-15, an isolated Chrome journey using synthetic accounts and a
 temporary local PostgreSQL instance exercised administrator role creation,
 role-permission changes, role assignment, direct user-permission changes, and
 member access restrictions. The resulting role, assignment, and direct
-permissions were checked in the test database. Expired administrator
-verification and changes to access during a session still need browser review.
+permissions were checked in the test database. A second journey used a shortened
+verification timeout to check expiration, cancellation without creating a role,
+and recovery-code confirmation. Another administrator removed the first account's
+superuser access; its existing session returned to sign-in on reload. Both
+journeys used synthetic accounts and a disposable local PostgreSQL instance.
 
 On 2026-12-14, the local frontend proxy returned a CSRF token to an anonymous
 client and denied anonymous access to the profile, security-method,
