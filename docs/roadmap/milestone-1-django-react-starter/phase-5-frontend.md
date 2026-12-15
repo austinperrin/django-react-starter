@@ -189,6 +189,13 @@ frontend tests, lint, type checking, and the production build under Node 26.15.0
 and npm 11.21.3 in an isolated Ubuntu container. The checkout remained clean,
 and the temporary container was removed afterward.
 
+On 2026-12-15, an isolated Chrome journey using synthetic accounts and a
+temporary local PostgreSQL instance exercised administrator role creation,
+role-permission changes, role assignment, direct user-permission changes, and
+member access restrictions. The resulting role, assignment, and direct
+permissions were checked in the test database. Expired administrator
+verification and changes to access during a session still need browser review.
+
 On 2026-12-14, the local frontend proxy returned a CSRF token to an anonymous
 client and denied anonymous access to the profile, security-method,
 recovery-code, and role endpoints. This is a read-only smoke check; it does
