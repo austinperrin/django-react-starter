@@ -198,6 +198,11 @@ verification timeout to check expiration, cancellation without creating a role,
 and recovery-code confirmation. Another administrator removed the first account's
 superuser access; its existing session returned to sign-in on reload. Both
 journeys used synthetic accounts and a disposable local PostgreSQL instance.
+An additional isolated browser journey verified that a superuser without a
+required security method could not access the profile API, completed first-time
+authenticator enrollment with the displayed QR setup, and signed in using the
+new authenticator. An attempt to remove the only required method was denied and
+the method remained enrolled.
 
 On 2026-12-14, the local frontend proxy returned a CSRF token to an anonymous
 client and denied anonymous access to the profile, security-method,
