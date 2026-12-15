@@ -20,7 +20,7 @@ complete journeys, including denied access and changed permissions.
 | :--- | :--- | :--- |
 | 1. Application foundation | Frontend, API proxy, and session states | Implemented; final verification pending |
 | 2. Account journeys | Registration, recovery, sign-in, and self-service | Implemented; final verification pending |
-| 3. Security methods | Required enrollment, challenges, and recovery | In progress; review improvements pending |
+| 3. Security methods | Required enrollment, challenges, and recovery | Implemented; final verification pending |
 | 4. Administration | Account, role, and permission management | Implemented; final verification pending |
 | 5. Verification | Clean setup and complete browser journeys | Pending |
 
@@ -89,8 +89,13 @@ complete journeys, including denied access and changed permissions.
 - [x] Run focused frontend tests, type checks, lint, and build during development.
 - [ ] Verify a clean frontend installation with the documented Node version and
   rerun the frontend checks.
-- [ ] Review the supported account, security-method, and administrator journeys
-  in the browser, including denied and cancelled actions.
+- [ ] Review registration, email verification, sign-in, password recovery,
+  profile changes, and account deactivation and reactivation in the browser.
+- [ ] Review required enrollment, authenticator and passkey sign-in, recovery
+  codes, method changes, notifications, and cancelled or denied actions in the
+  browser using test accounts.
+- [ ] Review administrator account, role, user-permission, and role-permission
+  journeys, including expired verification and access changes, using test data.
 
 ### Security-method follow-ups
 
@@ -145,9 +150,10 @@ Signed-in accounts can list their methods and generate recovery codes when eligi
 An existing passkey or security key can complete a sign-in challenge in a
 compatible browser. Personal account security actions and administrator grant
 changes also accept passkey confirmation. Signed-in users can enroll and remove
-named security keys and passkeys. A security-method review identified the
-remaining improvements listed above. Focused frontend checks and backend identity
-tests have passed during development. On 2026-12-13, a fresh dependency install
+named security keys and passkeys. The security-method review improvements in
+this phase are implemented; optional follow-ups are listed separately. Focused
+frontend checks and backend identity tests have passed during development. On
+2026-12-13, a fresh dependency install
 and all frontend checks passed in an isolated service copy using Node 24, which
 is outside the declared Node 26 range. The frontend and its local account proxy
 responded, and the repository did not track frontend dependency or build
@@ -155,6 +161,11 @@ directories. A clean install with the documented Node 26 remains unverified:
 the development Mac runs macOS 12.7.6 and the Node 26 binary failed to start;
 Node 26 requires macOS 13.5 or later. Clean-install checks and complete browser review remain
 before the phase exit criteria can be marked complete.
+
+On 2026-12-14, the local frontend proxy returned a CSRF token to an anonymous
+client and denied anonymous access to the profile, security-method,
+recovery-code, and role endpoints. This is a read-only smoke check; it does
+not replace authenticated browser journeys or clean-install verification.
 
 ## Related Documents
 
