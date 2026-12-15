@@ -123,7 +123,7 @@ exit criteria:
 
 - [ ] The local application supports registration, verified sign-in, self-service
   account changes, and authorized administrator management through the API.
-- [ ] Frontend checks pass from a clean checkout including the latest changes.
+- [x] Frontend checks pass from a clean checkout.
 
 ## Progress and Evidence
 
@@ -182,8 +182,12 @@ notifications. These checks use synthetic accounts and do not replace the full
 browser review above. They exposed an incompatibility between passkeys and the
 numeric loopback address; local development now uses `localhost` and warns
 before verification on the numeric address. The latest frontend changes passed
-checks on Node 24; the clean-checkout verification on Node 26 needs repeating
-for those changes.
+checks on Node 24.
+
+On 2026-12-14, the committed checkout at `0e2e4fc` passed `npm ci`, all 39
+frontend tests, lint, type checking, and the production build under Node 26.15.0
+and npm 11.21.3 in an isolated Ubuntu container. The checkout remained clean,
+and the temporary container was removed afterward.
 
 On 2026-12-14, the local frontend proxy returned a CSRF token to an anonymous
 client and denied anonymous access to the profile, security-method,
