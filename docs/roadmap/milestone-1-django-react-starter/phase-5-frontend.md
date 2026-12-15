@@ -87,7 +87,7 @@ complete journeys, including denied access and changed permissions.
 ### 5. Verification
 
 - [x] Run focused frontend tests, type checks, lint, and build during development.
-- [ ] Verify a clean frontend installation with the documented Node version and
+- [x] Verify a clean frontend installation with the documented Node version and
   rerun the frontend checks.
 - [ ] Review registration, email verification, sign-in, password recovery,
   profile changes, and account deactivation and reactivation in the browser.
@@ -157,10 +157,15 @@ frontend checks and backend identity tests have passed during development. On
 and all frontend checks passed in an isolated service copy using Node 24, which
 is outside the declared Node 26 range. The frontend and its local account proxy
 responded, and the repository did not track frontend dependency or build
-directories. A clean install with the documented Node 26 remains unverified:
-the development Mac runs macOS 12.7.6 and the Node 26 binary failed to start;
-Node 26 requires macOS 13.5 or later. Clean-install checks and complete browser review remain
-before the phase exit criteria can be marked complete.
+directories. The development Mac runs macOS 12.7.6 and cannot run the official
+Node 26 binary, which requires macOS 13.5 or later.
+
+On 2026-12-14, a clean copy of the committed frontend at `ca6109b` was installed
+in an isolated Ubuntu container with Node 26.15.0 and npm 11.21.3. `npm ci`,
+all 38 frontend tests, lint, type checking, and the production build passed.
+The temporary container was removed after verification. A clean-checkout review
+and complete browser review remain before the phase exit criteria can be marked
+complete.
 
 On 2026-12-14, the local frontend proxy returned a CSRF token to an anonymous
 client and denied anonymous access to the profile, security-method,
