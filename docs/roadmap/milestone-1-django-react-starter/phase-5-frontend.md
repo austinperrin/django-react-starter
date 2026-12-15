@@ -64,7 +64,7 @@ complete journeys, including denied access and changed permissions.
   verify recovery for a required account with no usable method.
 - [x] Encourage users to save recovery codes or add another method after their
   first enrollment.
-- [ ] Enable and verify account notifications for security-method additions and
+- [x] Enable and verify account notifications for security-method additions and
   removals, including guidance for unexpected changes.
 
 ### 4. Administration

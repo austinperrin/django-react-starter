@@ -14,9 +14,11 @@ from allauth.mfa.totp.internal.auth import (
 from django.core import mail
 from django.core.cache import caches
 from django.conf import settings
+from django.db import transaction
 from django.test import Client, RequestFactory, TestCase, override_settings
 from django.utils import timezone
 
+from apps.identity.adapters import AccountAdapter
 from apps.identity.models import FactorFailure, RecoveryCode, RecoveryFailure, SecurityEvent, User
 from apps.identity.services.recent_authentication import recently_authorized_factor_change
 from apps.identity.services.recovery_codes import (
@@ -81,6 +83,23 @@ class FactorManagementTests(TestCase):
         self.assertEqual(response.json()['factors'], [])
         self.assertEqual(response['Cache-Control'], 'no-store')
 
+    def test_security_method_notification_requires_verified_address_and_commit(self):
+        adapter = AccountAdapter()
+        mail.get_connection()
+        EmailAddress.objects.filter(user=self.user).update(verified=False)
+        with self.captureOnCommitCallbacks(execute=True):
+            adapter.send_notification_mail('mfa/email/webauthn_added', self.user)
+        self.assertEqual(len(mail.outbox), 0)
+        EmailAddress.objects.filter(user=self.user).update(verified=True)
+        with self.captureOnCommitCallbacks(execute=True):
+            try:
+                with transaction.atomic():
+                    adapter.send_notification_mail('mfa/email/webauthn_added', self.user)
+                    raise ValueError('roll back')
+            except ValueError:
+                pass
+        self.assertEqual(len(mail.outbox), 0)
+
     def test_security_method_list_contains_only_owned_methods(self):
         secret = generate_totp_secret()
         factor = TOTP.activate(self.user, secret).instance
@@ -118,6 +137,11 @@ class FactorManagementTests(TestCase):
         self.assertTrue(SecurityEvent.objects.filter(
             kind=SecurityEvent.Kind.FACTOR_ADDED, subject_id=self.user.pk,
         ).exists())
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [self.user.email])
+        self.assertIn('authenticator app', mail.outbox[0].body)
+        self.assertIn('If you did not make this change', mail.outbox[0].body)
+        self.assertNotIn(secret, mail.outbox[0].body)
         self.assertFalse(Authenticator.objects.filter(
             user=self.user, type=Authenticator.Type.RECOVERY_CODES,
         ).exists())
@@ -294,9 +318,14 @@ class FactorManagementTests(TestCase):
             self.assertEqual(self.post('/auth/mfa/reauthenticate/', {
                 'code': self.current_code(secret, offset=1),
             }).status_code, 200)
-        self.assertEqual(self.client.delete(
-            '/auth/totp/', HTTP_X_CSRFTOKEN=self.csrf,
-        ).status_code, 200)
+        with self.captureOnCommitCallbacks(execute=True):
+            removed = self.client.delete('/auth/totp/', HTTP_X_CSRFTOKEN=self.csrf)
+        self.assertEqual(removed.status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [self.user.email])
+        self.assertIn('removed', mail.outbox[0].body)
+        self.assertIn('If you did not make this change', mail.outbox[0].body)
+        self.assertNotIn(secret, mail.outbox[0].body)
         self.assertFalse(Authenticator.objects.filter(
             user=self.user, type=Authenticator.Type.TOTP,
         ).exists())

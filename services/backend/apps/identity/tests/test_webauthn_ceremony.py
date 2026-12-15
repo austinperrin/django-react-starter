@@ -10,6 +10,7 @@ from allauth.mfa.models import Authenticator
 from allauth.mfa.totp.internal.auth import format_hotp_value, hotp_value
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
+from django.core import mail
 from django.core.cache import caches
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
@@ -114,14 +115,19 @@ class WebAuthnCeremonyTests(TestCase):
         options = self.client.get('/auth/webauthn/')
         self.assertEqual(options.status_code, 200, options.content)
         challenge = options.json()['data']['creation_options']['publicKey']['challenge']
-        created = self.post('/auth/webauthn/', {
-            'name': 'Test passkey',
-            'credential': self.registration_response(challenge),
-        })
+        with self.captureOnCommitCallbacks(execute=True):
+            created = self.post('/auth/webauthn/', {
+                'name': 'Test passkey',
+                'credential': self.registration_response(challenge),
+            })
         self.assertEqual(created.status_code, 200, created.content)
         self.assertEqual(Authenticator.objects.filter(
             user=self.user, type=Authenticator.Type.WEBAUTHN,
         ).count(), 1)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [self.user.email])
+        self.assertIn('security key or passkey', mail.outbox[0].body)
+        self.assertIn('If you did not make this change', mail.outbox[0].body)
 
     def start_login(self):
         self.refresh_csrf()
@@ -172,11 +178,16 @@ class WebAuthnCeremonyTests(TestCase):
         self.assertEqual(self.post('/auth/webauthn/reauthenticate/', {
             'credential': self.assertion_response(challenge),
         }).status_code, 200)
-        removed = self.client.delete(
-            '/auth/webauthn/', data=payload, content_type='application/json',
-            HTTP_X_CSRFTOKEN=self.csrf,
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            removed = self.client.delete(
+                '/auth/webauthn/', data=payload, content_type='application/json',
+                HTTP_X_CSRFTOKEN=self.csrf,
+            )
         self.assertEqual(removed.status_code, 200, removed.content)
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertEqual(mail.outbox[1].to, [self.user.email])
+        self.assertIn('removed', mail.outbox[1].body)
+        self.assertIn('If you did not make this change', mail.outbox[1].body)
         self.assertFalse(Authenticator.objects.filter(pk=factor.pk).exists())
         self.assertEqual(self.client.get('/auth/session/').status_code, 401)
 
