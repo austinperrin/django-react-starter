@@ -22,7 +22,7 @@ complete journeys, including denied access and changed permissions.
 | 2. Account journeys | Registration, recovery, sign-in, and self-service | Implemented; browser checks passed |
 | 3. Security methods | Required enrollment, challenges, and recovery | Implemented; browser checks passed |
 | 4. Administration | Account, role, and permission management | Implemented; browser checks passed |
-| 5. Verification | Clean setup and complete browser journeys | Local checks passed; hosted rerun and final review pending |
+| 5. Verification | Clean setup and complete browser journeys | Complete |
 
 ## Development Checklist
 
@@ -171,12 +171,12 @@ lint, type checking, and the production build passed. The checkout remained
 clean, and the temporary container was removed. The repository suite also
 passed from a clean checkout on the development Mac with five integration tests
 skipped. External linters and hosted CI were not part of that suite.
-Phase completion remains subject to final review.
+Phase 5 was reviewed and merged in [PR #19](https://github.com/austinperrin/django-react-starter/pull/19)
+on 2026-12-15. The final pull request checks passed.
 
 The first hosted backend check on the Phase 5 pull request failed because a
 passkey-to-authenticator test relied on an MFA encryption key outside its own
-fixture. A test-only fixture change is under review; rerun the hosted check
-after it is committed and do not treat local results as a hosted pass.
+fixture. The fixture was isolated and the final hosted backend checks passed.
 
 Subsequent isolated browser checks covered registration and email verification,
 password reset, deactivation and reactivation, profile changes, administrator
