@@ -47,8 +47,8 @@ together or separately after deployment decisions are made.
 
 ## Progress and Changes
 
-Phases 1–5 are complete. Phase 6 covers integration of checks and operations.
-The repository identity, Milestone 0 summary, and
+Phases 1–5 are complete, and Phase 6 integration is in progress. The repository
+identity, Milestone 0 summary, and
 future adopter's initialization flow are in place. The required application
 decisions were approved before packages or runtime configuration were introduced.
 The backend and identity baseline now pass local PostgreSQL and hosted Linux

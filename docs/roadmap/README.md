@@ -53,7 +53,7 @@ readable without styling.
 |  | [Phase 3: Build the backend baseline](milestone-1-django-react-starter/phase-3-backend.md) | Repository maintainers | 5–8 days | 2026-12-02 | 2026-12-10 | 2026-11-29 | 2026-12-05 | Completed early | <span style="color: green;">Completed</span> |
 |  | [Phase 4: Add identity and authorization](milestone-1-django-react-starter/phase-4-identity-authorization.md) | Repository maintainers | 15–25 days | 2026-12-11 | 2027-01-13 | 2026-12-08 | 2026-12-11 | Completed early | <span style="color: green;">Completed</span> |
 |  | [Phase 5: Build the frontend baseline](milestone-1-django-react-starter/phase-5-frontend.md) | Repository maintainers | 10–15 days | 2027-01-14 | 2027-02-02 | 2026-12-11 | 2026-12-15 | Completed early | <span style="color: green;">Completed</span> |
-|  | [Phase 6: Integrate checks and operations](milestone-1-django-react-starter/phase-6-integration.md) | Repository maintainers | 5–8 days | 2027-02-03 | 2027-02-11 | TBD | TBD | Not started | <span style="color: #6b7280;">Planned</span> |
+|  | [Phase 6: Integrate checks and operations](milestone-1-django-react-starter/phase-6-integration.md) | Repository maintainers | 5–8 days | 2027-02-03 | 2027-02-11 | TBD | TBD | On track | <span style="color: #ca8a04;">In Progress</span> |
 |  | [Phase 7: Verify adoption](milestone-1-django-react-starter/phase-7-adoption.md) | Repository maintainers | 5–8 days | 2027-02-12 | 2027-02-23 | TBD | TBD | Not started | <span style="color: #6b7280;">Planned</span> |
 
 Milestone rows summarize their phase work. Link each milestone and phase to its

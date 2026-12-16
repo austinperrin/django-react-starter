@@ -90,6 +90,24 @@ Review the PostgreSQL and Valkey image tags and pinned `uv` archive under the
 [dependency standard](../standards/dependencies.md). Verify this job on a live
 pull request before making its check required.
 
+## Frontend CI Workflow
+
+The [Frontend Checks workflow](../../.github/workflows/frontend.yml) runs on
+`ubuntu-24.04` for pull requests, `main` pushes, and manual dispatch. It uses
+the pinned `actions/setup-node` v7.0.0 commit to install Node.js 26.15.0,
+installs the committed npm lockfile, and runs frontend tests, lint, type
+checking, and the production build. It uses read-only permissions, disables
+automatic package caching, and checks that the checkout remains unchanged.
+The workflow does not start the backend or test browser journeys. Verify the
+job on a pull request before configuring it as a required check.
+
+GitHub maintains [actions/setup-node](https://github.com/actions/setup-node)
+under the MIT license. The workflow pins the verified v7.0.0 tag to its full
+commit and uses its supported Node installation path; the action runs with the
+job's read-only permissions. npm executes the locked packages' install scripts
+in an isolated runner, so dependency changes still require review. The job does
+not use project secrets or publish artifacts.
+
 ## Pull Request Titles
 
 The [Pull Request Title workflow](../../.github/workflows/pr-title.yml) validates
