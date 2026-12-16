@@ -21,6 +21,30 @@ linters, or change hook activation or Git settings. Source verification does not
 repair files; regression fixtures and Git configuration changes stay in temporary
 repositories.
 
+## Combined Project Checks
+
+After installing the backend development dependencies and running `npm ci` in
+`services/frontend`, select Node.js 26 and configure the backend's private
+runtime settings and PostgreSQL connection as described in the
+[backend instructions](../../services/backend/README.md). The PostgreSQL role
+needs permission to create and remove test databases. Run from the repository
+root:
+
+```bash
+python3 scripts/ci/verify-project.py
+```
+
+This command runs the repository suite, backend type checks and tests, and
+frontend tests, lint, type checks, and build. The backend test runner creates a
+uniquely named temporary PostgreSQL database and removes it afterward. Its cache
+uses local memory so tests cannot clear the development authentication cache.
+Consequently, shared-cache concurrency tests are skipped locally; the
+[backend CI workflow](ci-cd.md#backend-ci-workflow) exercises them with Valkey.
+The test subprocess enables development settings at startup and overrides the
+mailer with an in-memory backend. Django's test runner disables debug during
+tests. The command does not install dependencies or apply migrations to the
+development database.
+
 For individual checks or repository regression tests, run:
 
 ```bash

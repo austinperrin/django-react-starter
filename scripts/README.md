@@ -103,6 +103,10 @@ remain separate from local hook activation.
 
 ## Repository Checks
 
+For one local command covering the repository, backend, and frontend, follow
+the [combined project checks](../docs/architecture/repository-checks.md#combined-project-checks).
+That path uses a disposable PostgreSQL test database and an isolated cache.
+
 The [backend type check](ci/check-backend-types.py) uses the locked backend
 development dependencies and a disposable runtime settings file. Install the
 backend dependencies first, then run `python3 scripts/ci/check-backend-types.py`

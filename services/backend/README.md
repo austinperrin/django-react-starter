@@ -30,6 +30,9 @@ python3 scripts/ci/check-backend-types.py
 The check supplies disposable test values outside the repository so the Django
 typing plugin can load settings. It does not connect to PostgreSQL or OpenBao.
 
+For the repository and application test path, including PostgreSQL test-database
+and cache isolation, see [combined project checks](../../docs/architecture/repository-checks.md#combined-project-checks).
+
 `GET /api/health/live/` returns `{"status":"ok"}` when the Django process can
 serve requests. It does not check PostgreSQL or OpenBao readiness.
 The curated browser account routes are available under `/api/auth/`; the
