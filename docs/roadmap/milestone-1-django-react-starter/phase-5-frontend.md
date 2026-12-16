@@ -22,7 +22,7 @@ complete journeys, including denied access and changed permissions.
 | 2. Account journeys | Registration, recovery, sign-in, and self-service | Implemented; browser checks passed |
 | 3. Security methods | Required enrollment, challenges, and recovery | Implemented; browser checks passed |
 | 4. Administration | Account, role, and permission management | Implemented; browser checks passed |
-| 5. Verification | Clean setup and complete browser journeys | Final access-denial review pending |
+| 5. Verification | Clean setup and complete browser journeys | Checks passed; final review pending |
 
 ## Development Checklist
 
@@ -113,7 +113,7 @@ exit criteria:
 - [x] Verify clean install, development start, tests, type checks, and build.
 - [x] Verify the frontend reaches the backend and handles session and CSRF
   behavior without production-only settings.
-- [ ] Verify management views show the allowed actions and surface API denials
+- [x] Verify management views show the allowed actions and surface API denials
   when access changes during a session.
 - [x] Verify self-service forms cannot edit protected role or account-state
   fields, and that email and recovery links complete their intended flows.
@@ -121,7 +121,7 @@ exit criteria:
 
 ## Exit Criteria
 
-- [ ] The local application supports registration, verified sign-in, self-service
+- [x] The local application supports registration, verified sign-in, self-service
   account changes, and authorized administrator management through the API.
 - [x] Frontend checks pass from a clean checkout.
 
@@ -171,7 +171,7 @@ lint, type checking, and the production build passed. The checkout remained
 clean, and the temporary container was removed. The repository suite also
 passed from a clean checkout on the development Mac with five integration tests
 skipped. External linters and hosted CI were not part of that suite.
-The remaining access-denial review is tracked in the review checklist.
+Phase completion remains subject to final review.
 
 Subsequent isolated browser checks covered registration and email verification,
 password reset, deactivation and reactivation, profile changes, administrator
@@ -209,8 +209,14 @@ deletion. A separate journey completed an email change through its link and
 signed in with the new address. Twenty self-service and account-management
 policy tests passed using a disposable PostgreSQL instance. These browser
 journeys used synthetic accounts; test mail was captured locally. Dependency and
-build directories are ignored and the frontend lockfile is tracked. Review of
-the user-facing response to a live API denial remains open.
+build directories are ignored and the frontend lockfile is tracked.
+
+An isolated browser check also changed a synthetic administrator's access
+directly in the test database while keeping its session open. The backend denied
+subsequent role and account management requests, and the frontend displayed the
+corresponding messages and removed those navigation options. No denied role was
+created. The test deliberately retained the session to exercise the denial path;
+normal administrator access changes also revoke affected sessions.
 
 On 2026-12-14, the local frontend proxy returned a CSRF token to an anonymous
 client and denied anonymous access to the profile, security-method,
