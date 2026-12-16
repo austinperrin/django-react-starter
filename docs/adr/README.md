@@ -21,9 +21,11 @@ define their structure, numbering, review, and status lifecycle.
 | [ADR-0003](0003-enforce-repository-quality-checks.md) | Enforce Repository Quality Checks | Accepted | 2026-11-08 | Use shared repository checks with focused linters. |
 | [ADR-0004](0004-release-versioning.md) | Release Versioning | Proposed | 2026-11-09 | Compare release identifiers and leave the policy and implementation to the project. |
 | [ADR-0005](0005-django-react-application-baseline.md) | Django and React Application Baseline | Accepted | 2026-11-28 | Use separate services, PostgreSQL, same-origin API routing, and locked dependencies. |
-| [ADR-0006](0006-identity-and-authorization.md) | Identity and Authorization | Accepted | 2026-11-28 | Use an `AbstractBaseUser` model, registration and recovery, RBAC/ABAC, and application-owned account management. |
-| [ADR-0007](0007-high-assurance-account-security.md) | Account Security and MFA Baseline | Accepted | 2026-12-08 | Require MFA for superusers by default, with configurable role policy, protected factors, and recovery. |
-| [ADR-0008](0008-account-authentication-implementation.md) | Account Authentication Implementation | Accepted | 2026-12-08 | Use django-allauth headless with a durable failure ceiling and project-owned hash-only recovery codes. |
+| [ADR-0006](0006-identity-and-authorization.md) | Identity and Authorization | Superseded in part by [ADR-0010](0010-session-scoped-sensitive-action-verification.md) | 2026-11-28 | Use an `AbstractBaseUser` model, registration and recovery, RBAC/ABAC, and application-owned account management. |
+| [ADR-0007](0007-high-assurance-account-security.md) | Account Security and MFA Baseline | Superseded in part by [ADR-0010](0010-session-scoped-sensitive-action-verification.md) | 2026-12-08 | Require MFA for superusers by default, with configurable role policy, protected factors, and recovery. |
+| [ADR-0008](0008-account-authentication-implementation.md) | Account Authentication Implementation | Superseded in part by [ADR-0009](0009-email-first-registration.md) | 2026-12-08 | Use django-allauth headless with a durable failure ceiling and project-owned hash-only recovery codes. |
+| [ADR-0009](0009-email-first-registration.md) | Email-First Account Registration | Accepted | 2026-12-12 | Verify email before choosing a password and completing registration. |
+| [ADR-0010](0010-session-scoped-sensitive-action-verification.md) | Session-Scoped Sensitive Action Verification | Accepted | 2026-12-12 | Bound grant authorization to each session and require single-use confirmation for personal security actions. |
 
 ## Create a Record
 

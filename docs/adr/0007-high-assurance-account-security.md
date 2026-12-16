@@ -2,7 +2,7 @@
 
 [Docs](../README.md) > [ADR](README.md) > ADR-0007
 
-* **Status**: Accepted
+* **Status**: Superseded by [ADR-0010](0010-session-scoped-sensitive-action-verification.md) for sensitive-action verification; other decisions remain applicable
 * **Date**: 2026-12-08
 * **Authors**: Repository maintainers
 * **Deciders**: @austinperrin
@@ -115,7 +115,7 @@ a design reference for passwords, saved recovery codes, rate limiting, sessions,
 and authenticator binding. Its authentication assurance levels apply to verified
 flows and deployment conditions, not to this decision alone.
 
-This policy was approved separately from the selected package. Prove the
+This policy was approved separately from the selected package. Verify the
 full integration. Supply a distinct factor-encryption key through the approved
 secret boundary; do not reuse the Django session-signing key. Test key rotation and
 decryption failure before deployment. Test first-superuser enrollment,

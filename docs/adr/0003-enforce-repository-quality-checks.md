@@ -11,9 +11,10 @@
 ## 1. Context and Problem Statement
 
 The repository defines standards for documentation, contributions, dependencies,
-and security. Local developer helpers now have regression tests, but there is no
-committed repository-wide check suite or CI enforcement. Manual review can miss
-broken navigation, configuration errors, and accidental credential exposure.
+and security. At the time of this decision, local developer helpers had regression
+tests, but there was no committed repository-wide check suite or CI enforcement.
+Manual review can miss broken navigation, configuration errors, and accidental
+credential exposure.
 
 This record selects an approach for enforcing the repository's established
 standards without choosing an application language or package manager. The

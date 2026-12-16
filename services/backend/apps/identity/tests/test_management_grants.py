@@ -48,6 +48,17 @@ class ManagementGrantTests(TestCase):
             'password': PASSWORD,
         })
         self.assertEqual(response.status_code, 200, response.content)
+        authorized = self.request('post', '/auth/grant-authorization/', {})
+        self.assertEqual(authorized.status_code, 200, authorized.content)
+
+    def test_grant_confirmation_cannot_be_reused_for_a_personal_change(self):
+        self.login(self.admin)
+        self.reauthenticate()
+        response = self.request('post', '/auth/email/change/request/', {'email': 'new-admin@example.test'})
+        self.assertEqual(response.status_code, 401, response.content)
+        created = self.request('post', '/auth/roles/', {'name': 'Auditors'})
+        self.assertEqual(created.status_code, 201, created.content)
+        self.assertEqual(self.request('post', '/auth/grant-authorization/', {}).status_code, 401)
 
     def test_role_management_requires_superuser_and_fresh_proof(self):
         self.assertEqual(self.client.get('/auth/roles/').status_code, 401)
@@ -110,6 +121,107 @@ class ManagementGrantTests(TestCase):
             kind=SecurityEvent.Kind.ROLE_REMOVED, role_id=role_id,
             actor_id=self.admin.pk,
         ).exists())
+
+    def test_role_edit_rejects_stale_expected_values(self):
+        self.login(self.admin)
+        self.reauthenticate()
+        role = Role.objects.get(group__name='Manager')
+        path = f'/auth/roles/{role.pk}/'
+        first = self.request('patch', path, {
+            'name': 'Team Manager', 'requires_mfa': True,
+            'expected': {'name': 'Manager', 'requires_mfa': False},
+        })
+        self.assertEqual(first.status_code, 200, first.content)
+        stale = self.request('patch', path, {
+            'name': 'Other Manager', 'requires_mfa': False,
+            'expected': {'name': 'Manager', 'requires_mfa': False},
+        })
+        self.assertEqual(stale.status_code, 409, stale.content)
+        self.assertEqual(stale.json()['error'], 'stale_role')
+        role.refresh_from_db()
+        self.assertEqual(role.group.name, 'Team Manager')
+        self.assertTrue(role.requires_mfa)
+        malformed = self.request('patch', path, {
+            'name': 'Other', 'expected': {'name': 'Team Manager'},
+        })
+        self.assertEqual(malformed.status_code, 400)
+
+    def test_role_permission_update_rejects_stale_grants(self):
+        self.login(self.admin)
+        self.reauthenticate()
+        role = Role.objects.get(group__name='Contributor')
+        path = f'/auth/roles/{role.pk}/'
+        expected = {'name': 'Contributor', 'requires_mfa': False, 'permission_ids': []}
+        first = self.request('patch', path, {
+            'permission_ids': [self.permission.pk], 'expected': expected,
+        })
+        self.assertEqual(first.status_code, 200, first.content)
+        stale = self.request('patch', path, {'permission_ids': [], 'expected': expected})
+        self.assertEqual(stale.status_code, 409, stale.content)
+        self.assertEqual(stale.json()['error'], 'stale_role')
+        self.assertEqual(list(role.group.permissions.values_list('pk', flat=True)), [self.permission.pk])
+        malformed = self.request('patch', path, {
+            'permission_ids': [], 'expected': {**expected, 'permission_ids': [True]},
+        })
+        self.assertEqual(malformed.status_code, 400)
+
+    def test_role_deletion_rejects_changes_to_reviewed_details(self):
+        self.login(self.admin)
+        self.reauthenticate()
+        created = self.request('post', '/auth/roles/', {'name': 'Reviewers'})
+        role_id = created.json()['id']
+        path = f'/auth/roles/{role_id}/'
+        expected = {'name': 'Reviewers', 'requires_mfa': False, 'permission_ids': []}
+        changed = self.request('patch', path, {'permission_ids': [self.permission.pk]})
+        self.assertEqual(changed.status_code, 200, changed.content)
+        stale = self.request('delete', path, {'expected': expected})
+        self.assertEqual(stale.status_code, 409, stale.content)
+        self.assertEqual(stale.json()['error'], 'stale_role')
+        self.assertTrue(Role.objects.filter(pk=role_id).exists())
+        expected['permission_ids'] = [self.permission.pk]
+        deleted = self.request('delete', path, {'expected': expected})
+        self.assertEqual(deleted.status_code, 200, deleted.content)
+        self.assertFalse(Role.objects.filter(pk=role_id).exists())
+
+    def test_role_replacement_rejects_stale_expected_assignments(self):
+        self.login(self.admin)
+        self.reauthenticate()
+        default_id = Role.objects.get(is_default=True).pk
+        other = Role.objects.exclude(is_default=True).first()
+        assert other is not None
+        path = f'/auth/accounts/{self.owner.pk}/roles/'
+        stale = self.request('put', path, {
+            'role_ids': [default_id, other.pk], 'expected_role_ids': [],
+        })
+        self.assertEqual(stale.status_code, 409, stale.content)
+        self.assertEqual(stale.json()['error'], 'stale_roles')
+        self.assertEqual(list(RoleAssignment.objects.filter(
+            user=self.owner, enabled=True,
+        ).values_list('role_id', flat=True)), [default_id])
+        updated = self.request('put', path, {
+            'role_ids': [default_id, other.pk], 'expected_role_ids': [default_id],
+        })
+        self.assertEqual(updated.status_code, 200, updated.content)
+        self.assertEqual(set(RoleAssignment.objects.filter(
+            user=self.owner, enabled=True,
+        ).values_list('role_id', flat=True)), {default_id, other.pk})
+
+    def test_direct_permission_update_rejects_stale_grants(self):
+        self.login(self.admin)
+        self.reauthenticate()
+        path = f'/auth/accounts/{self.owner.pk}/permissions/'
+        first = self.request('put', path, {
+            'permission_ids': [self.permission.pk], 'expected_permission_ids': [],
+        })
+        self.assertEqual(first.status_code, 200, first.content)
+        stale = self.request('put', path, {'permission_ids': [], 'expected_permission_ids': []})
+        self.assertEqual(stale.status_code, 409, stale.content)
+        self.assertEqual(stale.json()['error'], 'stale_permissions')
+        self.assertEqual(list(self.owner.user_permissions.values_list('pk', flat=True)), [self.permission.pk])
+        invalid = self.request('put', path, {
+            'permission_ids': [], 'expected_permission_ids': [True],
+        })
+        self.assertEqual(invalid.status_code, 400)
 
     def test_role_and_direct_grants_revoke_target_session(self):
         owner_client = Client()
@@ -178,6 +290,26 @@ class ManagementGrantTests(TestCase):
         self.assertEqual(owner_client.get('/auth/profile/').status_code, 401)
         self.owner.refresh_from_db()
         self.assertTrue(self.owner.is_superuser)
+
+    def test_superuser_change_rejects_stale_status(self):
+        self.login(self.admin)
+        self.reauthenticate()
+        path = f'/auth/accounts/{self.owner.pk}/superuser/'
+        promoted = self.request('put', path, {
+            'is_superuser': True, 'expected_is_superuser': False,
+        })
+        self.assertEqual(promoted.status_code, 200, promoted.content)
+        stale = self.request('put', path, {
+            'is_superuser': False, 'expected_is_superuser': False,
+        })
+        self.assertEqual(stale.status_code, 409, stale.content)
+        self.assertEqual(stale.json()['error'], 'stale_superuser')
+        self.owner.refresh_from_db()
+        self.assertTrue(self.owner.is_superuser)
+        invalid = self.request('put', path, {
+            'is_superuser': False, 'expected_is_superuser': 'true',
+        })
+        self.assertEqual(invalid.status_code, 400)
 
     def test_role_policy_change_revokes_assigned_sessions(self):
         self.login(self.admin)

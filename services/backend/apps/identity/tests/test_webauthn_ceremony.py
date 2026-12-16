@@ -1,13 +1,18 @@
 """Exercise signed WebAuthn registration and authentication through local routes."""
 
+import base64
 import hashlib
 import json
 import secrets
+import time
+from unittest.mock import patch
 
 from allauth.account.models import EmailAddress
 from allauth.mfa.models import Authenticator
+from allauth.mfa.totp.internal.auth import format_hotp_value, hotp_value
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
+from django.core import mail
 from django.core.cache import caches
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
@@ -20,6 +25,7 @@ from fido2.webauthn import (
 )
 
 from apps.identity.models import FactorFailure, User
+from config.settings import runtime_secrets
 
 
 TEST_PASSWORD = 'Hg8@wpD9q!Rm2sT4z#Lv6nB1'
@@ -112,14 +118,19 @@ class WebAuthnCeremonyTests(TestCase):
         options = self.client.get('/auth/webauthn/')
         self.assertEqual(options.status_code, 200, options.content)
         challenge = options.json()['data']['creation_options']['publicKey']['challenge']
-        created = self.post('/auth/webauthn/', {
-            'name': 'Test passkey',
-            'credential': self.registration_response(challenge),
-        })
+        with self.captureOnCommitCallbacks(execute=True):
+            created = self.post('/auth/webauthn/', {
+                'name': 'Test passkey',
+                'credential': self.registration_response(challenge),
+            })
         self.assertEqual(created.status_code, 200, created.content)
         self.assertEqual(Authenticator.objects.filter(
             user=self.user, type=Authenticator.Type.WEBAUTHN,
         ).count(), 1)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [self.user.email])
+        self.assertIn('security key or passkey', mail.outbox[0].body)
+        self.assertIn('If you did not make this change', mail.outbox[0].body)
 
     def start_login(self):
         self.refresh_csrf()
@@ -148,6 +159,90 @@ class WebAuthnCeremonyTests(TestCase):
             'credential': self.assertion_response(challenge),
         })
         self.assertEqual(response.status_code, 200, response.content)
+
+    def test_list_and_remove_named_passkey_after_fresh_confirmation(self):
+        self.enroll()
+        challenge = self.start_login()
+        self.assertEqual(self.post('/auth/webauthn/authenticate/', {
+            'credential': self.assertion_response(challenge),
+        }).status_code, 200)
+        self.refresh_csrf()
+        factor = Authenticator.objects.get(user=self.user, type=Authenticator.Type.WEBAUTHN)
+        self.assertEqual(self.client.get('/auth/factors/').json()['factors'], [{
+            'id': factor.pk, 'type': 'webauthn', 'name': 'Test passkey', 'available': True,
+        }])
+        payload = json.dumps({'authenticators': [factor.pk]})
+        self.assertEqual(self.client.delete(
+            '/auth/webauthn/', data=payload, content_type='application/json',
+            HTTP_X_CSRFTOKEN=self.csrf,
+        ).status_code, 401)
+        options = self.client.get('/auth/webauthn/reauthenticate/')
+        challenge = options.json()['data']['request_options']['publicKey']['challenge']
+        self.assertEqual(self.post('/auth/webauthn/reauthenticate/', {
+            'credential': self.assertion_response(challenge),
+        }).status_code, 200)
+        with self.captureOnCommitCallbacks(execute=True):
+            removed = self.client.delete(
+                '/auth/webauthn/', data=payload, content_type='application/json',
+                HTTP_X_CSRFTOKEN=self.csrf,
+            )
+        self.assertEqual(removed.status_code, 200, removed.content)
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertEqual(mail.outbox[1].to, [self.user.email])
+        self.assertIn('removed', mail.outbox[1].body)
+        self.assertIn('If you did not make this change', mail.outbox[1].body)
+        self.assertFalse(Authenticator.objects.filter(pk=factor.pk).exists())
+        self.assertEqual(self.client.get('/auth/session/').status_code, 401)
+
+    def test_cannot_remove_last_required_passkey(self):
+        self.enroll()
+        self.user.is_superuser = True
+        self.user.save(update_fields=['is_superuser'])
+        challenge = self.start_login()
+        self.assertEqual(self.post('/auth/webauthn/authenticate/', {
+            'credential': self.assertion_response(challenge),
+        }).status_code, 200)
+        self.refresh_csrf()
+        options = self.client.get('/auth/webauthn/reauthenticate/')
+        challenge = options.json()['data']['request_options']['publicKey']['challenge']
+        self.assertEqual(self.post('/auth/webauthn/reauthenticate/', {
+            'credential': self.assertion_response(challenge),
+        }).status_code, 200)
+        factor = Authenticator.objects.get(user=self.user, type=Authenticator.Type.WEBAUTHN)
+        response = self.client.delete(
+            '/auth/webauthn/', data=json.dumps({'authenticators': [factor.pk]}),
+            content_type='application/json', HTTP_X_CSRFTOKEN=self.csrf,
+        )
+        self.assertEqual(response.status_code, 409, response.content)
+        self.assertEqual(response.json()['error'], 'last_required_factor')
+        self.assertTrue(Authenticator.objects.filter(pk=factor.pk).exists())
+
+    @patch.dict(runtime_secrets, {
+        'mfa_encryption_keys': {'test': base64.b64encode(b't' * 32).decode('ascii')},
+        'mfa_active_key_id': 'test',
+    })
+    def test_passkey_can_authorize_adding_authenticator_app(self):
+        self.enroll()
+        challenge = self.start_login()
+        self.assertEqual(self.post('/auth/webauthn/authenticate/', {
+            'credential': self.assertion_response(challenge),
+        }).status_code, 200)
+        self.refresh_csrf()
+        self.assertEqual(self.client.get('/auth/totp/').status_code, 401)
+        options = self.client.get('/auth/webauthn/reauthenticate/')
+        challenge = options.json()['data']['request_options']['publicKey']['challenge']
+        self.assertEqual(self.post('/auth/webauthn/reauthenticate/', {
+            'credential': self.assertion_response(challenge),
+        }).status_code, 200)
+        setup = self.client.get('/auth/totp/')
+        self.assertEqual(setup.status_code, 404, setup.content)
+        secret = setup.json()['meta']['secret']
+        code = format_hotp_value(hotp_value(secret, int(time.time()) // 30))
+        activated = self.post('/auth/totp/', {'code': code})
+        self.assertEqual(activated.status_code, 200, activated.content)
+        self.assertTrue(Authenticator.objects.filter(
+            user=self.user, type=Authenticator.Type.TOTP,
+        ).exists())
 
     def test_wrong_origin_and_missing_user_verification_fail(self):
         self.enroll()

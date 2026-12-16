@@ -14,10 +14,12 @@ from allauth.mfa.totp.internal.auth import (
 from django.core import mail
 from django.core.cache import caches
 from django.conf import settings
+from django.db import transaction
 from django.test import Client, RequestFactory, TestCase, override_settings
 from django.utils import timezone
 
-from apps.identity.models import FactorFailure, RecoveryCode, SecurityEvent, User
+from apps.identity.adapters import AccountAdapter
+from apps.identity.models import FactorFailure, RecoveryCode, RecoveryFailure, SecurityEvent, User
 from apps.identity.services.recent_authentication import recently_authorized_factor_change
 from apps.identity.services.recovery_codes import (
     redeem_recovery_code, replace_recovery_codes,
@@ -71,6 +73,48 @@ class FactorManagementTests(TestCase):
     def current_code(self, secret, *, offset=0):
         return format_hotp_value(hotp_value(secret, int(time.time()) // 30 + offset))
 
+    def test_security_method_list_is_private_and_not_cached(self):
+        self.assertEqual(self.client.get('/auth/factors/').status_code, 401)
+        other = User.objects.create_user('other-factor@example.test', TEST_PASSWORD)
+        TOTP.activate(other, generate_totp_secret())
+        self.assertEqual(self.login().status_code, 200)
+        response = self.client.get('/auth/factors/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['factors'], [])
+        self.assertEqual(response['Cache-Control'], 'no-store')
+
+    def test_security_method_notification_requires_verified_address_and_commit(self):
+        adapter = AccountAdapter()
+        mail.get_connection()
+        EmailAddress.objects.filter(user=self.user).update(verified=False)
+        with self.captureOnCommitCallbacks(execute=True):
+            adapter.send_notification_mail('mfa/email/webauthn_added', self.user)
+        self.assertEqual(len(mail.outbox), 0)
+        EmailAddress.objects.filter(user=self.user).update(verified=True)
+        with self.captureOnCommitCallbacks(execute=True):
+            try:
+                with transaction.atomic():
+                    adapter.send_notification_mail('mfa/email/webauthn_added', self.user)
+                    raise ValueError('roll back')
+            except ValueError:
+                pass
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_security_method_list_contains_only_owned_methods(self):
+        secret = generate_totp_secret()
+        factor = TOTP.activate(self.user, secret).instance
+        other = User.objects.create_user('other-factor@example.test', TEST_PASSWORD)
+        TOTP.activate(other, generate_totp_secret())
+        self.assertEqual(self.login().status_code, 401)
+        with override_settings(MFA_TOTP_TOLERANCE=1):
+            self.assertEqual(self.post('/auth/mfa/authenticate/', {
+                'code': self.current_code(secret),
+            }).status_code, 200)
+        response = self.client.get('/auth/factors/')
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()['factors'], [{'id': factor.pk, 'type': 'totp', 'available': True}])
+        self.assertEqual(response['Cache-Control'], 'no-store')
+
     def test_first_totp_enrollment_requires_password_reauthentication(self):
         self.assertEqual(self.login().status_code, 200)
         self.assertEqual(self.client.get('/auth/totp/').status_code, 401)
@@ -82,6 +126,9 @@ class FactorManagementTests(TestCase):
         self.assertEqual(setup.status_code, 404, setup.content)
         self.assertEqual(setup['Cache-Control'], 'no-store')
         secret = setup.json()['meta']['secret']
+        self.assertEqual(self.post('/auth/email/change/request/', {
+            'email': 'new-factor@example.test',
+        }).status_code, 401)
         with self.captureOnCommitCallbacks(execute=True):
             activated = self.post('/auth/totp/', {'code': self.current_code(secret)})
         self.assertEqual(activated.status_code, 200, activated.content)
@@ -90,10 +137,29 @@ class FactorManagementTests(TestCase):
         self.assertTrue(SecurityEvent.objects.filter(
             kind=SecurityEvent.Kind.FACTOR_ADDED, subject_id=self.user.pk,
         ).exists())
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [self.user.email])
+        self.assertIn('authenticator app', mail.outbox[0].body)
+        self.assertIn('If you did not make this change', mail.outbox[0].body)
+        self.assertNotIn(secret, mail.outbox[0].body)
         self.assertFalse(Authenticator.objects.filter(
             user=self.user, type=Authenticator.Type.RECOVERY_CODES,
         ).exists())
         self.assertEqual(self.client.get('/auth/recovery-codes/').status_code, 401)
+
+    def test_totp_setup_confirmation_cannot_be_reused_after_an_attempt(self):
+        self.assertEqual(self.login().status_code, 200)
+        self.assertEqual(self.post('/auth/reauthenticate/', {
+            'password': TEST_PASSWORD,
+        }).status_code, 200)
+        setup = self.client.get('/auth/totp/')
+        self.assertEqual(setup.status_code, 404, setup.content)
+        secret = setup.json()['meta']['secret']
+        invalid = self.post('/auth/totp/', {'code': 'not-a-code'})
+        self.assertEqual(invalid.status_code, 400, invalid.content)
+        retry = self.post('/auth/totp/', {'code': self.current_code(secret)})
+        self.assertEqual(retry.status_code, 401, retry.content)
+        self.assertFalse(Authenticator.objects.filter(user=self.user, type=Authenticator.Type.TOTP).exists())
 
     def test_required_account_can_reauthenticate_for_first_factor_setup(self):
         self.user.is_superuser = True
@@ -149,6 +215,24 @@ class FactorManagementTests(TestCase):
         self.assertEqual(len(mail.outbox), 2)
         self.assertFalse(redeem_recovery_code(self.user, codes[2]))
 
+    def test_recovery_status_reports_lockout_even_with_unused_codes(self):
+        secret = generate_totp_secret()
+        TOTP.activate(self.user, secret)
+        replace_recovery_codes(self.user)
+        self.assertEqual(self.login().status_code, 401)
+        self.assertEqual(self.post('/auth/mfa/authenticate/', {
+            'code': self.current_code(secret),
+        }).status_code, 200)
+        status = self.client.get('/auth/recovery-codes/')
+        self.assertEqual(status.json(), {'remaining': 10, 'locked': False})
+        self.assertEqual(status['Cache-Control'], 'no-store')
+        failure = RecoveryFailure.objects.create(user=self.user, attempts=100)
+        self.assertEqual(self.client.get('/auth/recovery-codes/').json(), {'remaining': 10, 'locked': True})
+        failure.attempts = 0
+        failure.disabled_at = timezone.now()
+        failure.save(update_fields=['attempts', 'disabled_at'])
+        self.assertEqual(self.client.get('/auth/recovery-codes/').json(), {'remaining': 10, 'locked': True})
+
     def test_required_account_cannot_remove_its_last_factor(self):
         self.user.is_superuser = True
         self.user.save(update_fields=['is_superuser'])
@@ -172,6 +256,7 @@ class FactorManagementTests(TestCase):
         )
         blocked = self.client.delete('/auth/totp/', HTTP_X_CSRFTOKEN=self.csrf)
         self.assertEqual(blocked.status_code, 409, blocked.content)
+        self.assertEqual(blocked.json()['error'], 'last_required_factor')
         self.assertTrue(Authenticator.objects.filter(
             user=self.user, type=Authenticator.Type.TOTP,
         ).exists())
@@ -188,6 +273,17 @@ class FactorManagementTests(TestCase):
         self.assertEqual(self.post('/auth/mfa/recovery/authenticate/', {
             'code': codes[0],
         }).status_code, 200)
+        self.assertEqual(self.client.get('/auth/factors/').json()['factors'], [{
+            'id': factor.pk, 'type': 'totp', 'available': False,
+        }])
+        failure = FactorFailure.objects.get(authenticator=factor)
+        failure.disabled_at = None
+        failure.save(update_fields=['disabled_at'])
+        self.assertEqual(self.client.get('/auth/factors/').json()['factors'], [{
+            'id': factor.pk, 'type': 'totp', 'available': False,
+        }])
+        failure.disabled_at = timezone.now()
+        failure.save(update_fields=['disabled_at'])
         self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
         self.assertEqual(self.post('/auth/mfa/recovery/reauthenticate/', {
             'code': codes[1],
@@ -222,9 +318,14 @@ class FactorManagementTests(TestCase):
             self.assertEqual(self.post('/auth/mfa/reauthenticate/', {
                 'code': self.current_code(secret, offset=1),
             }).status_code, 200)
-        self.assertEqual(self.client.delete(
-            '/auth/totp/', HTTP_X_CSRFTOKEN=self.csrf,
-        ).status_code, 200)
+        with self.captureOnCommitCallbacks(execute=True):
+            removed = self.client.delete('/auth/totp/', HTTP_X_CSRFTOKEN=self.csrf)
+        self.assertEqual(removed.status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [self.user.email])
+        self.assertIn('removed', mail.outbox[0].body)
+        self.assertIn('If you did not make this change', mail.outbox[0].body)
+        self.assertNotIn(secret, mail.outbox[0].body)
         self.assertFalse(Authenticator.objects.filter(
             user=self.user, type=Authenticator.Type.TOTP,
         ).exists())
@@ -266,6 +367,10 @@ class FactorManagementTests(TestCase):
         self.assertEqual(options.status_code, 200, options.content)
         self.assertEqual(options['Cache-Control'], 'no-store')
         self.assertIn('creation_options', options.json()['data'])
+        self.assertEqual(self.client.get('/auth/webauthn/').status_code, 401)
+        self.assertEqual(self.post('/auth/email/change/request/', {
+            'email': 'new-factor@example.test',
+        }).status_code, 401)
         forbidden = self.client.get('/auth/webauthn/?passwordless')
         self.assertEqual(forbidden.status_code, 400)
         with patch('allauth.mfa.webauthn.internal.auth.parse_registration_response',

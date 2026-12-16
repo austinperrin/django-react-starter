@@ -66,16 +66,23 @@ def create_role(actor, *, name, requires_mfa, permission_ids):
     return role
 
 
-def update_role(actor, role_id, *, name=None, requires_mfa=None, permission_ids=None):
+def update_role(actor, role_id, *, name=None, requires_mfa=None, permission_ids=None, expected=None):
     """Keep role policy, group permissions, and session revocation together."""
     try:
         with transaction.atomic():
             role = Role.objects.select_for_update().filter(pk=role_id).first()
             if role is None:
                 raise GrantError('not_found', 404)
+            group = Group.objects.select_for_update().get(pk=role.group_id)
+            role.group = group
+            if expected is not None and (
+                group.name != expected['name'] or role.requires_mfa != expected['requires_mfa']
+                or ('permission_ids' in expected and set(group.permissions.values_list('pk', flat=True))
+                    != set(expected['permission_ids']))
+            ):
+                raise GrantError('stale_role', 409)
             changed = False
             if name is not None and role.group.name != name:
-                group = Group.objects.select_for_update().get(pk=role.group_id)
                 group.name = name
                 group.save(update_fields=['name'])
                 role.group = group
@@ -97,12 +104,19 @@ def update_role(actor, role_id, *, name=None, requires_mfa=None, permission_ids=
     return role
 
 
-def delete_role(actor, role_id):
+def delete_role(actor, role_id, *, expected=None):
     """Preserve the default role and roles with enabled assignments."""
     with transaction.atomic():
         role = Role.objects.select_for_update().filter(pk=role_id).first()
         if role is None:
             raise GrantError('not_found', 404)
+        group = Group.objects.select_for_update().get(pk=role.group_id)
+        if expected is not None and (
+            group.name != expected['name']
+            or role.requires_mfa != expected['requires_mfa']
+            or set(group.permissions.values_list('pk', flat=True)) != set(expected['permission_ids'])
+        ):
+            raise GrantError('stale_role', 409)
         if role.is_default or role.assignments.filter(enabled=True).exists():
             raise GrantError('role_in_use', 409)
         for assignment in role.assignments.select_for_update().filter(enabled=False):
@@ -111,7 +125,6 @@ def delete_role(actor, role_id):
                 assignment.delete()
             finally:
                 delattr(assignment, '_identity_record_grant_explicitly')
-        group = Group.objects.select_for_update().get(pk=role.group_id)
         try:
             group.delete()
         except ProtectedError as exc:
@@ -122,7 +135,7 @@ def delete_role(actor, role_id):
         )
 
 
-def replace_account_roles(actor, user_id, ids):
+def replace_account_roles(actor, user_id, ids, *, expected_ids=None):
     """Replace enabled role assignments without deleting historical rows."""
     with transaction.atomic():
         target = User.objects.select_for_update().filter(pk=user_id).first()
@@ -136,6 +149,10 @@ def replace_account_roles(actor, user_id, ids):
         desired = set(ids)
         assignments = list(RoleAssignment.objects.select_for_update().filter(user=target))
         existing = {assignment.role_id: assignment for assignment in assignments}
+        if expected_ids is not None and {
+            assignment.role_id for assignment in assignments if assignment.enabled
+        } != set(expected_ids):
+            raise GrantError('stale_roles', 409)
         for assignment in assignments:
             enabled = assignment.role_id in desired
             if assignment.enabled == enabled:
@@ -168,7 +185,7 @@ def replace_account_roles(actor, user_id, ids):
     return target
 
 
-def replace_direct_permissions(actor, user_id, ids):
+def replace_direct_permissions(actor, user_id, ids, *, expected_ids=None):
     """Replace direct Django permissions for another account only."""
     with transaction.atomic():
         target = User.objects.select_for_update().filter(pk=user_id).first()
@@ -176,8 +193,11 @@ def replace_direct_permissions(actor, user_id, ids):
             raise GrantError('not_found', 404)
         if target.pk == actor.pk:
             raise GrantError('self_lockout', 409)
+        existing = set(target.user_permissions.values_list('pk', flat=True))
+        if expected_ids is not None and existing != set(expected_ids):
+            raise GrantError('stale_permissions', 409)
         permissions = _permissions(ids)
-        if set(target.user_permissions.values_list('pk', flat=True)) != set(ids):
+        if existing != set(ids):
             target.user_permissions.set(permissions)
             target.revoke_sessions()
             record_security_event(
@@ -187,7 +207,7 @@ def replace_direct_permissions(actor, user_id, ids):
     return target
 
 
-def set_superuser(actor, user_id, enabled):
+def set_superuser(actor, user_id, enabled, *, expected=None):
     """Promote or demote another account and invalidate old sessions."""
     with transaction.atomic():
         target = User.objects.select_for_update().filter(pk=user_id).first()
@@ -195,6 +215,8 @@ def set_superuser(actor, user_id, enabled):
             raise GrantError('not_found', 404)
         if target.pk == actor.pk:
             raise GrantError('self_lockout', 409)
+        if expected is not None and target.is_superuser != expected:
+            raise GrantError('stale_superuser', 409)
         if target.is_superuser != enabled:
             target.is_superuser = enabled
             target.save(update_fields=['is_superuser'])

@@ -2,7 +2,7 @@
 
 [Docs](../README.md) > [ADR](README.md) > ADR-0008
 
-* **Status**: Accepted
+* **Status**: Superseded in part by [ADR-0009](0009-email-first-registration.md)
 * **Date**: 2026-12-08
 * **Authors**: Repository maintainers
 * **Deciders**: @austinperrin
@@ -173,8 +173,8 @@ Application routes before the package URLs consumed project-owned recovery
 codes, finished a pending headless MFA login and a later reauthentication, and
 recorded both MFA steps in the session. The login route returned an error on
 replay. These isolated probes used an in-memory database and the internal
-`record_authentication` function. Full account-completion routes remain
-production work.
+`record_authentication` function. At the time of the probes, full
+account-completion routes remained implementation work.
 
 Separate probes against the development PostgreSQL 18 server over verified TLS
 used uniquely named schemas that were removed after testing. An atomic update
@@ -194,7 +194,7 @@ for `cryptography`. The MFA extras initially installed locally with
 `cryptography` 48.0.1. An exact-version advisory audit reported findings for
 that version, so it is not a candidate for the manifest. Version 51.0.1 had no
 findings in the audit of the four candidate direct packages. It has no macOS x86-64 wheel, but built
-successfully on this Intel Mac against the OpenSSL headers already installed
+successfully on an Intel Mac against the OpenSSL headers already installed
 with local PostgreSQL. The headless and AES-GCM probes also passed with 51.0.1.
 The upstream [cryptography changelog](https://cryptography.io/en/stable/changelog/)
 records the removal of macOS x86-64 wheels. Document the source-build
@@ -208,8 +208,8 @@ concurrent workers, and the configured proxy. Prove that package routes cannot
 bypass the project recovery-code store or the failure ceiling, including if a
 legacy package recovery-code row exists. Confirm password reset cannot clear an
 enrolled factor. Review the internal `record_authentication` call on each
-django-allauth update. The decision owner approved this direction with those implementation checks
-tracked in the roadmap.
+django-allauth update. The decision owner approved this direction with those
+implementation checks tracked in the roadmap.
 
 ## Related Documents
 

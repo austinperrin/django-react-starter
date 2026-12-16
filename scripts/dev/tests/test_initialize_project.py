@@ -176,12 +176,19 @@ class ProjectInitializationTests(unittest.TestCase):
       self.assertNotRegex(content, r'\bPhase [3-7]\b', name)
     self.assertNotIn('PRs #', milestone_0 + milestone_1)
     self.assertNotIn('foundation', (self.root / 'docs/runbooks/configure-github.md').read_text())
+    for name in ('docs/adr/0002-secret-management.md',
+                 'docs/adr/0006-identity-and-authorization.md'):
+      content = (self.root / name).read_text().lower()
+      self.assertNotIn('the starter', content, name)
+      self.assertNotIn('an adopter', content, name)
     for path in self.root.rglob('*.md'):
       if '.git' not in path.parts:
         content = path.read_text()
         self.assertNotIn('austinperrin/scaffolding', content, str(path))
         self.assertNotIn('austinperrin/base', content, str(path))
         self.assertNotIn('the foundation', content.lower(), str(path))
+        self.assertNotIn('milestone-1-django-react-starter/', content, str(path))
+        self.assertNotRegex(content.lower(), r'\b(?:the starter|an adopter|adopting project)\b', str(path))
 
   def test_starter_readme_title_blocks_finish(self):
     self.prepare_finish()

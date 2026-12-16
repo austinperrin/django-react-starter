@@ -96,15 +96,49 @@ class RoleView(SystemAdministratorView):
 
     def patch(self, request, role_id, *args, **kwargs):
         try:
-            data = _role_input(self.data, create=False)
-            role = update_role(request.user, role_id, **data)
+            raw = self.data
+            expected = None
+            if isinstance(raw, dict) and 'expected' in raw:
+                expected = raw['expected']
+                if (not isinstance(expected, dict)
+                        or set(expected) not in ({'name', 'requires_mfa'},
+                                                 {'name', 'requires_mfa', 'permission_ids'})
+                        or not isinstance(expected['name'], str)
+                        or not expected['name'] or len(expected['name']) > 150
+                        or type(expected['requires_mfa']) is not bool):
+                    raise GrantError('invalid_expected_role', 400)
+                if 'permission_ids' in expected:
+                    ids = expected['permission_ids']
+                    if (not isinstance(ids, list) or len(ids) > 10000
+                            or any(type(value) is not int or value <= 0 for value in ids)
+                            or len(set(ids)) != len(ids)):
+                        raise GrantError('invalid_expected_role', 400)
+                raw = {key: value for key, value in raw.items() if key != 'expected'}
+            data = _role_input(raw, create=False)
+            role = update_role(request.user, role_id, expected=expected, **data)
         except GrantError as exc:
             return _error(exc)
         return JsonResponse(_role_data(role))
 
     def delete(self, request, role_id, *args, **kwargs):
         try:
-            delete_role(request.user, role_id)
+            raw = self.data
+            expected = None
+            if raw:
+                if not isinstance(raw, dict) or set(raw) != {'expected'}:
+                    raise GrantError('invalid_expected_role', 400)
+                expected = raw['expected']
+                if (not isinstance(expected, dict)
+                        or set(expected) != {'name', 'requires_mfa', 'permission_ids'}
+                        or not isinstance(expected['name'], str)
+                        or not expected['name'] or len(expected['name']) > 150
+                        or type(expected['requires_mfa']) is not bool
+                        or not isinstance(expected['permission_ids'], list)
+                        or len(expected['permission_ids']) > 10000
+                        or any(type(value) is not int or value <= 0 for value in expected['permission_ids'])
+                        or len(set(expected['permission_ids'])) != len(expected['permission_ids'])):
+                    raise GrantError('invalid_expected_role', 400)
+            delete_role(request.user, role_id, expected=expected)
         except GrantError as exc:
             return _error(exc)
         return JsonResponse({'status': 'deleted'})

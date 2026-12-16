@@ -17,7 +17,7 @@ from django.utils import timezone
 from django.utils.crypto import constant_time_compare
 
 from apps.identity.models import User
-from apps.identity.services.recent_authentication import recently_authorized_factor_change
+from apps.identity.services.recent_authentication import consume_factor_confirmation
 
 
 EMAIL_CHANGE_SALT = 'apps.identity.email_change'
@@ -61,7 +61,7 @@ class RecentEmailChangeView(AuthenticatedAPIView):
     """Require fresh proof for both requesting and finishing an address change."""
 
     def handle(self, request, *args, **kwargs):
-        if not recently_authorized_factor_change(request):
+        if not consume_factor_confirmation(request):
             raise ReauthenticationRequired()
         return super().handle(request, *args, **kwargs)
 

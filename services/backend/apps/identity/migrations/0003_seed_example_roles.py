@@ -3,7 +3,7 @@
 from django.db import migrations
 
 
-EXAMPLE_ROLES = ('Role 1', 'Role 2', 'Role 3', 'Role 4')
+EXAMPLE_ROLES = ('Viewer', 'Contributor', 'Manager', 'System Administrator')
 
 
 def seed_roles(apps, schema_editor):

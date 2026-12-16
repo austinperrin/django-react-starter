@@ -97,8 +97,9 @@ one explicit Python tool prerequisite; npm arrives with Node. [uv documents
 its project lockfile](https://docs.astral.sh/uv/guides/projects/), and [npm
 documents frozen installs](https://docs.npmjs.com/cli/commands/npm-ci/).
 [GitHub Dependabot supports](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories)
-both `uv` and `npm` ecosystems. Register the service paths only after their
-manifests exist.
+both `uv` and `npm` ecosystems. Register the two service paths in dependency
+update configuration after their manifests exist; the
+[roadmap](../roadmap/README.md) tracks the integration work.
 
 Use the latest supported patch releases when creating manifests and lockfiles,
 then verify the whole stack together. This table selects major or minor

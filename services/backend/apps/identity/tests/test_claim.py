@@ -122,6 +122,7 @@ class ClaimTests(TestCase):
         user = User.objects.create_user('claimable@example.test', None, claimable=True)
         with patch('django.core.signing.TimestampSigner.timestamp', return_value='0'):
             expired_token = self.request_token(user.email)
+        self.assertEqual(self.post_json('/auth/claim/check/', {'token': expired_token}).status_code, 400)
         self.assertEqual(self.post_json('/auth/claim/complete/', {
             'token': expired_token, 'password': TEST_PASSWORD,
         }).status_code, 400)
@@ -155,3 +156,49 @@ class ClaimTests(TestCase):
             'email': user.email,
         }).status_code, 429)
         self.assertEqual(len(mail.outbox), 3)
+
+    def test_legacy_pending_account_requires_fresh_proof_and_new_password(self):
+        user = User.objects.create_user('legacy@example.test', TEST_PASSWORD)
+        old_login = self.post_json('/auth/login/', {'email': user.email, 'password': TEST_PASSWORD})
+        self.assertNotEqual(old_login.status_code, 200)
+        self.assertEqual(self.client.get('/auth/session/').status_code, 401)
+        token = self.request_token(user.email)
+        new_password = 'A-different-long-passphrase-872!'
+        completed = self.post_json('/auth/claim/complete/', {'token': token, 'password': new_password})
+        self.assertEqual(completed.status_code, 200, completed.content)
+        user.refresh_from_db()
+        self.assertTrue(user.check_password(new_password))
+        self.assertFalse(user.check_password(TEST_PASSWORD))
+        self.assertEqual(user.state, User.State.ACTIVE)
+        self.assertEqual(self.client.get('/auth/session/').status_code, 401)
+        self.assertEqual(self.post_json('/auth/claim/complete/', {'token': token, 'password': new_password}).status_code, 400)
+
+    def test_privileged_pending_user_cannot_use_legacy_claim(self):
+        user = User.objects.create_superuser('admin@example.test', TEST_PASSWORD)
+        response = self.post_json('/auth/claim/request/', {'email': user.email})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(mail.outbox), 0)
+        user.refresh_from_db()
+        self.assertTrue(user.check_password(TEST_PASSWORD))
+
+    def test_old_pending_verification_session_cannot_activate_legacy_password(self):
+        user = User.objects.create_user('legacy-session@example.test', TEST_PASSWORD)
+        EmailAddress.objects.create(user=user, email=user.email, primary=True, verified=False)
+        with patch('apps.identity.adapters.AccountAdapter.pre_login', return_value=None):
+            started = self.post_json('/auth/login/', {'email': user.email, 'password': TEST_PASSWORD})
+        self.assertEqual(started.status_code, 401)
+        code = re.search(r'\b([A-Z]{4}-[A-Z]{4})\b', str(mail.outbox[-1].body))
+        assert code is not None
+        self.csrf = self.client.get('/auth/csrf/').json()['csrfToken']
+        self.post_json('/auth/email/verify/', {'key': code.group(1)})
+        user.refresh_from_db()
+        self.assertEqual(user.state, User.State.PENDING_VERIFICATION)
+        self.assertNotEqual(self.client.get('/auth/profile/').status_code, 200)
+
+    def test_check_distinguishes_current_and_expired_claim_without_consuming_it(self):
+        user = User.objects.create_user('check@example.test', None, claimable=True)
+        token = self.request_token(user.email)
+        self.assertEqual(self.post_json('/auth/claim/check/', {'token': token}).status_code, 200)
+        self.assertEqual(self.post_json('/auth/claim/check/', {'token': 'invalid'}).status_code, 400)
+        self.assertEqual(self.post_json('/auth/claim/complete/', {'token': token, 'password': TEST_PASSWORD}).status_code, 200)
+        self.assertEqual(self.post_json('/auth/claim/check/', {'token': token}).status_code, 400)

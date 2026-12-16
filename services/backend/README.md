@@ -41,11 +41,12 @@ defines the account-state and authorization boundaries.
 The account-management routes use a dedicated permission and target-attribute
 checks. They can create a pending account for the existing claim flow and permit
 safe account lookup and username updates. Account deletion is not exposed.
-Protected suspension and restoration use the same policy and require recent
-reauthentication. System administrators can manage Django-backed roles, their
+Protected suspension and restoration use the same account-management policy.
+System administrators can manage Django-backed roles, their
 permissions, account role assignments, direct permissions, and superuser status
 through protected routes. Grant changes record the actor and revoke affected
-sessions.
+sessions. The [sensitive-action decision](../../docs/adr/0010-session-scoped-sensitive-action-verification.md)
+defines session-scoped grant authorization and personal confirmation.
 
 ## Service Layout
 
@@ -68,6 +69,23 @@ for shared request limits. When a gateway fronts the backend, follow
 Follow [Configure MFA keys](../../docs/runbooks/configure-mfa-keys.md) before
 TOTP enrollment. Implementation progress is tracked in the
 [roadmap](../../docs/roadmap/README.md).
+
+## Example Roles
+
+New databases include four permission-free example roles: Viewer (the default),
+Contributor, Manager, and System Administrator. Their names suggest potential
+application responsibilities, but they do not grant access to product data or
+administration on their own. Signed-in users can manage their own accounts.
+
+A project can define permissions for its own resources and assign them to
+roles. Viewer could read permitted data; Contributor could create or update it;
+Manager could oversee permitted work. System Administrator is a role name, not
+a superuser grant. The `is_superuser` flag is managed separately and controls
+the privileged administration routes described in the
+[identity decision](../../docs/adr/0006-identity-and-authorization.md).
+Role assignments are global: tenant, organizational, and resource scopes are
+not implemented. Projects that need isolation must design and enforce it in
+the backend. Roles do not automatically inherit permissions from other roles.
 
 ## First Administrator
 

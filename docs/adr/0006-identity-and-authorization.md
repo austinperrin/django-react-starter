@@ -2,7 +2,7 @@
 
 [Docs](../README.md) > [ADR](README.md) > ADR-0006
 
-* **Status**: Accepted
+* **Status**: Superseded by [ADR-0010](0010-session-scoped-sensitive-action-verification.md) for sensitive-action verification; other decisions remain applicable
 * **Date**: 2026-11-28
 * **Authors**: @austinperrin
 * **Deciders**: @austinperrin
@@ -222,7 +222,7 @@ which system owns each field, whether an externally managed account has a local
 password, and how conflicting or removed records affect access. External
 authentication does not clear an administrator suspension or assign local
 permissions by itself. These integrations and their mapping tables are outside
-Milestone 1. Django documents support for
+the application baseline. Django documents support for
 [other authentication sources](https://docs.djangoproject.com/en/6.1/topics/auth/customizing/#other-authentication-sources).
 
 ### Browser Authentication

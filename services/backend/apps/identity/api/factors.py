@@ -10,14 +10,18 @@ from allauth.mfa.adapter import get_adapter as get_mfa_adapter
 from allauth.mfa.models import Authenticator
 from allauth.mfa.webauthn.internal import auth as webauthn_auth
 from django.db import transaction
+from django.db.models import Q
 from django.http import JsonResponse
 
-from apps.identity.models import RecoveryCode
+from apps.identity.models import RecoveryCode, RecoveryFailure
 from apps.identity.services.mfa_policy import (
     FACTOR_TYPES, has_enrolled_factor, policy_requires_mfa,
 )
-from apps.identity.services.recent_authentication import recently_authorized_factor_change
-from apps.identity.services.recovery_codes import replace_recovery_codes
+from apps.identity.services.factor_failures import FACTOR_FAILURE_CEILING
+from apps.identity.services.recent_authentication import (
+    consume_factor_confirmation, recent_factor_confirmation, recently_authorized_factor_change,
+)
+from apps.identity.services.recovery_codes import RECOVERY_FAILURE_CEILING, replace_recovery_codes
 
 
 def _last_required_factor(request, removing):
@@ -38,15 +42,34 @@ def _finish_factor_change(request, response):
 
 
 class RecentFactorChangeMixin(AuthenticatedAPIView):
+    def consume_confirmation(self, request):
+        return consume_factor_confirmation(request)
+
     def handle(self, request, *args, **kwargs):
-        if not recently_authorized_factor_change(request):
+        authorized = (recently_authorized_factor_change(request) if request.method == 'GET'
+                      else self.consume_confirmation(request))
+        if not authorized:
             raise ReauthenticationRequired()
         return super().handle(request, *args, **kwargs)
 
 
 class ManageTOTPView(RecentFactorChangeMixin, views.ManageTOTPView):
+    """Reserve setup proof before exposing a secret and consume the attempt once."""
+
+    def consume_confirmation(self, request):
+        if request.method == 'POST':
+            proof = recent_factor_confirmation(request)
+            if proof and proof['at'] == request.session.get('identity_totp_setup_proof_at'):
+                return consume_factor_confirmation(request, purpose='totp_setup')
+        return super().consume_confirmation(request)
+
     def get(self, request, *args, **kwargs):
         response = super().get(request, *args, **kwargs)
+        if response.status_code == 404:
+            proof = consume_factor_confirmation(request)
+            if proof is None:
+                raise ReauthenticationRequired()
+            request.session['identity_totp_setup_proof_at'] = proof['at']
         response['Cache-Control'] = 'no-store'
         return response
 
@@ -80,10 +103,23 @@ class SameOriginAddWebAuthnInput(inputs.AddWebAuthnInput):
 class ManageWebAuthnView(RecentFactorChangeMixin, views.ManageWebAuthnView):
     input_class = {**views.ManageWebAuthnView.input_class, 'POST': SameOriginAddWebAuthnInput}
 
+    def consume_confirmation(self, request):
+        if request.method == 'POST':
+            proof = recent_factor_confirmation(request)
+            if proof and proof['at'] == request.session.get('identity_webauthn_setup_proof_at'):
+                return consume_factor_confirmation(request, purpose='webauthn_setup')
+            return None
+        return super().consume_confirmation(request)
+
     def get(self, request, *args, **kwargs):
         if 'passwordless' in request.GET:
             return JsonResponse({'error': 'passwordless_disabled'}, status=400)
         response = super().get(request, *args, **kwargs)
+        if response.status_code == 200:
+            proof = consume_factor_confirmation(request)
+            if proof is None:
+                raise ReauthenticationRequired()
+            request.session['identity_webauthn_setup_proof_at'] = proof['at']
         response['Cache-Control'] = 'no-store'
         return response
 
@@ -108,12 +144,27 @@ class ManageWebAuthnView(RecentFactorChangeMixin, views.ManageWebAuthnView):
 
 class AuthenticatorsView(AuthenticatedAPIView):
     def get(self, request, *args, **kwargs):
-        if not has_enrolled_factor(request.user):
-            return JsonResponse({'factors': []})
-        factors = Authenticator.objects.filter(
-            user=request.user, type__in=FACTOR_TYPES,
-        ).values('id', 'type')
-        return JsonResponse({'factors': list(factors)})
+        factors = []
+        if has_enrolled_factor(request.user):
+            authenticators = Authenticator.objects.filter(
+                user=request.user, type__in=FACTOR_TYPES,
+            ).select_related('identity_failure')
+            for authenticator in authenticators:
+                failure = getattr(authenticator, 'identity_failure', None)
+                factor = {
+                    'id': authenticator.pk, 'type': authenticator.type,
+                    'available': failure is None or (
+                        failure.disabled_at is None and failure.attempts < FACTOR_FAILURE_CEILING
+                    ),
+                }
+                if authenticator.type == Authenticator.Type.WEBAUTHN:
+                    name = authenticator.data.get('name')
+                    if isinstance(name, str) and name:
+                        factor['name'] = name
+                factors.append(factor)
+        response = JsonResponse({'factors': factors})
+        response['Cache-Control'] = 'no-store'
+        return response
 
 
 class ManageRecoveryCodesView(AuthenticatedAPIView):
@@ -125,12 +176,17 @@ class ManageRecoveryCodesView(AuthenticatedAPIView):
         remaining = RecoveryCode.objects.filter(
             user=request.user, used_at__isnull=True,
         ).count()
-        return JsonResponse({'remaining': remaining})
+        locked = RecoveryFailure.objects.filter(user=request.user).filter(
+            Q(disabled_at__isnull=False) | Q(attempts__gte=RECOVERY_FAILURE_CEILING),
+        ).exists()
+        response = JsonResponse({'remaining': remaining, 'locked': locked})
+        response['Cache-Control'] = 'no-store'
+        return response
 
     def post(self, request, *args, **kwargs):
         if not has_enrolled_factor(request.user):
             return JsonResponse({'error': 'factor_required'}, status=409)
-        if not recently_authorized_factor_change(request):
+        if not consume_factor_confirmation(request):
             raise ReauthenticationRequired()
         if not request.user.email or not EmailAddress.objects.filter(
             user=request.user, email__iexact=request.user.email, verified=True,

@@ -47,8 +47,8 @@ class AccountAdapterTests(TestCase):
 
         self.assertFalse(User.objects.filter(email='new@example.test').exists())
 
-    def test_verified_primary_email_activates_only_pending_account(self):
-        user = User.objects.create_user('Owner@Example.test', TEST_PASSWORD)
+    def test_verified_primary_email_activates_pending_bootstrap_admin(self):
+        user = User.objects.create_superuser('Owner@Example.test', TEST_PASSWORD)
         email_address = EmailAddress.objects.create(
             user=user, email='owner@example.test', primary=True, verified=True
         )

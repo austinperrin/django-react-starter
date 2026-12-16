@@ -8,7 +8,7 @@ from django.db import IntegrityError, transaction
 from django.http import JsonResponse
 
 from apps.identity.models import User
-from apps.identity.services.recent_authentication import recently_authorized_factor_change
+from apps.identity.services.recent_authentication import consume_factor_confirmation
 
 
 class ProfileInput(inputs.Input):
@@ -48,7 +48,7 @@ class RecentChangePasswordView(ChangePasswordView):
     """Require fresh account-bound proof and revoke old browser sessions."""
 
     def handle(self, request, *args, **kwargs):
-        if request.user.is_authenticated and not recently_authorized_factor_change(request):
+        if request.user.is_authenticated and not consume_factor_confirmation(request):
             raise ReauthenticationRequired()
         return super().handle(request, *args, **kwargs)
 

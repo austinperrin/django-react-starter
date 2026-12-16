@@ -47,7 +47,8 @@ together or separately after deployment decisions are made.
 
 ## Progress and Changes
 
-Phases 1–4 are complete. The repository identity, Milestone 0 summary, and
+Phases 1–4 are complete, and Phase 5 is in progress on the frontend baseline
+branch. The repository identity, Milestone 0 summary, and
 future adopter's initialization flow are in place. The required application
 decisions were approved before packages or runtime configuration were introduced.
 The backend and identity baseline now pass local PostgreSQL and hosted Linux

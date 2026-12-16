@@ -1,6 +1,7 @@
 """Prove role and target-attribute checks across account API actions."""
 
 import json
+from unittest.mock import patch
 
 from allauth.account.models import EmailAddress
 from django.contrib.auth.models import Group, Permission
@@ -94,15 +95,24 @@ class AccountManagementPolicyTests(TestCase):
                 f'/auth/accounts/{target.pk}/',
             ).status_code, 404)
 
+    def test_failed_invitation_delivery_rolls_back_new_account(self):
+        self.login(self.manager)
+        with patch('apps.identity.api.account_management.send_claim_link', side_effect=RuntimeError('mail unavailable')):
+            with self.assertRaises(RuntimeError):
+                self.request('post', '/auth/accounts/', {'email': 'created@example.test'})
+        self.assertFalse(User.objects.filter(email='created@example.test').exists())
+
     def test_delegated_create_and_update_reject_protected_fields(self):
         self.login(self.manager)
         blocked = self.request('post', '/auth/accounts/', {
             'email': 'created@example.test', 'is_superuser': True,
         })
         self.assertEqual(blocked.status_code, 400)
-        created = self.request('post', '/auth/accounts/', {
-            'email': 'Created@Example.test', 'username': 'created',
-        })
+        with patch('apps.identity.api.account_management.send_claim_link') as send_link:
+            created = self.request('post', '/auth/accounts/', {
+                'email': 'Created@Example.test', 'username': 'created',
+            })
+        send_link.assert_called_once()
         self.assertEqual(created.status_code, 201, created.content)
         account = User.objects.get(pk=created.json()['id'])
         self.assertEqual(account.state, User.State.PENDING_VERIFICATION)
@@ -160,11 +170,6 @@ class AccountManagementPolicyTests(TestCase):
     def test_delegated_manager_suspends_and_restores_only_ordinary_accounts(self):
         self.login(self.manager)
         path = f'/auth/accounts/{self.owner.pk}/'
-        denied = self.request('patch', path, {'state': 'suspended'})
-        self.assertNotEqual(denied.status_code, 200)
-        self.assertEqual(self.request('post', '/auth/reauthenticate/', {
-            'password': TEST_PASSWORD,
-        }).status_code, 200)
         suspended = self.request('patch', path, {'state': 'suspended'})
         self.assertEqual(suspended.status_code, 200, suspended.content)
         self.owner.refresh_from_db()

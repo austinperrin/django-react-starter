@@ -3,6 +3,7 @@
 from allauth.headless.constants import Client
 from django.urls import path
 
+from ..authorization import GrantAuthorizationView
 from ..account_management import ManagedAccountsView, ManagedAccountView
 from ..grant_management import (
     AccountDirectPermissionsView, AccountRolesView, AccountSuperuserView,
@@ -11,6 +12,8 @@ from ..role_management import PermissionsView, RolesView, RoleView
 
 
 urlpatterns = [
+    path('grant-authorization/', GrantAuthorizationView.as_api_view(client=Client.BROWSER),
+         name='identity_grant_authorization'),
     path('accounts/', ManagedAccountsView.as_api_view(client=Client.BROWSER),
          name='identity_managed_accounts'),
     path('accounts/<uuid:user_id>/',

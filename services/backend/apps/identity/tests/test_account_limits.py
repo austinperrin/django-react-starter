@@ -36,12 +36,12 @@ class AccountLimitTests(TestCase):
         client, csrf = self.client_at('192.0.2.10')
         for number in range(20):
             response = self.post(client, csrf, '/auth/signup/', {
-                'email': f'person{number}@example.test', 'password': 'short',
+                'email': f'person{number}@example.test',
             })
-            self.assertEqual(response.status_code, 400)
+            self.assertEqual(response.status_code, 200)
 
         response = self.post(client, csrf, '/auth/signup/', {
-            'email': 'next@example.test', 'password': 'short',
+            'email': 'next@example.test',
         })
         self.assertEqual(response.status_code, 429)
         self.assertFalse(User.objects.exists())

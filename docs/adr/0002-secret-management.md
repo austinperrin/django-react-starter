@@ -105,8 +105,8 @@ static values. If a provider issues short-lived credentials, the integration
 must renew them and refresh connections, or restart workloads with fresh
 credentials before expiry. Fetching them once at startup is insufficient.
 
-- **Decision owner**: @austinperrin for the OpenBao reference; project
-  maintainers for their deployment identity and any replacement provider.
+- **Decision owner**: Project maintainers for the OpenBao integration,
+  deployment identity, and any replacement provider.
 - **Provider selection**: OpenBao for the working reference. A
   project-specific replacement is permitted after review and verification.
 - **Delivery selection**: Use OpenBao Agent with a restricted ephemeral file

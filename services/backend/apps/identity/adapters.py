@@ -2,7 +2,9 @@
 
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.account.app_settings import EmailVerificationMethod
+from allauth.account.models import EmailAddress
 from allauth.account.utils import has_verified_email
+from allauth.core.context import request_context
 from django.db import transaction
 
 from .models import Role, RoleAssignment, User
@@ -78,6 +80,7 @@ class AccountAdapter(DefaultAccountAdapter):
         """Allow pending accounts to enter mandatory email verification only."""
         if (
             user.state == user.State.PENDING_VERIFICATION
+            and user.is_superuser
             and kwargs.get('email_verification') == EmailVerificationMethod.MANDATORY
             and not has_verified_email(user, kwargs.get('email'))
         ):
@@ -93,3 +96,28 @@ class AccountAdapter(DefaultAccountAdapter):
         else:
             email = user.email or email
         return super().send_mail(template_prefix, email, context)
+
+    def send_notification_mail(self, template_prefix, user, context=None, email=None):
+        """Notify the verified address after a security-method change commits."""
+        notices = {
+            'mfa/email/totp_activated': ('added', 'authenticator app'),
+            'mfa/email/totp_deactivated': ('removed', 'authenticator app'),
+            'mfa/email/webauthn_added': ('added', 'security key or passkey'),
+            'mfa/email/webauthn_removed': ('removed', 'security key or passkey'),
+        }
+        if template_prefix not in notices:
+            return super().send_notification_mail(template_prefix, user, context, email)
+        address = user.email
+        if not address or not EmailAddress.objects.filter(
+            user=user, email__iexact=address, verified=True,
+        ).exists():
+            return None
+        action, method = notices[template_prefix]
+        def send_notice():
+            with request_context(self.request):
+                self.send_mail(
+                    f'identity/email/security_method_{action}', address, {'method': method},
+                )
+
+        transaction.on_commit(send_notice)
+        return None

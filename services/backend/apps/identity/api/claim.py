@@ -6,10 +6,12 @@ from urllib.parse import quote
 
 from allauth.account.adapter import get_adapter
 from allauth.account.models import EmailAddress
+from allauth.mfa.models import Authenticator
 from allauth.core import ratelimit
 from allauth.headless.base.views import APIView
 from allauth.headless.internal.restkit import inputs
 from allauth.headless.internal.restkit.response import APIResponse, ErrorResponse
+from django.conf import settings
 from django.core import signing
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
@@ -29,18 +31,30 @@ class ClaimRequestInput(inputs.Input):
     email = inputs.EmailField()
 
 
+class ClaimCheckInput(inputs.Input):
+    token = inputs.CharField(max_length=2048)
+
+
 class ClaimCompleteInput(inputs.Input):
     token = inputs.CharField(max_length=2048)
     password = inputs.CharField()
 
 
 def _eligible(user):
+    if (user.state != User.State.PENDING_VERIFICATION or user.is_superuser
+            or user.email_verified_at is not None or not user.email):
+        return False
+    if user.claimable and not user.has_usable_password():
+        return True
+    # Legacy password-first registrations are safe to claim only when no
+    # additional privileges or authenticators were attached before verification.
     return (
-        user.claimable
-        and user.state == User.State.PENDING_VERIFICATION
-        and not user.is_superuser
-        and not user.has_usable_password()
-        and bool(user.email)
+        user.has_usable_password()
+        and not user.role_assignments.exclude(role__is_default=True).exists()
+        and not user.user_permissions.exists()
+        and not user.groups.exists()
+        and not Authenticator.objects.filter(user=user).exists()
+        and not user.recovery_codes.exists()
     )
 
 
@@ -71,6 +85,14 @@ def _claim_target(token, *, user=None):
     return user
 
 
+def send_claim_link(request, user):
+    """Send an account-bound setup link without exposing account state."""
+    token = signing.dumps({'user': str(user.pk), 'binding': _binding(user)}, salt=CLAIM_SALT)
+    path = f'/account/claim/{quote(token, safe="")}'
+    link = f'{settings.FRONTEND_ORIGIN}{path}' if settings.DEBUG else request.build_absolute_uri(path)
+    get_adapter(request).send_mail('identity/email/account_claim', user.email, {'claim_url': link})
+
+
 class ClaimRequestView(APIView):
     input_class = ClaimRequestInput
 
@@ -85,16 +107,19 @@ class ClaimRequestView(APIView):
         except User.DoesNotExist:
             user = None
         if user and _eligible(user):
-            token = signing.dumps({
-                'user': str(user.pk),
-                'binding': _binding(user),
-            }, salt=CLAIM_SALT)
-            link = request.build_absolute_uri(f'/account/claim/{quote(token, safe="")}')
-            get_adapter(request).send_mail(
-                'identity/email/account_claim', user.email, {'claim_url': link}
-            )
+            send_claim_link(request, user)
         record_security_event(SecurityEvent.Kind.CLAIM_REQUESTED)
         return APIResponse(request)
+
+
+class ClaimCheckView(APIView):
+    input_class = ClaimCheckInput
+
+    def post(self, request, *args, **kwargs):
+        limited = ratelimit.consume_or_429(request, action='claim_check')
+        if limited:
+            return limited
+        return APIResponse(request, status=200 if _claim_target(self.input.cleaned_data['token']) else 400)
 
 
 class ClaimCompleteView(APIView):
