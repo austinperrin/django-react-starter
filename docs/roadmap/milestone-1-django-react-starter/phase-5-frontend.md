@@ -22,7 +22,7 @@ complete journeys, including denied access and changed permissions.
 | 2. Account journeys | Registration, recovery, sign-in, and self-service | Implemented; browser checks passed |
 | 3. Security methods | Required enrollment, challenges, and recovery | Implemented; browser checks passed |
 | 4. Administration | Account, role, and permission management | Implemented; browser checks passed |
-| 5. Verification | Clean setup and complete browser journeys | Checks passed; final review pending |
+| 5. Verification | Clean setup and complete browser journeys | Local checks passed; hosted rerun and final review pending |
 
 ## Development Checklist
 
@@ -172,6 +172,11 @@ clean, and the temporary container was removed. The repository suite also
 passed from a clean checkout on the development Mac with five integration tests
 skipped. External linters and hosted CI were not part of that suite.
 Phase completion remains subject to final review.
+
+The first hosted backend check on the Phase 5 pull request failed because a
+passkey-to-authenticator test relied on an MFA encryption key outside its own
+fixture. A test-only fixture change is under review; rerun the hosted check
+after it is committed and do not treat local results as a hosted pass.
 
 Subsequent isolated browser checks covered registration and email verification,
 password reset, deactivation and reactivation, profile changes, administrator

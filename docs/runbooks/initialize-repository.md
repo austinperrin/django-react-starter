@@ -142,9 +142,12 @@ documentation after setup.
     The helper refuses modified files scheduled for replacement or removal and
     unexpected incoming links. It rolls back its changes if documentation checks
     fail.
-13. Review the final diff, run local checks, and push the cleanup commit to the
-    draft PR. Record the selected history path, contacts, links, local and hosted
-    results, settings, and remaining follow-ups. After the updated hosted checks
+13. Review the final diff and search the retained documentation for source-only
+    wording, obsolete phase references, and source-repository links. Keep
+    historical authorship and attribution accurate. Run local checks and push
+    the cleanup commit to the draft PR. Record the selected history path,
+    contacts, links, local and hosted results, settings, and remaining
+    follow-ups. After the updated hosted checks
     pass, complete review and merge under the
     [Git workflow](../standards/git-workflow.md).
 

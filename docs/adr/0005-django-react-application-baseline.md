@@ -72,7 +72,7 @@ either service in production.
 | :--- | :--- | :--- |
 | Python | 3.14 | [Django 6.1 supports Python 3.14](https://docs.djangoproject.com/en/6.1/releases/6.1/#python-compatibility). Python 3.15 is stable but recently released; use the established supported line until the full backend dependency set is verified on 3.15. |
 | Django | 6.1 | [Django 6.1 is the latest official release](https://www.djangoproject.com/download/) and receives extended support through December 2027. Review the next supported line before that window ends. |
-| Django REST Framework | 3.18 | The [3.18 series](https://www.django-rest-framework.org/community/release-notes/#318x-series) supports Django 6.1 and includes security fixes; use its latest patch and verify this combination in Phase 3. |
+| Django REST Framework | 3.18 | The [3.18 series](https://www.django-rest-framework.org/community/release-notes/#318x-series) supports Django 6.1 and includes security fixes; use its latest patch and verify the combination. |
 | PostgreSQL | 18 | [PostgreSQL 18 remains supported through November 2030](https://www.postgresql.org/support/versioning/); PostgreSQL 19 was released only in November 2026. |
 | Node.js | 26 LTS | [Node 26 is an LTS release](https://nodejs.org/en/about/previous-releases). |
 | React | 19 | [React 19 is the current stable major](https://react.dev/versions). |
@@ -97,8 +97,9 @@ one explicit Python tool prerequisite; npm arrives with Node. [uv documents
 its project lockfile](https://docs.astral.sh/uv/guides/projects/), and [npm
 documents frozen installs](https://docs.npmjs.com/cli/commands/npm-ci/).
 [GitHub Dependabot supports](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories)
-both `uv` and `npm` ecosystems. Phase 6 must register the two service paths
-only after their manifests exist.
+both `uv` and `npm` ecosystems. Register the two service paths in dependency
+update configuration after their manifests exist; the
+[roadmap](../roadmap/README.md) tracks the integration work.
 
 Use the latest supported patch releases when creating manifests and lockfiles,
 then verify the whole stack together. This table selects major or minor

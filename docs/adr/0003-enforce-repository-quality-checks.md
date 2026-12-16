@@ -11,14 +11,16 @@
 ## 1. Context and Problem Statement
 
 The repository defines standards for documentation, contributions, dependencies,
-and security. Local developer helpers now have regression tests, but there is no
-committed repository-wide check suite or CI enforcement. Manual review can miss
-broken navigation, configuration errors, and accidental credential exposure.
+and security. At the time of this decision, local developer helpers had regression
+tests, but there was no committed repository-wide check suite or CI enforcement.
+Manual review can miss broken navigation, configuration errors, and accidental
+credential exposure.
 
 This record selects an approach for enforcing the repository's established
 standards without choosing an application language or package manager. The
-[secret-management decision](0002-secret-management.md) remains separate and
-Proposed. Approval of an approach does not prove its implementation.
+[secret-management decision](0002-secret-management.md) was separate and
+Proposed at the time of this decision. Approval of an approach does not prove
+its implementation.
 
 ## 2. Decision Drivers
 
@@ -92,7 +94,7 @@ commands in the owning reference; decision approval does not establish enforceme
 | External linters and configuration | Dependency evaluation, recorded tool and rule versions, selected severities and scan scopes, reproducible installation, and representative failure cases |
 | CI integration and dependency updates | Pinned third-party actions, limited permissions, safe handling of contribution code, local/CI command alignment, and successful runs on the intended commits |
 | Repository settings checklist | Required checks and review/merge controls verified in the target repository, with feature availability and setup steps documented |
-| Adoption verification | Project-specific values replaced and checks exercised in a representative initialized project |
+| Project initialization verification | Project-specific values replaced and checks exercised in a representative initialized project |
 
 Follow the [dependency standard](../standards/dependencies.md) when selecting tools
 and actions. Keep implementation status in the [roadmap](../roadmap/README.md) and

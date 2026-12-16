@@ -1,9 +1,11 @@
 """Exercise signed WebAuthn registration and authentication through local routes."""
 
+import base64
 import hashlib
 import json
 import secrets
 import time
+from unittest.mock import patch
 
 from allauth.account.models import EmailAddress
 from allauth.mfa.models import Authenticator
@@ -23,6 +25,7 @@ from fido2.webauthn import (
 )
 
 from apps.identity.models import FactorFailure, User
+from config.settings import runtime_secrets
 
 
 TEST_PASSWORD = 'Hg8@wpD9q!Rm2sT4z#Lv6nB1'
@@ -214,6 +217,10 @@ class WebAuthnCeremonyTests(TestCase):
         self.assertEqual(response.json()['error'], 'last_required_factor')
         self.assertTrue(Authenticator.objects.filter(pk=factor.pk).exists())
 
+    @patch.dict(runtime_secrets, {
+        'mfa_encryption_keys': {'test': base64.b64encode(b't' * 32).decode('ascii')},
+        'mfa_active_key_id': 'test',
+    })
     def test_passkey_can_authorize_adding_authenticator_app(self):
         self.enroll()
         challenge = self.start_login()

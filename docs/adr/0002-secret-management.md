@@ -19,8 +19,8 @@ credential needs.
 
 Use [OpenBao](https://openbao.org/) as the working secrets manager for local
 development and as the reference integration for deployed workloads. Baseline
-CI uses isolated test values. The starter must provide a working local path;
-projects may replace OpenBao with a manager that meets the same security and
+CI uses isolated test values. The project must provide a working local path;
+maintainers may replace OpenBao with a manager that meets the same security and
 runtime requirements. The application needs a narrow boundary so a provider
 change does not spread through Django settings and domain code.
 
@@ -69,7 +69,7 @@ credentials. Those later features require separate implementation and testing.
 
 ## 4. Decision Outcome
 
-**Selected approach: OpenBao as the starter's working reference.** Store
+**Selected approach: OpenBao as the working reference.** Store
 development and deployed secrets in OpenBao, authenticate each developer or
 workload with appropriately scoped access, and supply the required values to
 the backend at runtime. Keep live values out of the repository, project-local
@@ -83,12 +83,12 @@ fallback to a default password or project-local credential file is permitted.
 
 | Environment | Identity and source | Delivery and verification |
 | :--- | :--- | :--- |
-| Local development | A developer signs in to OpenBao using their own identity and limited development access. | The starter documents and tests one working path that supplies its stable signing key and PostgreSQL credential. It must not require a shared static manager token. |
+| Local development | A developer signs in to OpenBao using their own identity and limited development access. | The project documents and tests one working path that supplies its stable signing key and PostgreSQL credential. It must not require a shared static manager token. |
 | Baseline CI | Disposable values generated inside each job. | Tests exercise configuration validation and missing-access behavior without OpenBao or organization secrets, including on fork PRs. Test values are never a production fallback. |
 | Deployment | A workload identity is scoped to that service and environment. | An OpenBao integration supplies only its authorized values. The project configures its deployment identity and availability policy before claiming production readiness. |
 
-The starter selects OpenBao but does not select the adopting project's hosting
-platform, production identity provider, or deployment layout. An adopter may
+This decision selects OpenBao but does not select the project's hosting
+platform, production identity provider, or deployment layout. Maintainers may
 keep OpenBao or replace it. A replacement must provide scoped identities,
 auditable access, rotation and revocation, protected transport and storage,
 and a tested local and deployment path. Record the change and its operational
@@ -105,9 +105,9 @@ static values. If a provider issues short-lived credentials, the integration
 must renew them and refresh connections, or restart workloads with fresh
 credentials before expiry. Fetching them once at startup is insufficient.
 
-- **Decision owner**: @austinperrin for the OpenBao reference; project
-  maintainers for their deployment identity and any replacement provider.
-- **Provider selection**: OpenBao for the starter's working reference. A
+- **Decision owner**: Project maintainers for the OpenBao integration,
+  deployment identity, and any replacement provider.
+- **Provider selection**: OpenBao for the working reference. A
   project-specific replacement is permitted after review and verification.
 - **Delivery selection**: Use OpenBao Agent with a restricted ephemeral file
   for the local reference. This keeps manager authentication outside Django
@@ -122,7 +122,7 @@ credentials before expiry. Fetching them once at startup is insufficient.
 ## 5. Consequences and Trade-offs
 
 OpenBao supplies a working reference for access control, audit, and rotation
-without requiring an adopter to buy a hosted service. It also adds a runtime
+without requiring a hosted service. It also adds a runtime
 and operational dependency. Required secrets must be available before Django
 serves requests; if authentication, delivery, or validation fails, startup
 stops with a safe diagnostic and no default credential. A running instance
@@ -135,11 +135,11 @@ The application must keep them out of logs, exceptions, command output, traces,
 and diagnostic endpoints. Operators need manager access policies, audit
 records, rotation procedures, TLS configuration, backups, recovery planning,
 and availability monitoring. Self-hosting avoids a license fee but does not
-remove infrastructure or maintenance costs. The starter's local setup cannot
+remove infrastructure or maintenance costs. Local setup cannot
 be considered complete until a real OpenBao integration can be exercised.
 
 Revisit the delivery method if a different mechanism better meets the
-project's security and reliability needs. An adopter may replace OpenBao when
+project's security and reliability needs. Maintainers may replace OpenBao when
 its platform, support needs, or operating costs justify the change.
 
 ## 6. Implementation and Verification

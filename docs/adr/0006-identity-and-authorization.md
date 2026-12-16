@@ -74,7 +74,7 @@ passwords; the local sign-in API rejects blank identifiers. Normalize and
 compare non-null emails consistently in registration, sign-in, recovery, and
 address changes. Enforce the chosen uniqueness rule in PostgreSQL as well as
 API validation. Changing an email requires verification of the new address
-before it becomes the login address. An adopter can later add username sign-in
+before it becomes the login address. The project can later add username sign-in
 through an explicit authentication backend and ambiguity policy without
 replacing the UUID account key.
 
@@ -95,7 +95,7 @@ activating an address, and reject a new address if its canonical form already
 belongs to another account. Do not remove dots, plus tags, or other
 provider-specific characters. This policy deliberately treats addresses that
 differ only by case as one identity, even if a particular mail provider could
-deliver them to distinct mailboxes. An adopter with such a provider must review
+deliver them to distinct mailboxes. A project using such a provider must review
 the policy before importing accounts. [PostgreSQL expression indexes](https://www.postgresql.org/docs/current/indexes-expressional.html)
 can enforce uniqueness on a lowercased comparison value. [OWASP email
 comparison guidance](https://cheatsheetseries.owasp.org/cheatsheets/Email_Validation_and_Verification_Cheat_Sheet.html#case-sensitivity)
@@ -222,7 +222,7 @@ which system owns each field, whether an externally managed account has a local
 password, and how conflicting or removed records affect access. External
 authentication does not clear an administrator suspension or assign local
 permissions by itself. These integrations and their mapping tables are outside
-Milestone 1. Django documents support for
+the application baseline. Django documents support for
 [other authentication sources](https://docs.djangoproject.com/en/6.1/topics/auth/customizing/#other-authentication-sources).
 
 ### Browser Authentication

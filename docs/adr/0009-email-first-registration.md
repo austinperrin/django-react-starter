@@ -6,7 +6,7 @@
 - **Date:** 2026-12-12
 - **Authors:** Repository maintainers
 - **Decision owner:** Repository maintainers
-- **Supersedes:** [ADR-0008](0008-account-authentication-implementation.md)
+- **Supersedes in part:** [ADR-0008](0008-account-authentication-implementation.md)
 
 ## 1. Context and Problem
 
