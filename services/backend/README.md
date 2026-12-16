@@ -32,6 +32,7 @@ typing plugin can load settings. It does not connect to PostgreSQL or OpenBao.
 
 For the repository and application test path, including PostgreSQL test-database
 and cache isolation, see [combined project checks](../../docs/architecture/repository-checks.md#combined-project-checks).
+Use its `--backend-only` option to check this service without Node.js.
 
 `GET /api/health/live/` returns `{"status":"ok"}` when the Django process can
 serve requests. It does not check PostgreSQL or OpenBao readiness.
@@ -63,6 +64,8 @@ defines session-scoped grant authorization and personal confirmation.
 
 Backend startup also requires a private runtime secrets file, PostgreSQL, and
 a shared authentication cache.
+For the full startup sequence and local account mail, use the
+[local development runbook](../../docs/runbooks/local-development.md).
 Follow [Configure OpenBao](../../docs/runbooks/configure-openbao.md) for secret
 delivery and [Set Up Local PostgreSQL](../../docs/runbooks/setup-postgresql.md)
 for the database, migrations, and backend tests. Follow

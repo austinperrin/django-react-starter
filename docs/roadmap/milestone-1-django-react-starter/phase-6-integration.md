@@ -19,7 +19,7 @@ delivered backend and frontend together.
 - [x] Integrate repository, backend, and frontend checks into one local command path.
 - [x] Configure Dependabot for GitHub Actions, backend `uv`, and frontend npm;
   verify its update jobs after the configuration reaches the default branch.
-- [ ] Document clean setup, PostgreSQL, local start, migrations, tests, and build
+- [x] Document clean setup, PostgreSQL, local start, migrations, tests, and build
   operations, including local mail capture and how to run services together or
   independently.
 - [x] Add local agent instructions for backend and frontend only where they
@@ -66,6 +66,12 @@ and build. This run used PostgreSQL 16 and Node 26.15.0. The temporary test
 database was removed and the separate development database remained empty;
 the container was removed afterward. PostgreSQL 18 and Valkey remain covered by
 backend CI.
+
+The backend-only mode passed the type check and 194 backend tests using a
+disposable local PostgreSQL 17 instance; two shared-cache tests were skipped.
+It did not require Node.js. The local development runbook now covers starting
+either service, account mail, and the isolated test paths. Remote PostgreSQL
+guidance includes the generated test-database names.
 
 ## Related Documents
 

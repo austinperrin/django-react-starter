@@ -33,21 +33,13 @@ def run(command, *, cwd=ROOT, env=None):
 
 
 def main():
-  if len(sys.argv) != 1:
-    print('Usage: python3 scripts/ci/verify-project.py', file=sys.stderr)
+  if sys.argv[1:] not in ([], ['--backend-only']):
+    print('Usage: python3 scripts/ci/verify-project.py [--backend-only]', file=sys.stderr)
     return 2
+  backend_only = sys.argv[1:] == ['--backend-only']
   python = ROOT / '.venv' / 'bin' / 'python'
-  node = shutil.which('node')
-  npm = shutil.which('npm')
   if not python.is_file() or not os.access(python, os.X_OK):
     print('Install the backend development dependencies in the root .venv first.', file=sys.stderr)
-    return 2
-  if not node or not npm:
-    print('Install Node.js 26 and npm before running project checks.', file=sys.stderr)
-    return 2
-  version = subprocess.run([node, '--version'], capture_output=True, text=True, check=False)
-  if version.returncode or not re.fullmatch(r'v26\.\d+\.\d+\s*', version.stdout):
-    print('Project checks require Node.js 26; select it before running this command.', file=sys.stderr)
     return 2
   if not os.environ.get('BACKEND_SECRETS_FILE'):
     print('Set BACKEND_SECRETS_FILE to the development runtime settings file first.', file=sys.stderr)
@@ -55,9 +47,20 @@ def main():
 
   backend = ROOT / 'services' / 'backend'
   frontend = ROOT / 'services' / 'frontend'
-  if not (frontend / 'node_modules' / '.bin' / 'tsc').is_file():
-    print('Run npm ci in services/frontend before running project checks.', file=sys.stderr)
-    return 2
+  npm = None
+  if not backend_only:
+    node = shutil.which('node')
+    npm = shutil.which('npm')
+    if not node or not npm:
+      print('Install Node.js 26 and npm before running project checks.', file=sys.stderr)
+      return 2
+    version = subprocess.run([node, '--version'], capture_output=True, text=True, check=False)
+    if version.returncode or not re.fullmatch(r'v26\.\d+\.\d+\s*', version.stdout):
+      print('Project checks require Node.js 26; select it before running this command.', file=sys.stderr)
+      return 2
+    if not (frontend / 'node_modules' / '.bin' / 'tsc').is_file():
+      print('Run npm ci in services/frontend before running project checks.', file=sys.stderr)
+      return 2
   try:
     with TemporaryDirectory(prefix='project-check-settings-') as directory:
       settings_path = Path(directory) / 'project_check_settings.py'
@@ -67,14 +70,17 @@ def main():
       backend_env['BACKEND_DEBUG'] = '1'
       backend_env['PYTHONPATH'] = os.pathsep.join(
         filter(None, (directory, backend_env.get('PYTHONPATH', ''))))
-      run(['bash', str(ROOT / 'scripts/ci/test.sh')])
+      if not backend_only:
+        run(['bash', str(ROOT / 'scripts/ci/test.sh')])
       run([str(python), str(ROOT / 'scripts/ci/check-backend-types.py')])
       run([str(python), 'manage.py', 'test'], cwd=backend, env=backend_env)
-      for command in ('test', 'lint', 'typecheck', 'build'):
-        run([npm, 'test'] if command == 'test' else [npm, 'run', command], cwd=frontend)
+      if not backend_only:
+        for command in ('test', 'lint', 'typecheck', 'build'):
+          run([npm, 'test'] if command == 'test' else [npm, 'run', command], cwd=frontend)
   except subprocess.CalledProcessError as exc:
     return exc.returncode if exc.returncode > 0 else 1
-  print('Project checks passed. Shared-cache concurrency remains covered by backend CI.')
+  label = 'Backend' if backend_only else 'Project'
+  print(f'{label} checks passed. Shared-cache concurrency remains covered by backend CI.')
   return 0
 
 

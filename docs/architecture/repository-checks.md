@@ -45,6 +45,11 @@ mailer with an in-memory backend. Django's test runner disables debug during
 tests. The command does not install dependencies or apply migrations to the
 development database.
 
+To run only backend type checks and tests with the same isolation, use
+`python3 scripts/ci/verify-project.py --backend-only`. This mode does not need
+Node.js or the frontend dependencies. The frontend checks can also run
+individually as described in the [frontend instructions](../../services/frontend/README.md).
+
 For individual checks or repository regression tests, run:
 
 ```bash
