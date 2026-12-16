@@ -60,8 +60,7 @@ def consume_factor_confirmation(request, *, purpose=None):
     value = f"{request.user.pk}:{proof['at']}"
     if purpose is not None:
         value += f":{purpose}"
-    value = value.encode('utf-8')
-    digest = hashlib.sha256(value).hexdigest()
+    digest = hashlib.sha256(value.encode('utf-8')).hexdigest()
     now = timezone.now()
     try:
         with transaction.atomic():
