@@ -19,9 +19,9 @@ credential needs.
 
 Use [OpenBao](https://openbao.org/) as the working secrets manager for local
 development and as the reference integration for deployed workloads. Baseline
-CI uses isolated test values. The project must provide a working local path;
-maintainers may replace OpenBao with a manager that meets the same security and
-runtime requirements. The application needs a narrow boundary so a provider
+CI uses isolated test values. The project requires a working local path and may
+replace OpenBao with a manager that meets the same security and runtime
+requirements. The application needs a narrow boundary so a provider
 change does not spread through Django settings and domain code.
 
 This is a risk reduction goal, not a claim that a running process leaves no
@@ -83,12 +83,12 @@ fallback to a default password or project-local credential file is permitted.
 
 | Environment | Identity and source | Delivery and verification |
 | :--- | :--- | :--- |
-| Local development | A developer signs in to OpenBao using their own identity and limited development access. | The project documents and tests one working path that supplies its stable signing key and PostgreSQL credential. It must not require a shared static manager token. |
+| Local development | A developer signs in to OpenBao using their own identity and limited development access. | Document and test one working path that supplies the stable signing key and PostgreSQL credential. It must not require a shared static manager token. |
 | Baseline CI | Disposable values generated inside each job. | Tests exercise configuration validation and missing-access behavior without OpenBao or organization secrets, including on fork PRs. Test values are never a production fallback. |
 | Deployment | A workload identity is scoped to that service and environment. | An OpenBao integration supplies only its authorized values. The project configures its deployment identity and availability policy before claiming production readiness. |
 
-This decision selects OpenBao but does not select the project's hosting
-platform, production identity provider, or deployment layout. Maintainers may
+This decision selects OpenBao but does not select the hosting platform,
+production identity provider, or deployment layout. Project maintainers may
 keep OpenBao or replace it. A replacement must provide scoped identities,
 auditable access, rotation and revocation, protected transport and storage,
 and a tested local and deployment path. Record the change and its operational
@@ -139,8 +139,8 @@ remove infrastructure or maintenance costs. Local setup cannot
 be considered complete until a real OpenBao integration can be exercised.
 
 Revisit the delivery method if a different mechanism better meets the
-project's security and reliability needs. Maintainers may replace OpenBao when
-its platform, support needs, or operating costs justify the change.
+project's security and reliability needs. Project maintainers may replace
+OpenBao when the platform, support needs, or operating costs justify the change.
 
 ## 6. Implementation and Verification
 

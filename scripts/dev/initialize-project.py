@@ -183,7 +183,8 @@ def finish_plan(setup_date, retain_source_contact=False):
   if retain_source_contact and not retains_contact:
     raise ValueError('--retain-source-contact requires a matching reporting address.')
   readme = read_file('README.md')
-  if (any(title in readme for title in ('# Repository Scaffolding', '# Django and React Starter'))
+  if ('# Repository Scaffolding' in readme
+      or '# Django and React Starter' in readme.splitlines()
       or 'initialize-repository.md' in readme
       or any(alias in readme for alias in SOURCE_ALIASES)):
     raise ValueError('Replace the root README and its setup link before finishing.')

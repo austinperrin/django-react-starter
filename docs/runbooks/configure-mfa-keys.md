@@ -55,8 +55,8 @@ this key.
 ## Verification and Recovery
 
 - Test a TOTP sign-in using an already enrolled account after each rotation
-  stage. Keep factor routes unpublished until the complete authentication
-  journeys and failure limits pass review.
+  stage. Before publishing factor routes, verify the complete authentication
+  journeys and failure limits for the deployment.
 - If decryption fails, restore the missing key in OpenBao and render the
   backend settings again. Do not let password reset or email access remove an
   enrolled factor. Investigate corrupt rows without logging ciphertext or keys.
