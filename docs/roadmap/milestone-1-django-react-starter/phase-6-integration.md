@@ -73,6 +73,16 @@ It did not require Node.js. The local development runbook now covers starting
 either service, account mail, and the isolated test paths. Remote PostgreSQL
 guidance includes the generated test-database names.
 
+An isolated migration experiment split the identity history into two
+replacement migrations: the initial user-side schema and a later part that
+depends on the MFA app. A single initial replacement would create a circular
+dependency because MFA also depends on the user model. With the current role
+seed behavior retained for the experiment, a fresh PostgreSQL 17 database passed
+194 backend tests (two shared-cache tests skipped). Fully migrated and partially
+migrated disposable databases also retained their synthetic account or role data
+through the replacement transition. No development database was changed. Role
+provisioning and the final migration layout remain decisions to review.
+
 ## Related Documents
 
 - [Milestone 1](README.md) - Outcome and phase order.
