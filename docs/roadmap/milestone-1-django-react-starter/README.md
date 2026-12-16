@@ -10,7 +10,7 @@
   access, manage their account, exercise role and attribute authorization, and
   administer accounts and access grants through the application.
 - **Owner and schedule:** [Roadmap schedule](../README.md#schedule).
-- **Last review:** 2026-12-11.
+- **Last review:** 2026-12-15.
 - **Dependencies:** The completed [repository baseline](../milestone-0-repository-scaffolding.md),
   the [decision log](../../adr/README.md), and the
   [initialization runbook](../../runbooks/initialize-repository.md).
@@ -47,12 +47,13 @@ together or separately after deployment decisions are made.
 
 ## Progress and Changes
 
-Phases 1–4 are complete, and Phase 5 is in progress on the frontend baseline
-branch. The repository identity, Milestone 0 summary, and
+Phases 1–5 are complete. Phase 6 covers integration of checks and operations.
+The repository identity, Milestone 0 summary, and
 future adopter's initialization flow are in place. The required application
 decisions were approved before packages or runtime configuration were introduced.
 The backend and identity baseline now pass local PostgreSQL and hosted Linux
-checks. The account and authorization APIs are ready for the frontend phase.
+checks. The frontend supports account and administrator journeys through those
+APIs.
 Earlier planning raised the milestone estimate from 3–5 to 4–6 and then 7–10
 weeks as PostgreSQL, registration, recovery, and authorization entered scope.
 Reviewing the remaining phase checklists raises the Phase 3 estimate to 5–8
@@ -72,7 +73,7 @@ integration fixes. The dates exclude weekends and the
 on December 25, January 1, January 18, and February 15. They also treat
 December 24 and 31 as non-working days for common year-end closures. School and
 business calendars vary; the plan assumes no other time away. The target remains
-at risk because the remaining frontend, integration, and adoption work spans the
+at risk because the remaining integration and adoption work spans the
 year-end period. Review progress weekly and update the schedule if a phase
 exceeds its window. External
 identity providers and account imports remain outside this estimate.
