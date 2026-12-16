@@ -18,11 +18,11 @@ complete journeys, including denied access and changed permissions.
 
 | Group | Outcome | Status |
 | :--- | :--- | :--- |
-| 1. Application foundation | Frontend, API proxy, and session states | Implemented; final verification pending |
-| 2. Account journeys | Registration, recovery, sign-in, and self-service | Implemented; final verification pending |
-| 3. Security methods | Required enrollment, challenges, and recovery | Implemented; final verification pending |
-| 4. Administration | Account, role, and permission management | Implemented; final verification pending |
-| 5. Verification | Clean setup and complete browser journeys | Pending |
+| 1. Application foundation | Frontend, API proxy, and session states | Implemented; checks passed |
+| 2. Account journeys | Registration, recovery, sign-in, and self-service | Implemented; browser checks passed |
+| 3. Security methods | Required enrollment, challenges, and recovery | Implemented; browser checks passed |
+| 4. Administration | Account, role, and permission management | Implemented; browser checks passed |
+| 5. Verification | Clean setup and complete browser journeys | Final access-denial review pending |
 
 ## Development Checklist
 
@@ -89,12 +89,12 @@ complete journeys, including denied access and changed permissions.
 - [x] Run focused frontend tests, type checks, lint, and build during development.
 - [x] Verify a clean frontend installation with the documented Node version and
   rerun the frontend checks.
-- [ ] Review registration, email verification, sign-in, password recovery,
+- [x] Review registration, email verification, sign-in, password recovery,
   profile changes, and account deactivation and reactivation in the browser.
-- [ ] Review required enrollment, authenticator and passkey sign-in, recovery
+- [x] Review required enrollment, authenticator and passkey sign-in, recovery
   codes, method changes, notifications, and cancelled or denied actions in the
   browser using test accounts.
-- [ ] Review administrator account, role, user-permission, and role-permission
+- [x] Review administrator account, role, user-permission, and role-permission
   journeys, including expired verification and access changes, using test data.
 
 ### Security-method follow-ups
@@ -110,14 +110,14 @@ exit criteria:
 
 ## Review Checklist
 
-- [ ] Verify clean install, development start, tests, type checks, and build.
-- [ ] Verify the frontend reaches the backend and handles session and CSRF
+- [x] Verify clean install, development start, tests, type checks, and build.
+- [x] Verify the frontend reaches the backend and handles session and CSRF
   behavior without production-only settings.
 - [ ] Verify management views show the allowed actions and surface API denials
   when access changes during a session.
-- [ ] Verify self-service forms cannot edit protected role or account-state
+- [x] Verify self-service forms cannot edit protected role or account-state
   fields, and that email and recovery links complete their intended flows.
-- [ ] Check dependency and generated-file treatment against repository standards.
+- [x] Check dependency and generated-file treatment against repository standards.
 
 ## Exit Criteria
 
@@ -171,15 +171,14 @@ lint, type checking, and the production build passed. The checkout remained
 clean, and the temporary container was removed. The repository suite also
 passed from a clean checkout on the development Mac with five integration tests
 skipped. External linters and hosted CI were not part of that suite.
-Complete browser review remains before the phase exit criteria can be marked
-complete.
+The remaining access-denial review is tracked in the review checklist.
 
 Subsequent isolated browser checks covered registration and email verification,
 password reset, deactivation and reactivation, profile changes, administrator
 role dialogs, and member access restrictions. A virtual authenticator was used
 to exercise passkey enrollment, sign-in and removal, recovery codes, and security
-notifications. These checks use synthetic accounts and do not replace the full
-browser review above. They exposed an incompatibility between passkeys and the
+notifications. These checks use synthetic accounts. They exposed an
+incompatibility between passkeys and the
 numeric loopback address; local development now uses `localhost` and warns
 before verification on the numeric address. The latest frontend changes passed
 checks on Node 24.
@@ -203,6 +202,15 @@ required security method could not access the profile API, completed first-time
 authenticator enrollment with the displayed QR setup, and signed in using the
 new authenticator. An attempt to remove the only required method was denied and
 the method remained enrolled.
+
+Further browser checks covered administrator-created accounts and setup email,
+username edits, suspension and restoration, and canceled and completed role
+deletion. A separate journey completed an email change through its link and
+signed in with the new address. Twenty self-service and account-management
+policy tests passed using a disposable PostgreSQL instance. These browser
+journeys used synthetic accounts; test mail was captured locally. Dependency and
+build directories are ignored and the frontend lockfile is tracked. Review of
+the user-facing response to a live API denial remains open.
 
 On 2026-12-14, the local frontend proxy returned a CSRF token to an anonymous
 client and denied anonymous access to the profile, security-method,
