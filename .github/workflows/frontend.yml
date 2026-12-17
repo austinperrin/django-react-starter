@@ -24,10 +24,17 @@ jobs:
         with:
           persist-credentials: false
       - name: Install Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 26.15.0
-          package-manager-cache: false
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libatomic1
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/node.tar.xz" \
+            https://nodejs.org/dist/v26.15.0/node-v26.15.0-linux-x64.tar.xz
+          printf '%s  %s\n' \
+            '8cca2e7a67e8e7d21ba7929638b18c5ad1c77a3229c1105b687dd1522b7c3fc6' \
+            "$RUNNER_TEMP/node.tar.xz" | sha256sum --check
+          tar --extract --xz --file "$RUNNER_TEMP/node.tar.xz" \
+            --directory "$RUNNER_TEMP" --no-same-owner --no-same-permissions
+          echo "$RUNNER_TEMP/node-v26.15.0-linux-x64/bin" >> "$GITHUB_PATH"
       - name: Install locked dependencies
         run: npm ci
       - name: Run frontend checks

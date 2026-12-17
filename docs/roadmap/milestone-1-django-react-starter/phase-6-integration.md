@@ -24,7 +24,7 @@ delivered backend and frontend together.
   independently.
 - [x] Add local agent instructions for backend and frontend only where they
   specialize repository-wide guidance.
-- [ ] Review and squash backend migrations into initial baselines for each
+- [x] Review and squash backend migrations into initial baselines for each
   domain before adoption. Account for migration dependencies and any existing
   development databases before replacing migration history.
 - [x] Keep identity seed scripts within their domain, separate from migrations.
@@ -36,9 +36,9 @@ delivered backend and frontend together.
 - [ ] Verify local and hosted checks on a pull request.
 - [ ] Confirm required GitHub checks match actual job names and settings.
 - [ ] Review dependency update coverage and operational instructions.
-- [ ] Review a fresh database built from the consolidated domain baselines and
+- [x] Review a fresh database built from the consolidated domain baselines and
   confirm required seed data is available.
-- [ ] Verify seed provisioning is repeatable where required and keeps each
+- [x] Verify seed provisioning is repeatable where required and keeps each
   environment's data separate according to the chosen approach.
 
 ## Exit Criteria
@@ -82,6 +82,20 @@ The baseline no longer references the removed migration history.
 The identity API now returns a service-unavailable response when the default
 role is missing or the database cannot be queried. Liveness remains independent
 of identity readiness, and administrator bootstrap reports a missing default.
+
+On pull request [#21](https://github.com/austinperrin/django-react-starter/pull/21),
+repository, external, PR-title, and backend checks passed for commit `f87505b`.
+The frontend workflow failed during startup because repository policy excludes
+`actions/setup-node`. A fix using the checksum-verified official Node.js archive
+is prepared for review; hosted validation remains pending. The active main
+ruleset currently requires the repository, external, and PR-title checks, but
+not the backend or frontend checks. A local repository run and the backend-only
+command passed; the latter ran 199 tests with two shared-cache tests skipped.
+The Node 26 binary on the current Mac could not start because its C++ runtime
+lacks a required symbol, so the final combined command was not rerun locally.
+A separate Ubuntu 24.04 rehearsal verified the Node archive checksum and ran
+all 39 frontend tests, lint, type checking, and build with an isolated copy of
+`libatomic1`; it did not exercise the GitHub-hosted workflow.
 
 ## Related Documents
 
