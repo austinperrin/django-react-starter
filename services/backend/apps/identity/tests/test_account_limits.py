@@ -5,10 +5,11 @@ import json
 from allauth.account.models import EmailAddress
 from django.core import mail
 from django.core.cache import caches
-from django.test import Client, TestCase, override_settings
+from django.test import Client, override_settings
 from django.utils import timezone
 
 from apps.identity.models import User
+from apps.identity.tests.support import IdentityTestCase as TestCase
 
 
 TEST_MAILERS = {'default': {'BACKEND': 'django.core.mail.backends.locmem.EmailBackend'}}

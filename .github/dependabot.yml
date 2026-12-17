@@ -25,3 +25,15 @@ updates:
       - dependencies
     commit-message:
       prefix: build(deps)
+  - package-ecosystem: npm
+    directory: /services/frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: '10:33'
+      timezone: Etc/UTC
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+    commit-message:
+      prefix: build(deps)

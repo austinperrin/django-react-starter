@@ -6,11 +6,12 @@ from allauth.account.adapter import get_adapter
 from allauth.account.models import EmailAddress
 from allauth.account.signals import email_confirmed
 from django.contrib.auth import authenticate
-from django.test import RequestFactory, TestCase
+from django.test import RequestFactory
 from django.utils import timezone
 
 from apps.identity.adapters import AccountAdapter
 from apps.identity.models import Role, User
+from apps.identity.tests.support import IdentityTestCase as TestCase
 
 
 TEST_PASSWORD = 'Hg8@wpD9q!Rm2sT4z#Lv6nB1'

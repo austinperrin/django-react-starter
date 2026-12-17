@@ -57,9 +57,16 @@ selects PostgreSQL for both local development and CI.
    ```
 
    Allow the developer's exact client address through the firewall and a
-   `hostssl` rule in `pg_hba.conf` for the development database, the `postgres`
-   maintenance database, and Django's `test_project_backend_dev` database.
-   Limit the rule to the development role and use `scram-sha-256`; do not
+   `hostssl` rule in `pg_hba.conf` for the development database and the `postgres`
+   maintenance database. The isolated project checks generate a different test
+   database name on each run. PostgreSQL 18 supports a database-name regular
+   expression; for example, replace the role and client IP in this rule:
+
+   ```text
+   hostssl "/^test_local_[0-9a-f]{24}$" project_backend_dev YOUR_CLIENT_IP/32 scram-sha-256
+   ```
+
+   Limit each rule to the development role and use `scram-sha-256`; do not
    broaden access for a deployed application role. Allowing the maintenance
    database avoids Django's fallback warning when creating test databases.
 3. Put the role name, database name, and password into the local OpenBao record
@@ -67,16 +74,28 @@ selects PostgreSQL for both local development and CI.
    to start Agent and set `BACKEND_SECRETS_FILE`. Do not copy the password into a
    dotenv file or a shell variable.
 4. From `services/backend/`, with PostgreSQL, the shared authentication cache,
-   and OpenBao Agent running, apply
-   the project migrations and run the backend tests:
+   and OpenBao Agent running, apply the project migrations:
 
    ```sh
    ../../.venv/bin/python manage.py migrate --noinput
-   ../../.venv/bin/python manage.py test
+   ../../.venv/bin/python manage.py seed_identity
+   ```
+
+   The second command provisions example roles and a default for accounts.
+   Projects can instead configure their own default role; see
+   [Example Roles](../../services/backend/README.md#example-roles).
+
+   Then run the isolated backend tests from the repository root:
+
+   ```sh
+   python3 scripts/ci/verify-project.py --backend-only
    ```
 
    Django uses the configured PostgreSQL role to create a separate test
    database. The test runner removes that database when it finishes normally.
+   The command replaces the cache and mailer for the test process. Running
+   `manage.py test` directly with development settings can clear the configured
+   authentication cache; use it only with separately isolated test services.
 
 ## Verification and Evidence
 

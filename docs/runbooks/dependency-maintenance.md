@@ -44,7 +44,9 @@ components.
 | :--- | :--- |
 | GitHub Actions | References and version comments in `.github/workflows/`; changes proposed by the [Dependabot configuration](../../.github/dependabot.yml) |
 | Backend Python packages | `services/backend/pyproject.toml` and `services/backend/uv.lock`; changes proposed by the [Dependabot configuration](../../.github/dependabot.yml) |
+| Frontend npm packages | `services/frontend/package.json` and `services/frontend/package-lock.json`; changes proposed by the [Dependabot configuration](../../.github/dependabot.yml) |
 | Downloaded checking tools | Versions, URLs, hashes, and archive members in the [artifact manifest](../../scripts/ci/tools.json); wrapper version requirements in `scripts/ci/`; affected regression fixtures and versioned CI documentation |
+| Frontend CI runtime | Node.js version, official archive URL, and SHA-256 in [Frontend Checks](../../.github/workflows/frontend.yml); corresponding CI documentation and local runtime requirements |
 | Google prose rules | Package URL in [Vale configuration](../../.vale.ini), the artifact manifest, affected fixtures and vocabulary, and the corresponding CI documentation |
 
 4. For an action update, verify the proposed commit against the intended upstream

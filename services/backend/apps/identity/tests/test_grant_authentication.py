@@ -12,11 +12,12 @@ from allauth.mfa.models import Authenticator
 from django.contrib.auth.models import Group
 from django.core.cache import caches
 from django.db import close_old_connections
-from django.test import Client, TestCase, TransactionTestCase, override_settings
+from django.test import Client, override_settings
 from django.utils import timezone
 
 from apps.identity.models import Role, User
 from apps.identity.services.recent_authentication import recently_authorized_grant_change
+from apps.identity.tests.support import IdentityTestCase as TestCase, IdentityTransactionTestCase as TransactionTestCase
 
 
 @override_settings(IDENTITY_SUPERUSER_MFA_REQUIRED=True, IDENTITY_GRANT_AUTHENTICATION_TIMEOUT=3600)
@@ -75,7 +76,7 @@ class GrantAuthenticationTests(TestCase):
     MAILERS={'default': {'BACKEND': 'django.core.mail.backends.locmem.EmailBackend'}},
 )
 class PersonalConfirmationConcurrencyTests(TransactionTestCase):
-    serialized_rollback = True  # Preserve migration-seeded data after flush.
+    serialized_rollback = True
 
     def test_one_confirmation_cannot_authorize_two_concurrent_changes(self):
         caches['default'].clear()

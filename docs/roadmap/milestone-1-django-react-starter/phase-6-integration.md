@@ -13,31 +13,32 @@ delivered backend and frontend together.
 
 ## Development Checklist
 
-- [ ] Add backend, frontend, PostgreSQL, account lifecycle, and authorization
-  checks to the existing repository suite and CI.
-- [ ] Extend Dependabot for the package managers selected in
-  [Phase 2](phase-2-stack-decisions.md) after their manifests are introduced.
-- [ ] Document clean setup, PostgreSQL, local start, migrations, tests, and build
+- [x] Run PostgreSQL-backed account lifecycle and authorization tests in backend CI.
+- [x] Define a frontend CI workflow for the locked install, tests, lint, types,
+  and build; verify it on a pull request before requiring it.
+- [x] Integrate repository, backend, and frontend checks into one local command path.
+- [x] Configure Dependabot for GitHub Actions, backend `uv`, and frontend npm;
+  verify its update jobs after the configuration reaches the default branch.
+- [x] Document clean setup, PostgreSQL, local start, migrations, tests, and build
   operations, including local mail capture and how to run services together or
   independently.
-- [ ] Add local agent instructions for backend and frontend only where they
+- [x] Add local agent instructions for backend and frontend only where they
   specialize repository-wide guidance.
-- [ ] Review and squash backend migrations into initial baselines for each
+- [x] Review and squash backend migrations into initial baselines for each
   domain before adoption. Account for migration dependencies and any existing
   development databases before replacing migration history.
-- [ ] Decide whether baseline seed data belongs in migrations or in separate
-  environment-specific seed scripts. Define how required data is provisioned
-  and how optional development or test data stays out of other environments.
+- [x] Keep identity seed scripts within their domain, separate from migrations.
+  Require a default role and provide optional example roles through an explicit
+  setup command; tests provision their own examples.
 
 ## Review Checklist
 
 - [ ] Verify local and hosted checks on a pull request.
 - [ ] Confirm required GitHub checks match actual job names and settings.
 - [ ] Review dependency update coverage and operational instructions.
-- [ ] Verify a fresh database builds from the consolidated domain baselines,
-  required seed data is available, and any selected development-database
-  transition works without unintended data loss.
-- [ ] Verify seed provisioning is repeatable where required and keeps each
+- [x] Review a fresh database built from the consolidated domain baselines and
+  confirm required seed data is available.
+- [x] Verify seed provisioning is repeatable where required and keeps each
   environment's data separate according to the chosen approach.
 
 ## Exit Criteria
@@ -47,7 +48,54 @@ delivered backend and frontend together.
 
 ## Progress and Evidence
 
-Planned. Link reviewed pull requests, runs, and settings evidence here.
+Phase 6 work has started on the integration branch. On 2026-12-15, actionlint
+passed for the frontend workflow, and an isolated Ubuntu container using
+Node 26.15.0 passed `npm ci`, all 39 frontend tests, lint, type checking, and
+the production build. The temporary container was removed afterward. The
+workflow and npm update configuration still need hosted verification and review.
+The first Phase 6 commit was made on 2026-12-15. The combined local command uses
+a separate PostgreSQL test database and in-memory cache; shared-cache tests
+remain part of backend CI. Link pull requests, runs, and settings evidence as
+they become available.
+
+An isolated Ubuntu run of the combined command passed the repository suite
+(five optional tool integrations skipped), backend type checks and 194 backend
+tests (two shared-cache tests skipped), and all 39 frontend tests, lint, types,
+and build. This run used PostgreSQL 16 and Node 26.15.0. The temporary test
+database was removed and the separate development database remained empty;
+the container was removed afterward. PostgreSQL 18 and Valkey remain covered by
+backend CI.
+
+The backend-only mode passed the type check and 194 backend tests using a
+disposable local PostgreSQL 17 instance; two shared-cache tests were skipped.
+It did not require Node.js. The local development runbook now covers starting
+either service, account mail, and the isolated test paths. Remote PostgreSQL
+guidance includes the generated test-database names.
+
+The proposed identity baseline is organized by model area, with MFA protection
+following the MFA dependency. Role examples use a domain-owned, explicit seed
+command. A fresh PostgreSQL 17 rehearsal passed 199 backend tests, with two
+shared-cache tests skipped. The sole development database was backed up and
+reset, then rebuilt on PostgreSQL 18 with the new migrations and role seed.
+The baseline no longer references the removed migration history.
+
+The identity API now returns a service-unavailable response when the default
+role is missing or the database cannot be queried. Liveness remains independent
+of identity readiness, and administrator bootstrap reports a missing default.
+
+On pull request [#21](https://github.com/austinperrin/django-react-starter/pull/21),
+repository, external, PR-title, and backend checks passed for commit `f87505b`.
+The frontend workflow failed during startup because repository policy excludes
+`actions/setup-node`. A fix using the checksum-verified official Node.js archive
+is prepared for review; hosted validation remains pending. The active main
+ruleset currently requires the repository, external, and PR-title checks, but
+not the backend or frontend checks. A local repository run and the backend-only
+command passed; the latter ran 199 tests with two shared-cache tests skipped.
+The Node 26 binary on the current Mac could not start because its C++ runtime
+lacks a required symbol, so the final combined command was not rerun locally.
+A separate Ubuntu 24.04 rehearsal verified the Node archive checksum and ran
+all 39 frontend tests, lint, type checking, and build with an isolated copy of
+`libatomic1`; it did not exercise the GitHub-hosted workflow.
 
 ## Related Documents
 

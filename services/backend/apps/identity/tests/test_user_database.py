@@ -13,11 +13,11 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import IntegrityError, transaction
-from django.test import TestCase
 from django.utils import timezone
 
 from apps.identity.backends import RoleBackend
 from apps.identity.models import Role, RoleAssignment, User
+from apps.identity.tests.support import IdentityTestCase as TestCase
 
 
 TEST_PASSWORD = 'Hg8@wpD9q!Rm2sT4z#Lv6nB1'

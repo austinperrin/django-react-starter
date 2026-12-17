@@ -12,6 +12,7 @@ and recovery actions. Link to the owning standard for policy and conventions.
 | :--- | :--- |
 | [Runbook template](template.md) | Create a procedure for a repeatable task |
 | [Initialize a project repository](initialize-repository.md) | Turn this starter into a new project repository |
+| [Run the application locally](local-development.md) | Start the services and locate local account mail |
 | [Configure GitHub repository settings](configure-github.md) | Activate and verify GitHub controls for a repository |
 | [Configure OpenBao for local backend development](configure-openbao.md) | Supply Django settings through a private Agent-rendered file |
 | [Set up local PostgreSQL](setup-postgresql.md) | Create a local database and run backend migrations and tests |

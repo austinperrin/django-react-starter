@@ -4,7 +4,7 @@ from django.contrib.auth import HASH_SESSION_KEY, SESSION_KEY
 from django.contrib.auth.models import Group
 from django.http import JsonResponse
 from django.middleware.csrf import get_token
-from django.test import Client, TestCase, override_settings
+from django.test import Client, override_settings
 from django.urls import path
 from django.utils import timezone
 
@@ -15,6 +15,7 @@ from apps.identity.middleware.sessions import (
     SESSION_STARTED_KEY,
 )
 from apps.identity.models import Role, RoleAssignment, User
+from apps.identity.tests.support import IdentityTestCase as TestCase
 
 
 TEST_PASSWORD = 'Hg8@wpD9q!Rm2sT4z#Lv6nB1'

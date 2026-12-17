@@ -30,6 +30,10 @@ python3 scripts/ci/check-backend-types.py
 The check supplies disposable test values outside the repository so the Django
 typing plugin can load settings. It does not connect to PostgreSQL or OpenBao.
 
+For the repository and application test path, including PostgreSQL test-database
+and cache isolation, see [combined project checks](../../docs/architecture/repository-checks.md#combined-project-checks).
+Use its `--backend-only` option to check this service without Node.js.
+
 `GET /api/health/live/` returns `{"status":"ok"}` when the Django process can
 serve requests. It does not check PostgreSQL or OpenBao readiness.
 The curated browser account routes are available under `/api/auth/`; the
@@ -60,6 +64,8 @@ defines session-scoped grant authorization and personal confirmation.
 
 Backend startup also requires a private runtime secrets file, PostgreSQL, and
 a shared authentication cache.
+For the full startup sequence and local account mail, use the
+[local development runbook](../../docs/runbooks/local-development.md).
 Follow [Configure OpenBao](../../docs/runbooks/configure-openbao.md) for secret
 delivery and [Set Up Local PostgreSQL](../../docs/runbooks/setup-postgresql.md)
 for the database, migrations, and backend tests. Follow
@@ -72,8 +78,13 @@ TOTP enrollment. Implementation progress is tracked in the
 
 ## Example Roles
 
-New databases include four permission-free example roles: Viewer (the default),
-Contributor, Manager, and System Administrator. Their names suggest potential
+After migrations, run `../../.venv/bin/python manage.py seed_identity` from
+`services/backend/` to create four permission-free example roles: Viewer (the
+default), Contributor, Manager, and System Administrator. Account creation
+requires one default role. The command can be run again without changing an
+existing default, role settings, or permissions. Projects can instead provision
+their own roles and choose a default. The seed implementation lives in
+`apps/identity/seeds/`. Their names suggest potential
 application responsibilities, but they do not grant access to product data or
 administration on their own. Signed-in users can manage their own accounts.
 
@@ -87,10 +98,16 @@ Role assignments are global: tenant, organizational, and resource scopes are
 not implemented. Projects that need isolation must design and enforce it in
 the backend. Roles do not automatically inherit permissions from other roles.
 
+The API returns a service-unavailable response while no default role exists or
+the database cannot be reached. The liveness endpoint remains available to
+indicate that the process is running; it does not indicate identity readiness.
+If the account service is unavailable after setup, check database access and
+whether a default role has been provisioned.
+
 ## First Administrator
 
-After configuring runtime secrets and applying database migrations, run the
-one-time command from `services/backend/`:
+After configuring runtime secrets, applying database migrations, and setting a
+default role as described above, run the one-time command from `services/backend/`:
 
 ```sh
 ../../.venv/bin/python manage.py bootstrap_admin

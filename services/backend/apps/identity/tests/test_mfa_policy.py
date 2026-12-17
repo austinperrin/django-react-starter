@@ -5,13 +5,14 @@ from allauth.mfa.models import Authenticator
 from django.contrib.auth import SESSION_KEY
 from django.contrib.auth.models import Group
 from django.http import JsonResponse
-from django.test import Client, RequestFactory, TestCase, override_settings
+from django.test import Client, RequestFactory, override_settings
 from django.urls import path
 
 from apps.identity.models import Role, RoleAssignment, User
 from apps.identity.services.mfa_policy import (
     has_enrolled_factor, needs_mfa_at_sign_in, needs_mfa_enrollment,
 )
+from apps.identity.tests.support import IdentityTestCase as TestCase
 
 
 TEST_PASSWORD = 'Hg8@wpD9q!Rm2sT4z#Lv6nB1'

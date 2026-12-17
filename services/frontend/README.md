@@ -7,10 +7,10 @@ package manifest and lockfile and can run separately from the Django backend.
 
 ## Local Development
 
-Use Node.js 26 and npm. From `services/frontend/`, run:
+Use Node.js 26 and npm. If using `nvm`, run `nvm use` from
+`services/frontend/`. Then run:
 
 ```sh
-nvm use
 npm ci
 npm run dev
 ```
@@ -26,6 +26,8 @@ are tied to their relying-party domain. Sign in again when switching from
 `127.0.0.1` to `localhost`.
 The proxy only configures local development; deployment routing remains a
 project decision.
+The [local development runbook](../../docs/runbooks/local-development.md) covers
+starting both services and finding account mail.
 
 ## Checks
 

@@ -1,0 +1,47 @@
+name: Frontend Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Frontend checks (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: services/frontend
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Node.js
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libatomic1
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/node.tar.xz" \
+            https://nodejs.org/dist/v26.15.0/node-v26.15.0-linux-x64.tar.xz
+          printf '%s  %s\n' \
+            '8cca2e7a67e8e7d21ba7929638b18c5ad1c77a3229c1105b687dd1522b7c3fc6' \
+            "$RUNNER_TEMP/node.tar.xz" | sha256sum --check
+          tar --extract --xz --file "$RUNNER_TEMP/node.tar.xz" \
+            --directory "$RUNNER_TEMP" --no-same-owner --no-same-permissions
+          echo "$RUNNER_TEMP/node-v26.15.0-linux-x64/bin" >> "$GITHUB_PATH"
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run frontend checks
+        run: |
+          npm test
+          npm run lint
+          npm run typecheck
+          npm run build
+      - name: Verify the checkout is unchanged
+        run: test -z "$(git status --porcelain --untracked-files=all)"

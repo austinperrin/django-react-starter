@@ -5,7 +5,6 @@ from unittest.mock import patch
 
 from allauth.mfa.models import Authenticator
 from django.core.management.base import CommandError
-from django.test import TestCase
 from django.utils import timezone
 
 from apps.identity.management.commands.recover_mfa import Command
@@ -13,6 +12,7 @@ from apps.identity.models import RecoveryCode, RecoveryFailure, SecurityEvent, U
 from apps.identity.services.recovery_codes import (
     redeem_recovery_code, replace_recovery_codes,
 )
+from apps.identity.tests.support import IdentityTestCase as TestCase
 
 
 class OperatorRecoveryTests(TestCase):

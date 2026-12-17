@@ -15,7 +15,7 @@ from django.core import mail
 from django.core.cache import caches
 from django.conf import settings
 from django.db import transaction
-from django.test import Client, RequestFactory, TestCase, override_settings
+from django.test import Client, RequestFactory, override_settings
 from django.utils import timezone
 
 from apps.identity.adapters import AccountAdapter
@@ -25,6 +25,7 @@ from apps.identity.services.recovery_codes import (
     redeem_recovery_code, replace_recovery_codes,
 )
 from config.settings import runtime_secrets
+from apps.identity.tests.support import IdentityTestCase as TestCase
 
 
 TEST_PASSWORD = 'Hg8@wpD9q!Rm2sT4z#Lv6nB1'

@@ -90,6 +90,24 @@ Review the PostgreSQL and Valkey image tags and pinned `uv` archive under the
 [dependency standard](../standards/dependencies.md). Verify this job on a live
 pull request before making its check required.
 
+## Frontend CI Workflow
+
+The [Frontend Checks workflow](../../.github/workflows/frontend.yml) runs on
+`ubuntu-24.04` for pull requests, `main` pushes, and manual dispatch. It downloads
+the `libatomic1` system library and the official Node.js 26.15.0 Linux archive,
+checks the archive's pinned SHA-256 before
+extraction, installs the committed npm lockfile, and runs frontend tests, lint,
+type checking, and the production build. It uses read-only permissions, does
+not cache packages, and checks that the checkout remains unchanged.
+The workflow does not start the backend or test browser journeys. Verify the
+job on a pull request before configuring it as a required check.
+
+The Node.js archive version and checksum are maintained in the workflow; verify
+both against the [official release checksums](https://nodejs.org/dist/v26.15.0/SHASUMS256.txt)
+when updating it. npm executes the locked packages' install scripts in an
+isolated runner, so dependency changes still require review. The job does not
+use project secrets or publish artifacts.
+
 ## Pull Request Titles
 
 The [Pull Request Title workflow](../../.github/workflows/pr-title.yml) validates
