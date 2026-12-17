@@ -27,18 +27,17 @@ delivered backend and frontend together.
 - [ ] Review and squash backend migrations into initial baselines for each
   domain before adoption. Account for migration dependencies and any existing
   development databases before replacing migration history.
-- [ ] Decide whether baseline seed data belongs in migrations or in separate
-  environment-specific seed scripts. Define how required data is provisioned
-  and how optional development or test data stays out of other environments.
+- [x] Keep identity seed scripts within their domain, separate from migrations.
+  Require a default role and provide optional example roles through an explicit
+  setup command; tests provision their own examples.
 
 ## Review Checklist
 
 - [ ] Verify local and hosted checks on a pull request.
 - [ ] Confirm required GitHub checks match actual job names and settings.
 - [ ] Review dependency update coverage and operational instructions.
-- [ ] Verify a fresh database builds from the consolidated domain baselines,
-  required seed data is available, and any selected development-database
-  transition works without unintended data loss.
+- [ ] Review a fresh database built from the consolidated domain baselines and
+  confirm required seed data is available.
 - [ ] Verify seed provisioning is repeatable where required and keeps each
   environment's data separate according to the chosen approach.
 
@@ -73,15 +72,16 @@ It did not require Node.js. The local development runbook now covers starting
 either service, account mail, and the isolated test paths. Remote PostgreSQL
 guidance includes the generated test-database names.
 
-An isolated migration experiment split the identity history into two
-replacement migrations: the initial user-side schema and a later part that
-depends on the MFA app. A single initial replacement would create a circular
-dependency because MFA also depends on the user model. With the current role
-seed behavior retained for the experiment, a fresh PostgreSQL 17 database passed
-194 backend tests (two shared-cache tests skipped). Fully migrated and partially
-migrated disposable databases also retained their synthetic account or role data
-through the replacement transition. No development database was changed. Role
-provisioning and the final migration layout remain decisions to review.
+The proposed identity baseline is organized by model area, with MFA protection
+following the MFA dependency. Role examples use a domain-owned, explicit seed
+command. A fresh PostgreSQL 17 rehearsal passed 199 backend tests, with two
+shared-cache tests skipped. The sole development database was backed up and
+reset, then rebuilt on PostgreSQL 18 with the new migrations and role seed.
+The baseline no longer references the removed migration history.
+
+The identity API now returns a service-unavailable response when the default
+role is missing or the database cannot be queried. Liveness remains independent
+of identity readiness, and administrator bootstrap reports a missing default.
 
 ## Related Documents
 

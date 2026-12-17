@@ -78,8 +78,13 @@ TOTP enrollment. Implementation progress is tracked in the
 
 ## Example Roles
 
-New databases include four permission-free example roles: Viewer (the default),
-Contributor, Manager, and System Administrator. Their names suggest potential
+After migrations, run `../../.venv/bin/python manage.py seed_identity` from
+`services/backend/` to create four permission-free example roles: Viewer (the
+default), Contributor, Manager, and System Administrator. Account creation
+requires one default role. The command can be run again without changing an
+existing default, role settings, or permissions. Projects can instead provision
+their own roles and choose a default. The seed implementation lives in
+`apps/identity/seeds/`. Their names suggest potential
 application responsibilities, but they do not grant access to product data or
 administration on their own. Signed-in users can manage their own accounts.
 
@@ -93,10 +98,16 @@ Role assignments are global: tenant, organizational, and resource scopes are
 not implemented. Projects that need isolation must design and enforce it in
 the backend. Roles do not automatically inherit permissions from other roles.
 
+The API returns a service-unavailable response while no default role exists or
+the database cannot be reached. The liveness endpoint remains available to
+indicate that the process is running; it does not indicate identity readiness.
+If the account service is unavailable after setup, check database access and
+whether a default role has been provisioned.
+
 ## First Administrator
 
-After configuring runtime secrets and applying database migrations, run the
-one-time command from `services/backend/`:
+After configuring runtime secrets, applying database migrations, and setting a
+default role as described above, run the one-time command from `services/backend/`:
 
 ```sh
 ../../.venv/bin/python manage.py bootstrap_admin

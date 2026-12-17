@@ -14,7 +14,7 @@ from allauth.mfa.totp.internal.auth import (
 )
 from django.core.cache import caches
 from django.core.exceptions import ValidationError
-from django.test import Client, TestCase, override_settings
+from django.test import Client, override_settings
 from django.utils import timezone
 
 from apps.identity.models import FactorFailure, RecoveryFailure, SecurityEvent, User
@@ -23,6 +23,7 @@ from apps.identity.services.recovery_codes import (
     RECOVERY_FAILURE_CEILING, replace_recovery_codes,
 )
 from config.settings import runtime_secrets
+from apps.identity.tests.support import IdentityTestCase as TestCase
 
 
 TEST_PASSWORD = 'Hg8@wpD9q!Rm2sT4z#Lv6nB1'

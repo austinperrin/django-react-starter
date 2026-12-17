@@ -12,9 +12,10 @@ from allauth.account.utils import user_pk_to_url_str
 from django.core import mail
 from django.core.cache import caches
 from django.contrib.auth.tokens import default_token_generator
-from django.test import Client, TestCase, override_settings
+from django.test import Client, override_settings
 
 from apps.identity.models import SecurityEvent, User
+from apps.identity.tests.support import IdentityTestCase as TestCase
 
 
 TEST_PASSWORD = 'Hg8@wpD9q!Rm2sT4z#Lv6nB1'

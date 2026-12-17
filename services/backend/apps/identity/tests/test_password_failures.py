@@ -7,7 +7,7 @@ from unittest import skipUnless
 from allauth.account.models import EmailAddress
 from django.core.cache import caches
 from django.db import close_old_connections, connection
-from django.test import Client, TestCase, TransactionTestCase, override_settings
+from django.test import Client, override_settings
 from django.utils import timezone
 
 from apps.identity.models import PasswordFailure, User
@@ -17,6 +17,7 @@ from apps.identity.services.password_failures import (
     reserve_password_attempt,
     reset_password_failures,
 )
+from apps.identity.tests.support import IdentityTestCase as TestCase, IdentityTransactionTestCase as TransactionTestCase
 
 
 TEST_PASSWORD = 'Hg8@wpD9q!Rm2sT4z#Lv6nB1'
@@ -93,7 +94,7 @@ class PasswordFailureRouteTests(TestCase):
 
 @skipUnless(connection.vendor == 'postgresql', 'Concurrency requires PostgreSQL row locks.')
 class PasswordFailureConcurrencyTests(TransactionTestCase):
-    serialized_rollback = True  # Preserve roles seeded by migrations after flush.
+    serialized_rollback = True
 
     def test_concurrent_reservations_never_exceed_ceiling(self):
         user = User.objects.create_user('parallel@example.test', TEST_PASSWORD)

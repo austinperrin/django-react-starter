@@ -78,7 +78,12 @@ selects PostgreSQL for both local development and CI.
 
    ```sh
    ../../.venv/bin/python manage.py migrate --noinput
+   ../../.venv/bin/python manage.py seed_identity
    ```
+
+   The second command provisions example roles and a default for accounts.
+   Projects can instead configure their own default role; see
+   [Example Roles](../../services/backend/README.md#example-roles).
 
    Then run the isolated backend tests from the repository root:
 

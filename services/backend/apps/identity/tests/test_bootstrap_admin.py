@@ -7,7 +7,7 @@ from unittest.mock import patch
 from django.core.management.base import CommandError
 from django.test import SimpleTestCase, override_settings
 
-from apps.identity.management.commands.bootstrap_admin import Command, User
+from apps.identity.management.commands.bootstrap_admin import Command, Role, User
 
 
 TEST_PASSWORD = 'Hg8@wpD9q!Rm2sT4z#Lv6nB1'
@@ -92,6 +92,21 @@ class BootstrapAdminTests(SimpleTestCase):
         )
         self.assertIn('pending email verification', output.getvalue())
         self.assertNotIn(TEST_PASSWORD, output.getvalue())
+
+    def test_missing_default_role_explains_how_to_provision_it(self):
+        with ExitStack() as stack:
+            stack.enter_context(patch('builtins.input', return_value='admin@example.test'))
+            stack.enter_context(patch('getpass.getpass', side_effect=[TEST_PASSWORD] * 2))
+            stack.enter_context(patch(
+                'apps.identity.management.commands.bootstrap_admin.transaction.atomic',
+                return_value=nullcontext(),
+            ))
+            stack.enter_context(patch('apps.identity.management.commands.bootstrap_admin.connection'))
+            users = stack.enter_context(patch.object(User.objects, 'filter'))
+            users.return_value.exists.return_value = False
+            stack.enter_context(patch.object(User.objects, 'create_superuser', side_effect=Role.DoesNotExist))
+            with self.assertRaisesRegex(CommandError, 'default role.*seed_identity'):
+                Command().handle()
 
     @override_settings(DEBUG=True)
     def test_explicit_development_bypass_activates_account_without_marking_email_verified(self):

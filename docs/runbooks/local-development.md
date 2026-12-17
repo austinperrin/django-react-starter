@@ -39,10 +39,13 @@ For frontend-only work, start at step 3. For backend-only work, complete steps
    ```sh
    cd services/backend
    ../../.venv/bin/python manage.py migrate --noinput
+   ../../.venv/bin/python manage.py seed_identity
    ../../.venv/bin/python manage.py runserver 127.0.0.1:8000
    ```
 
-   Keep this terminal open. To create the first administrator, follow the
+   The seed command provides example roles and a default for new accounts;
+   see [Example Roles](../../services/backend/README.md#example-roles) for
+   customization. Keep this terminal open. To create the first administrator, follow the
    [backend bootstrap instructions](../../services/backend/README.md#first-administrator)
    in a separate terminal with the same runtime settings and database variables.
 3. In a second terminal, select Node.js 26. If using `nvm`, run `nvm use` from

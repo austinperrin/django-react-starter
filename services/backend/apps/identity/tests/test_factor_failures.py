@@ -5,17 +5,17 @@ from unittest import skipUnless
 
 from allauth.mfa.models import Authenticator
 from django.db import connection, connections
-from django.test import TransactionTestCase
 
 from apps.identity.models import FactorFailure, User
 from apps.identity.services.factor_failures import (
     FACTOR_FAILURE_CEILING, finish_factor_attempt, reserve_factor_attempt,
 )
+from apps.identity.tests.support import IdentityTransactionTestCase as TransactionTestCase
 
 
 @skipUnless(connection.vendor == 'postgresql', 'Concurrency requires PostgreSQL row locks.')
 class FactorFailureConcurrencyTests(TransactionTestCase):
-    serialized_rollback = True  # Preserve migration-seeded roles after flush.
+    serialized_rollback = True
 
     def test_concurrent_reservations_stop_at_factor_ceiling(self):
         user = User.objects.create_user(

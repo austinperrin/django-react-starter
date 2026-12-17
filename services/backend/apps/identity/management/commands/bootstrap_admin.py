@@ -9,7 +9,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.core.validators import validate_email
 from django.db import connection, IntegrityError, transaction
 
-from apps.identity.models import User
+from apps.identity.models import Role, User
 
 
 # Transaction-scoped PostgreSQL advisory lock for the one-time bootstrap.
@@ -60,6 +60,10 @@ class Command(BaseCommand):
                 if skip_verification:
                     administrator.state = User.State.ACTIVE
                     administrator.save(update_fields=['state'])
+        except Role.DoesNotExist as exc:
+            raise CommandError(
+                'A default role is required. Run seed_identity or configure a default role first.'
+            ) from exc
         except IntegrityError as exc:
             raise CommandError('Could not create the administrator account. '
                                'Confirm that the email is not already in use.') from exc

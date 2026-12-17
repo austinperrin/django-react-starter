@@ -1,0 +1,1 @@
+"""Identity-owned initial configuration."""

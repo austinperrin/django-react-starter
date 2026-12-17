@@ -15,11 +15,12 @@ from allauth.mfa.totp.internal.auth import (
 )
 from django.core import mail
 from django.core.cache import caches
-from django.test import Client, TestCase, override_settings
+from django.test import Client, override_settings
 from django.urls import Resolver404, resolve, reverse
 from django.utils import timezone
 
 from apps.identity.models import FactorFailure, User
+from apps.identity.tests.support import IdentityTestCase as TestCase
 from config.settings import runtime_secrets
 
 

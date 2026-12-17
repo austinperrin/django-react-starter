@@ -15,7 +15,7 @@ from allauth.mfa.totp.internal.auth import (
 from django.core.exceptions import ImproperlyConfigured
 from django.core.management import call_command
 from django.db import connection, connections
-from django.test import SimpleTestCase, TestCase, TransactionTestCase
+from django.test import SimpleTestCase
 
 from apps.identity.mfa_adapter import MFAAdapter
 from apps.identity.models import RecoveryCode, RecoveryFailure, User
@@ -25,6 +25,7 @@ from apps.identity.services.recovery_codes import (
 )
 from config.settings import runtime_secrets
 from config.runtime_secrets import load_backend_secrets
+from apps.identity.tests.support import IdentityTestCase as TestCase, IdentityTransactionTestCase as TransactionTestCase
 
 
 SECOND_TEST_KEY = base64.b64encode(b'b' * 32).decode('ascii')
@@ -172,7 +173,7 @@ class RecoveryCodeStorageTests(TestCase):
 
 
 class RecoveryCodeConcurrencyTests(TransactionTestCase):
-    serialized_rollback = True  # Keep migration-seeded data across test flushes.
+    serialized_rollback = True
 
     def test_only_one_worker_can_redeem_a_code(self):
         if connection.vendor != 'postgresql':

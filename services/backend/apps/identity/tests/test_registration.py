@@ -12,10 +12,11 @@ from urllib.parse import unquote, urlsplit
 from django.core import mail
 from django.core.cache import caches
 from django.db import close_old_connections
-from django.test import Client, TestCase, TransactionTestCase, override_settings
+from django.test import Client, override_settings
 from django.utils import timezone
 
 from apps.identity.models import RegistrationRequest, User
+from apps.identity.tests.support import IdentityTestCase as TestCase, IdentityTransactionTestCase as TransactionTestCase
 
 
 @override_settings(
