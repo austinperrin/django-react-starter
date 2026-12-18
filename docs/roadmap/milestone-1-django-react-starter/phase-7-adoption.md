@@ -34,7 +34,12 @@ checks and runbooks.
 
 ## Progress and Evidence
 
-Planned. Link the adoption test, reviewed pull requests, and checks here.
+An initial local rehearsal used a disposable clone with a fictitious destination
+and simulated completed milestone dates. Configuration and cleanup previews
+and applies succeeded; the source-only records and helper were removed, and a
+project baseline was created. Retained source author and license attribution
+remained intact. This rehearsal did not create a GitHub repository, activate
+repository controls, or exercise the full application adoption journey.
 
 ## Related Documents
 

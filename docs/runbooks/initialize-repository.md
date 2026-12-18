@@ -89,9 +89,27 @@ documentation after setup.
    [ownership standard](../standards/ownership.md#codeowners) for precedence and
    verification.
 
+### Review Application Identity and Access
+
+8. Set the browser title in [`services/frontend/index.html`](../../services/frontend/index.html)
+   and review the account screens and
+   [account email templates](../../services/backend/apps/identity/templates/identity/email/)
+   for the project's language and support process. Configure the mail sender and
+   delivery settings for the intended environment using the
+   [OpenBao procedure](configure-openbao.md); do not add credentials to tracked files.
+9. After database migration, provision one default role before creating accounts.
+   The optional `seed_identity` command provides four permission-free examples;
+   projects can customize the [role seed](../../services/backend/apps/identity/seeds/roles.py)
+   to provision their own roles and exactly one default, or provision them through
+   their own setup process. Review their names, permissions, and MFA policy for
+   the application. The System
+   Administrator example role does not itself confer superuser status. See
+   [Example Roles](../../services/backend/README.md#example-roles) and the
+   [local development procedure](local-development.md) for setup details.
+
 ### Review Architecture Decisions
 
-8. Review the working OpenBao integration in
+10. Review the working OpenBao integration in
    [ADR-0002](../adr/0002-secret-management.md) and follow the
    [local OpenBao runbook](configure-openbao.md). Keep it if it meets the
    project's needs. If you replace it, record the manager, runtime delivery,
@@ -101,14 +119,14 @@ documentation after setup.
    the project has release requirements; its outcome remains Proposed. Update
    that ADR and its index when the decision is approved. Do not add sample
    secret files merely to complete setup.
-9. Review retained decision records for applicability and assign responsibility
+11. Review retained decision records for applicability and assign responsibility
    for future decisions to the project's maintainers. Preserve the original
    authorship and approval history; record any changed decisions using the
    [ADR standards](../standards/architecture-decisions.md).
 
 ### Prepare the Project Roadmap
 
-10. Review the [roadmap](../roadmap/README.md) and the completed
+12. Review the [roadmap](../roadmap/README.md) and the completed
     [Milestone 0](../roadmap/milestone-0-repository-scaffolding.md) record. After
     the application baseline is complete, the cleanup step retains Milestone 0
     and replaces the detailed Milestone 1 planning pages with a concise baseline
@@ -119,7 +137,7 @@ documentation after setup.
 
 ### Verify and Complete Repository Setup
 
-11. Run [local developer setup](../../scripts/README.md) in the new checkout to
+13. Run [local developer setup](../../scripts/README.md) in the new checkout to
     enable the commit hook, then run the local repository suite:
 
     ```bash
@@ -127,14 +145,14 @@ documentation after setup.
     ./scripts/ci/test.sh
     ```
 
-12. Commit and push the setup changes on the topic branch, then open a draft
+14. Commit and push the setup changes on the topic branch, then open a draft
     initialization PR. Use it to observe hosted checks. For GitHub, follow the
     [GitHub configuration runbook](configure-github.md), which applies the
     [repository settings checklist](../architecture/repository-settings.md).
     Verify workflow permissions, review owners, merge rules, and private reporting.
     Record this repository's checks and settings in the initialization PR. A
     copied workflow file does not activate branch protection.
-13. After the setup and settings are verified, confirm the copied Milestone 1
+15. After the setup and settings are verified, confirm the copied Milestone 1
     and all its phases are marked Completed with recorded actual end dates in the
     [roadmap schedule](../roadmap/README.md#schedule). Then preview the one-time
     cleanup and roadmap conversion:
@@ -152,7 +170,7 @@ documentation after setup.
     The helper refuses modified files scheduled for replacement or removal and
     unexpected incoming links. It rolls back its changes if documentation checks
     fail.
-14. Review the final diff and search the retained documentation for source-only
+16. Review the final diff and search the retained documentation for source-only
     wording, obsolete phase references, and source-repository links. Keep
     historical authorship and attribution accurate. Run local checks and push
     the cleanup commit to the draft PR. Record the selected history path,
