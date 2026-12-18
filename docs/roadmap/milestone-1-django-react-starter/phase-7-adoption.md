@@ -51,10 +51,10 @@ were removed. The 17 initialization regression tests also passed against the
 Phase 7 branch, including refusal and rollback cases. This did not verify hosted
 checks or authenticated browser journeys in an actual adopted repository.
 
-A separate [private rehearsal repository](https://github.com/austinperrin/adoption-rehearsal-20261218)
-was created from the template with a distinct identity, fictional contacts, and
-simulated milestone completion. Its [draft setup PR](https://github.com/austinperrin/adoption-rehearsal-20261218/pull/2)
-passed hosted repository, title, backend, and frontend workflows after cleanup.
+A separate private rehearsal repository was created from the template with a
+distinct identity, fictional contacts, and simulated milestone completion. Its
+draft setup PR passed hosted repository, title, backend, and frontend workflows
+after cleanup. The temporary repository is intended to be deleted after review.
 Searches of retained tracked files found no source-repository or starter-only
 references; historical ADR authorship and license attribution were preserved.
 The combined command also passed on the rehearsal branch in an isolated Ubuntu
@@ -65,6 +65,15 @@ and database role were removed. With a Node 26 production build, a Django test
 server, synthetic mail, and a disposable PostgreSQL test database, browser checks
 passed for registration, verification, password reset, deactivation, reactivation,
 MFA sign-in, role management, member access, and profile updates.
+
+The private rehearsal branch also started the normal Django development server
+and Vite server on Ubuntu 24.04 after applying migrations and seeding roles.
+The frontend served the project title, and proxied liveness and session requests
+reached the backend. This used a temporary PostgreSQL database, a separate local
+Redis-compatible cache, and a synthetic runtime settings file; the test did not
+exercise an adopter's OpenBao authentication or full browser journeys through
+those development servers. The temporary servers, database, role, and files were
+removed afterward.
 
 The private repository's Actions token defaults to read-only, but its default
 merge methods and action allowance differ from the source repository. GitHub
