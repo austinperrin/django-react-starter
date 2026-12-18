@@ -60,7 +60,8 @@ checklist owns the required controls and check names.
    alerts and update features for the ecosystems actually used. Confirm that
    Dependabot can read its configuration on the default branch and inspect its
    first applicable update job or PR when one exists. The included configuration
-   covers GitHub Actions version updates; other ecosystems need their own review.
+   covers GitHub Actions, backend `uv`, and frontend npm version updates. Review
+   other ecosystems and manually maintained tool pins separately.
 7. Verify the [security policy](../../SECURITY.md) points to a monitored private
    contact. If the project chooses GitHub Private Vulnerability Reporting and
    the feature is available, enable it under **Settings > Advanced Security** and

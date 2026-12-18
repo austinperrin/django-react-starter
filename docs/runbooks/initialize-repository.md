@@ -152,6 +152,16 @@ documentation after setup.
     Verify workflow permissions, review owners, merge rules, and private reporting.
     Record this repository's checks and settings in the initialization PR. A
     copied workflow file does not activate branch protection.
+
+    Dependabot may open separate dependency-update PRs after the copied
+    configuration becomes active. Review their release notes, compatibility,
+    lockfile changes, and checks using the
+    [dependency maintenance runbook](dependency-maintenance.md). Passing checks
+    do not by themselves establish compatibility; defer or close updates that
+    need further work. Coordinate accepted updates with the initialization PR,
+    refresh affected branches when the base changes, and rerun their checks.
+    Record unresolved updates as project follow-ups; setup does not require
+    merging every proposed update.
 15. After the setup and settings are verified, confirm the copied Milestone 1
     and all its phases are marked Completed with recorded actual end dates in the
     [roadmap schedule](../roadmap/README.md#schedule). Then preview the one-time

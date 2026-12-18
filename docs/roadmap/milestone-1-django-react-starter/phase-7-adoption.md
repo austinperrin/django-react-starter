@@ -17,13 +17,13 @@ checks and runbooks.
 - [x] Collapse starter-specific roadmap history into the new project's starting
   baseline while preserving reusable standards, decisions, and runbooks.
 - [x] Test the cleanup preview, apply, rollback, and refusal cases in a copy.
-- [ ] Record which GitHub controls must be activated in each new repository.
+- [x] Record which GitHub controls must be activated in each new repository.
 
 ## Review Checklist
 
-- [ ] Start from a clean template copy with a distinct remote and identity.
+- [x] Start from a clean template copy with a distinct remote and identity.
 - [ ] Follow the runbook as an adopter, then run local and hosted checks.
-- [ ] Search active files for starter-only identity and broken links.
+- [x] Search active files for starter-only identity and broken links.
 
 ## Exit Criteria
 
@@ -50,6 +50,33 @@ tests, lint, type checking, and build. Its temporary database, role, and checkou
 were removed. The 17 initialization regression tests also passed against the
 Phase 7 branch, including refusal and rollback cases. This did not verify hosted
 checks or authenticated browser journeys in an actual adopted repository.
+
+A separate [private rehearsal repository](https://github.com/austinperrin/adoption-rehearsal-20261218)
+was created from the template with a distinct identity, fictional contacts, and
+simulated milestone completion. Its [draft setup PR](https://github.com/austinperrin/adoption-rehearsal-20261218/pull/2)
+passed hosted repository, title, backend, and frontend workflows after cleanup.
+Searches of retained tracked files found no source-repository or starter-only
+references; historical ADR authorship and license attribution were preserved.
+The combined command also passed on the rehearsal branch in an isolated Ubuntu
+checkout: the repository suite (five optional integrations skipped), backend
+type check and 199 backend tests (two shared-cache tests skipped), and 39
+frontend tests, lint, type checking, and build. Temporary test files, database,
+and database role were removed. With a Node 26 production build, a Django test
+server, synthetic mail, and a disposable PostgreSQL test database, browser checks
+passed for registration, verification, password reset, deactivation, reactivation,
+MFA sign-in, role management, member access, and profile updates.
+
+The private repository's Actions token defaults to read-only, but its default
+merge methods and action allowance differ from the source repository. GitHub
+reported that branch protection and rulesets require a plan upgrade or public
+visibility for this private repository. It remains private; required checks and
+review controls could not be activated or verified there. The fictional contacts
+are not monitored and the repository is retained only for review.
+
+Dependabot opened five separate backend and frontend update PRs during the
+rehearsal. The initialization runbook now directs maintainers to review these
+proposals and coordinate accepted updates with the setup PR; it does not treat
+passing checks or the presence of a proposal as a requirement to merge it.
 
 ## Related Documents
 
