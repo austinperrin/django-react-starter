@@ -12,8 +12,8 @@ checks and runbooks.
 
 ## Development Checklist
 
-- [ ] Adapt the initialization runbook and helper to replace starter identity,
-  contacts, and example UI/API material with project-owned content.
+- [x] Provide initialization steps and helper support for replacing starter
+  identity and contacts and reviewing example application material.
 - [x] Collapse starter-specific roadmap history into the new project's starting
   baseline while preserving reusable standards, decisions, and runbooks.
 - [x] Test the cleanup preview, apply, rollback, and refusal cases in a copy.
@@ -79,8 +79,9 @@ an owner-only file; it did not establish a new adopter identity or secret record
 The development-server browser rehearsal exposed a backend-origin reactivation
 link; email-change messages used the same link construction. With the proposed
 development-origin fix applied in a temporary checkout, registration, password
-reset, reactivation, and email-change journeys passed. The browser reached the remote test server through
-a local tunnel, so the test rewrote the emitted frontend URLs for that transport.
+reset, reactivation, and email-change journeys passed. The browser reached the
+remote test server through a local tunnel, so the test rewrote the emitted
+frontend URLs for that transport.
 The full backend check passed 201 tests with two shared-cache tests skipped. The
 temporary servers, database, role, test mail, and files were removed afterward.
 
@@ -95,6 +96,13 @@ Dependabot opened five separate backend and frontend update PRs during the
 rehearsal. The initialization runbook now directs maintainers to review these
 proposals and coordinate accepted updates with the setup PR; it does not treat
 passing checks or the presence of a proposal as a requirement to merge it.
+
+Remaining verification includes running the updated initialization instructions
+and current fixes together in an adopted copy, then recording local and hosted
+results. The rehearsal also leaves an independent OpenBao identity and secret
+record untested. The repository protection gap requires a supported GitHub plan
+or another repository where those controls can be verified; do not treat the
+private rehearsal's passing workflows as proof of required checks or reviews.
 
 ## Related Documents
 
