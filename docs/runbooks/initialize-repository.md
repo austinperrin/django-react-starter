@@ -145,6 +145,13 @@ documentation after setup.
     ./scripts/ci/test.sh
     ```
 
+    Follow the [local development procedure](local-development.md) to configure
+    the services, migrate and seed the database, and start both applications.
+    Verify the account and authorization flows relevant to the project. Then run
+    the [combined project checks](../architecture/repository-checks.md#combined-project-checks)
+    for the repository, backend, and frontend; review the prerequisites and
+    shared-cache test limitations in that reference.
+
 14. Commit and push the setup changes on the topic branch, then open a draft
     initialization PR. Use it to observe hosted checks. For GitHub, follow the
     [GitHub configuration runbook](configure-github.md), which applies the
