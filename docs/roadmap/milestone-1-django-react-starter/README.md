@@ -10,7 +10,7 @@
   access, manage their account, exercise role and attribute authorization, and
   administer accounts and access grants through the application.
 - **Owner and schedule:** [Roadmap schedule](../README.md#schedule).
-- **Last review:** 2026-12-16.
+- **Last review:** 2026-12-18.
 - **Dependencies:** The completed [repository baseline](../milestone-0-repository-scaffolding.md),
   the [decision log](../../adr/README.md), and the
   [initialization runbook](../../runbooks/initialize-repository.md).
@@ -47,7 +47,7 @@ together or separately after deployment decisions are made.
 
 ## Progress and Changes
 
-Phases 1–6 are complete, and Phase 7 adoption verification is planned. The repository
+Phases 1–6 are complete, and Phase 7 adoption verification is in progress. The repository
 identity, Milestone 0 summary, and
 future adopter's initialization flow are in place. The required application
 decisions were approved before packages or runtime configuration were introduced.
