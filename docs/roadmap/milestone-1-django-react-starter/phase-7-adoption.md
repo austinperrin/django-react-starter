@@ -71,9 +71,18 @@ and Vite server on Ubuntu 24.04 after applying migrations and seeding roles.
 The frontend served the project title, and proxied liveness and session requests
 reached the backend. This used a temporary PostgreSQL database, a separate local
 Redis-compatible cache, and a synthetic runtime settings file; the test did not
-exercise an adopter's OpenBao authentication or full browser journeys through
-those development servers. The temporary servers, database, role, and files were
-removed afterward.
+initially exercise OpenBao authentication or full browser journeys through the
+development servers. A subsequent read-only Agent rehearsal authenticated to the
+existing OpenBao instance over verified TLS and rendered the adopted template to
+an owner-only file; it did not establish a new adopter identity or secret record.
+
+The development-server browser rehearsal exposed a backend-origin reactivation
+link; email-change messages used the same link construction. With the proposed
+development-origin fix applied in a temporary checkout, registration, password
+reset, reactivation, and email-change journeys passed. The browser reached the remote test server through
+a local tunnel, so the test rewrote the emitted frontend URLs for that transport.
+The full backend check passed 201 tests with two shared-cache tests skipped. The
+temporary servers, database, role, test mail, and files were removed afterward.
 
 The private repository's Actions token defaults to read-only, but its default
 merge methods and action allowance differ from the source repository. GitHub

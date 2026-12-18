@@ -10,6 +10,7 @@ from allauth.core import ratelimit
 from allauth.core.exceptions import ReauthenticationRequired
 from allauth.headless.base.views import AuthenticatedAPIView
 from allauth.headless.internal.restkit import inputs
+from django.conf import settings
 from django.core import signing
 from django.db import IntegrityError, transaction
 from django.http import JsonResponse
@@ -85,9 +86,8 @@ class EmailChangeRequestView(RecentEmailChangeView):
             'user': str(request.user.pk), 'email': email,
             'binding': _binding(request.user),
         }, salt=EMAIL_CHANGE_SALT)
-        link = request.build_absolute_uri(
-            f'/account/email/change/{quote(token, safe="")}'
-        )
+        path = f'/account/email/change/{quote(token, safe="")}'
+        link = f'{settings.FRONTEND_ORIGIN}{path}' if settings.DEBUG else request.build_absolute_uri(path)
         get_adapter(request).send_mail(
             'identity/email/email_change_request', email, {'change_url': link},
         )

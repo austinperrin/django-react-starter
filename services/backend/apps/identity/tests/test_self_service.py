@@ -109,6 +109,7 @@ class SelfServiceTests(TestCase):
         self.assertTrue(self.user.check_password(NEW_PASSWORD))
         self.assertEqual(self.client.get('/auth/session/').status_code, 401)
 
+    @override_settings(DEBUG=False)
     def test_email_change_needs_proof_and_new_address_verification(self):
         self.login()
         payload = {'email': 'New.Owner@Example.test'}
@@ -127,6 +128,7 @@ class SelfServiceTests(TestCase):
 
         link = re.search(r'https?://[^\s<>]+', str(mail.outbox[-1].body))
         assert link is not None
+        self.assertEqual(urlsplit(link.group(0)).netloc, 'testserver')
         token = unquote(urlsplit(link.group(0)).path.rsplit('/', 1)[-1])
         self.assertEqual(self.post('/auth/email/change/complete/', {'token': token}).status_code, 401)
         self.assertEqual(self.post('/auth/reauthenticate/', {'password': TEST_PASSWORD}).status_code, 200)
@@ -179,6 +181,7 @@ class SelfServiceTests(TestCase):
         self.assertEqual(result.status_code, 409)
         self.assertFalse(any(other.email in message.to for message in mail.outbox))
 
+    @override_settings(DEBUG=False)
     def test_voluntary_deactivation_and_verified_reactivation(self):
         self.login()
         denied = self.post('/auth/deactivate/', {})
@@ -204,6 +207,7 @@ class SelfServiceTests(TestCase):
         self.assertEqual(mail.outbox[-1].to, ['owner@example.test'])
         link = re.search(r'https?://[^\s<>]+', str(mail.outbox[-1].body))
         assert link is not None
+        self.assertEqual(urlsplit(link.group(0)).netloc, 'testserver')
         token = unquote(urlsplit(link.group(0)).path.rsplit('/', 1)[-1])
         restored = self.post('/auth/reactivate/complete/', {'token': token})
         self.assertEqual(restored.status_code, 200, restored.content)
@@ -214,6 +218,20 @@ class SelfServiceTests(TestCase):
             'token': token,
         }).status_code, 400)
         self.login()
+
+    @override_settings(DEBUG=True, FRONTEND_ORIGIN='http://localhost:5173')
+    def test_reactivation_email_uses_development_frontend_origin(self):
+        self.user.state = User.State.SELF_DEACTIVATED
+        self.user.save(update_fields=['state'])
+        self.assertEqual(self.post('/auth/reactivate/request/', {'email': self.user.email}).status_code, 200)
+        self.assertIn('http://localhost:5173/account/reactivate/', str(mail.outbox[-1].body))
+
+    @override_settings(DEBUG=True, FRONTEND_ORIGIN='http://localhost:5173')
+    def test_email_change_uses_development_frontend_origin(self):
+        self.login()
+        self.assertEqual(self.post('/auth/reauthenticate/', {'password': TEST_PASSWORD}).status_code, 200)
+        self.assertEqual(self.post('/auth/email/change/request/', {'email': 'new@example.test'}).status_code, 200)
+        self.assertIn('http://localhost:5173/account/email/change/', str(mail.outbox[-1].body))
 
     def test_suspension_blocks_a_previously_requested_reactivation(self):
         self.user.state = User.State.SELF_DEACTIVATED
