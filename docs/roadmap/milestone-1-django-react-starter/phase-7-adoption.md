@@ -139,9 +139,9 @@ rehearsal. The initialization runbook now directs maintainers to review these
 proposals and coordinate accepted updates with the setup PR; it does not treat
 passing checks or the presence of a proposal as a requirement to merge it.
 
-The phase remains in progress until its changes and evidence are reviewed and
-merged. The remaining limits above are project-specific verification and do not
-establish controls or contacts for a future project.
+Phase 7 was reviewed and merged in [PR #26](https://github.com/austinperrin/django-react-starter/pull/26)
+on 2026-12-18. The remaining limits above are project-specific verification and
+do not establish controls or contacts for a future project.
 
 ## Related Documents
 

@@ -47,9 +47,9 @@ together or separately after deployment decisions are made.
 
 ## Progress and Changes
 
-Phases 1–6 are complete, and Phase 7 adoption verification is in progress. The repository
-identity, Milestone 0 summary, and
-future adopter's initialization flow are in place. The required application
+Phases 1–7 are complete; the milestone's final review and handoff remain open.
+The repository identity, Milestone 0 summary, and future adopter's initialization
+flow are in place. The required application
 decisions were approved before packages or runtime configuration were introduced.
 The backend and identity baseline now pass local PostgreSQL and hosted Linux
 checks. The frontend supports account and administrator journeys through those
@@ -72,10 +72,8 @@ integration fixes. The dates exclude weekends and the
 [observed federal holidays](https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/)
 on December 25, January 1, January 18, and February 15. They also treat
 December 24 and 31 as non-working days for common year-end closures. School and
-business calendars vary; the plan assumes no other time away. The target remains
-at risk because the remaining integration and adoption work spans the
-year-end period. Review progress weekly and update the schedule if a phase
-exceeds its window. External
+business calendars vary; the plan assumes no other time away. With the phases
+complete, the remaining milestone work is final review and handoff. External
 identity providers and account imports remain outside this estimate.
 
 ## Milestone Review and Handoff
