@@ -104,11 +104,12 @@ initialized, started on a private Unix socket, accepted a query, and stopped.
 The application rehearsals used an existing PostgreSQL server with a disposable
 database. The temporary instance and files were removed afterward.
 
-An independent OpenBao rehearsal created a temporary userpass identity, policy,
-KV mount, and synthetic backend record. The identity authenticated over verified
-TLS, could not read the existing backend record, and rendered its own record to
-an owner-only file through Agent. The template used the temporary mount path; the
-identity, policy, mounts, token, and temporary files were removed afterward.
+An independent OpenBao rehearsal created a temporary username and password
+identity, policy, KV mount, and synthetic backend record. The identity
+authenticated over verified TLS, could not read the existing backend record, and
+rendered its own record to an owner-only file through Agent. The template used
+the temporary mount path; the identity, policy, mounts, token, and temporary files
+were removed afterward.
 
 The rehearsal repository's Actions token defaults to read-only. GitHub did not
 allow branch protections or rulesets while the repository was private on its
