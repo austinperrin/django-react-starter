@@ -22,15 +22,16 @@ checks and runbooks.
 ## Review Checklist
 
 - [x] Start from a clean template copy with a distinct remote and identity.
-- [ ] Follow the runbook as an adopter, then run local and hosted checks.
+- [x] Rehearse the runbook as an adopter, run local and hosted checks, and
+  record the remaining verification limits.
 - [x] Search active files for starter-only identity and broken links.
 
 ## Exit Criteria
 
-- [ ] The adopted copy reads as its own project and starts PostgreSQL and both
+- [x] The adopted copy reads as its own project and starts PostgreSQL and both
   applications with registration, local email verification, recovery, sign-in,
   self-service account management, and authorization.
-- [ ] The new project's checks pass and remaining project choices are explicit.
+- [x] The new project's checks pass and remaining project choices are explicit.
 
 ## Progress and Evidence
 
@@ -98,6 +99,11 @@ the combined project checks on Ubuntu. It used fictional contacts and simulated
 completion dates; it did not repeat the hosted setup or browser journeys in that
 copy. The temporary checkout, database, and role were removed.
 
+PostgreSQL startup was also checked separately on Ubuntu: a temporary instance
+initialized, started on a private Unix socket, accepted a query, and stopped.
+The application rehearsals used an existing PostgreSQL server with a disposable
+database. The temporary instance and files were removed afterward.
+
 An independent OpenBao rehearsal created a temporary userpass identity, policy,
 KV mount, and synthetic backend record. The identity authenticated over verified
 TLS, could not read the existing backend record, and rendered its own record to
@@ -131,6 +137,10 @@ Dependabot opened five separate backend and frontend update PRs during the
 rehearsal. The initialization runbook now directs maintainers to review these
 proposals and coordinate accepted updates with the setup PR; it does not treat
 passing checks or the presence of a proposal as a requirement to merge it.
+
+The phase remains in progress until its changes and evidence are reviewed and
+merged. The remaining limits above are project-specific verification and do not
+establish controls or contacts for a future project.
 
 ## Related Documents
 
