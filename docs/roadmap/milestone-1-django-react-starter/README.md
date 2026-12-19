@@ -78,11 +78,25 @@ identity providers and account imports remain outside this estimate.
 
 ## Milestone Review and Handoff
 
-- [ ] Every phase meets its exit criteria and has linked evidence.
-- [ ] The reviewed pull requests are merged and applicable checks pass.
+- [x] Every phase meets its exit criteria and has linked evidence.
+- [x] The milestone implementation pull requests are merged and applicable
+  checks passed.
 - [ ] Standards, ADRs, and documentation reflect delivered behavior.
-- [ ] Accepted follow-ups have an owner and tracking destination.
+- [x] Accepted follow-ups have an owner and tracking destination.
 - [ ] The [roadmap schedule](../README.md#schedule) records final dates and status.
+
+Repository maintainers own the following existing items for later review:
+
+- The [security-method improvements](phase-5-frontend.md#security-method-follow-ups)
+  were deferred from Phase 5 and await prioritization.
+- The [external-fork verification](../../architecture/starter-verification.md#remaining-verification)
+  remains untested for the source repository.
+- The [TypeScript update PR #24](https://github.com/austinperrin/django-react-starter/pull/24)
+  remains open; its frontend check failed and requires a separate dependency review.
+
+The final documentation review and milestone completion date remain open until
+the handoff is reviewed and merged. Project-specific settings and product choices
+remain with each project's maintainers.
 
 ## Related Documents
 
