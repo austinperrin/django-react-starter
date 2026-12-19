@@ -92,6 +92,18 @@ checkout of that branch, including the backend and frontend suites. The test
 database, role, and checkout were removed afterward. The local checks continue
 to skip shared-cache concurrency tests, which the backend workflow exercises.
 
+A fresh simulated adoption from the updated Phase 7 branch previewed and
+applied configuration and cleanup, changed the project identity, and passed
+the combined project checks on Ubuntu. It used fictional contacts and simulated
+completion dates; it did not repeat the hosted setup or browser journeys in that
+copy. The temporary checkout, database, and role were removed.
+
+An independent OpenBao rehearsal created a temporary userpass identity, policy,
+KV mount, and synthetic backend record. The identity authenticated over verified
+TLS, could not read the existing backend record, and rendered its own record to
+an owner-only file through Agent. The template used the temporary mount path; the
+identity, policy, mounts, token, and temporary files were removed afterward.
+
 The private repository's Actions token defaults to read-only, but its default
 merge methods and action allowance differ from the source repository. GitHub
 reported that branch protection and rulesets require a plan upgrade or public
@@ -104,12 +116,9 @@ rehearsal. The initialization runbook now directs maintainers to review these
 proposals and coordinate accepted updates with the setup PR; it does not treat
 passing checks or the presence of a proposal as a requirement to merge it.
 
-Remaining verification includes following the updated initialization
-instructions in a fresh copy. The rehearsal also leaves an independent OpenBao
-identity and secret record untested. The repository protection gap requires a
-supported GitHub plan or another repository where those controls can be verified;
-do not treat the
-private rehearsal's passing workflows as proof of required checks or reviews.
+The repository protection gap requires a supported GitHub plan or another
+repository where those controls can be verified; do not treat the private
+rehearsal's passing workflows as proof of required checks or reviews.
 
 ## Related Documents
 
