@@ -51,7 +51,7 @@ were removed. The 17 initialization regression tests also passed against the
 Phase 7 branch, including refusal and rollback cases. This did not verify hosted
 checks or authenticated browser journeys in an actual adopted repository.
 
-A separate private rehearsal repository was created from the template with a
+A separate rehearsal repository was created privately from the template with a
 distinct identity, fictional contacts, and simulated milestone completion. Its
 draft setup PR passed hosted repository, title, backend, and frontend workflows
 after cleanup. The temporary repository is intended to be deleted after review.
@@ -66,7 +66,7 @@ server, synthetic mail, and a disposable PostgreSQL test database, browser check
 passed for registration, verification, password reset, deactivation, reactivation,
 MFA sign-in, role management, member access, and profile updates.
 
-The private rehearsal branch also started the normal Django development server
+The rehearsal branch also started the normal Django development server
 and Vite server on Ubuntu 24.04 after applying migrations and seeding roles.
 The frontend served the project title, and proxied liveness and session requests
 reached the backend. This used a temporary PostgreSQL database, a separate local
@@ -85,7 +85,7 @@ frontend URLs for that transport.
 The full backend check passed 201 tests with two shared-cache tests skipped. The
 temporary servers, database, role, test mail, and files were removed afterward.
 
-The reviewed development-origin fix was then applied to the private rehearsal
+The reviewed development-origin fix was then applied to the rehearsal
 branch. Its hosted repository, pull request title, backend, and frontend checks
 passed. The combined project checks also passed in a fresh isolated Ubuntu
 checkout of that branch, including the backend and frontend suites. The test
@@ -104,21 +104,33 @@ TLS, could not read the existing backend record, and rendered its own record to
 an owner-only file through Agent. The template used the temporary mount path; the
 identity, policy, mounts, token, and temporary files were removed afterward.
 
-The private repository's Actions token defaults to read-only, but its default
-merge methods and action allowance differ from the source repository. GitHub
-reported that branch protection and rulesets require a plan upgrade or public
-visibility for this private repository. It remains private; required checks and
-review controls could not be activated or verified there. The fictional contacts
-are not monitored and the repository is retained only for review.
+The rehearsal repository's Actions token defaults to read-only. GitHub did not
+allow branch protections or rulesets while the repository was private on its
+current plan. After reviewing its content and history, the maintainer authorized
+making it public for this verification. Its description identifies it as a
+temporary, unmonitored rehearsal; its fictional contacts are not monitored.
+
+The public rehearsal now has an active main-branch ruleset with no bypass actors,
+five required Actions checks, pull requests, resolved review conversations, and
+deletion and force-push protection. Squash is the only allowed merge method, and
+the Actions policy requires full commit SHA pins and allows the reviewed checkout
+action. A representative pull request with an invalid title failed the title
+check and showed a blocked merge state; restoring the title passed the check and
+returned the PR to a clean merge state. The single-maintainer rehearsal requires
+zero approvals, so it does not demonstrate an independent human approval or
+CODEOWNERS enforcement. Repository owners must verify their own settings and
+reporting contacts; this temporary repository is retained only for review.
+A rerun of the setup PR's workflows passed under the stricter Actions policy.
+The external-check job first failed during a tool download when its TLS handshake
+timed out; a retry passed. A contribution from an external fork was not tested.
+A manual dispatch of the default-branch credential scan passed its full-history
+checkout, scanner installation, redacted scan, and checkout-cleanliness steps;
+this does not verify that a scheduled event has run.
 
 Dependabot opened five separate backend and frontend update PRs during the
 rehearsal. The initialization runbook now directs maintainers to review these
 proposals and coordinate accepted updates with the setup PR; it does not treat
 passing checks or the presence of a proposal as a requirement to merge it.
-
-The repository protection gap requires a supported GitHub plan or another
-repository where those controls can be verified; do not treat the private
-rehearsal's passing workflows as proof of required checks or reviews.
 
 ## Related Documents
 
