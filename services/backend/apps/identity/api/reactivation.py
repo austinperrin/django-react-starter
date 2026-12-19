@@ -10,6 +10,7 @@ from allauth.core import ratelimit
 from allauth.core.exceptions import ReauthenticationRequired
 from allauth.headless.base.views import APIView, AuthenticatedAPIView
 from allauth.headless.internal.restkit import inputs
+from django.conf import settings
 from django.core import signing
 from django.db import transaction
 from django.http import JsonResponse
@@ -105,9 +106,8 @@ class ReactivationRequestView(APIView):
             token = signing.dumps({
                 'user': str(user.pk), 'binding': _binding(user),
             }, salt=REACTIVATION_SALT)
-            link = request.build_absolute_uri(
-                f'/account/reactivate/{quote(token, safe="")}'
-            )
+            path = f'/account/reactivate/{quote(token, safe="")}'
+            link = f'{settings.FRONTEND_ORIGIN}{path}' if settings.DEBUG else request.build_absolute_uri(path)
             get_adapter(request).send_mail(
                 'identity/email/account_reactivation', user.email,
                 {'reactivation_url': link},
