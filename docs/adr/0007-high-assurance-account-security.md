@@ -124,7 +124,8 @@ factor removal, password reset with an enrolled factor, and attempts using only
 email or an old session. Verify session limits across process restarts against
 PostgreSQL. Test redaction of security events and denial of privileged routes
 before full MFA.
-Track delivery in the [Phase 4 roadmap](../roadmap/milestone-1-django-react-starter/phase-4-identity-authorization.md).
+The [Phase 4 roadmap](../roadmap/milestone-1-django-react-starter/phase-4-identity-authorization.md)
+records the initial delivery.
 
 ## Related Documents
 

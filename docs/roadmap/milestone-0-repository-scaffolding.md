@@ -11,7 +11,7 @@
 This milestone records the completed repository baseline. Its estimate describes
 the typical effort to establish these practices; its actual dates mark when this
 baseline was initialized. [Milestone 1](milestone-1-django-react-starter/README.md)
-builds the Django and React application baseline on it.
+establishes the Django and React application baseline on it.
 
 ## Completed Scope
 
@@ -27,8 +27,8 @@ builds the Django and React application baseline on it.
 
 Repository checks and workflow files are present. Verify hosted results and live
 GitHub controls for this repository through the
-[GitHub configuration runbook](../runbooks/configure-github.md); copied workflow
-files alone do not activate settings. The [decision log](../adr/README.md)
+[GitHub configuration runbook](../runbooks/configure-github.md); workflow files
+alone do not activate settings. The [decision log](../adr/README.md)
 records accepted and open choices for Milestone 1.
 
 ## Related Documents

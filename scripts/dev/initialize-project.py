@@ -77,8 +77,8 @@ the [milestone planning template](milestone-template.md).
 
 The project setup pull request records this repository's local and hosted checks,
 reporting contacts, and live settings. Recheck GitHub controls through the
-[GitHub configuration runbook](../runbooks/configure-github.md). Copied workflow
-files alone do not activate repository settings.
+[GitHub configuration runbook](../runbooks/configure-github.md). Workflow files
+alone do not activate repository settings.
 
 Review the [decision log](../adr/README.md) for approved baseline decisions and
 choices the project still needs to make.
@@ -235,9 +235,9 @@ def finish_plan(setup_date, retain_source_contact=False):
   if any(len(cells) != 10 or cells[9] != completed or
          not re.fullmatch(r'\d{4}-\d{2}-\d{2}', cells[7])
          for cells in cells_by_row):
-    raise ValueError('Complete Milestone 1 and each phase with actual end dates before finishing.')
+    raise ValueError("The starter's Milestone 1 and each phase must be completed with actual end dates before finishing.")
   project_row = ('| [Milestone 1: Django and React Baseline](milestone-1-django-react-baseline.md) '
-                 '|  | Repository maintainers | 7–10 weeks | Not recorded | Not recorded '
+                 '|  | Repository maintainers | 10–15 weeks | Not recorded | Not recorded '
                  f'| {setup_date} | {setup_date} | Not measured '
                  '| <span style="color: green;">Completed</span> |\n')
   plan[name] = ''.join(project_row if row in milestone_rows else row
@@ -267,11 +267,11 @@ def finish_plan(setup_date, retain_source_contact=False):
     'dates, a concise Milestone 1 record, and removal of one-time files. Each stage\n'
     'requires `--apply` to write changes. The helper checks the destination GitHub\n'
     'remote, refuses modified removal candidates, and checks documentation after\n'
-    'applying changes. `finish` also requires Milestone 1 and all its phases to show\n'
-    'Completed status and actual end dates in the roadmap. The helper leaves the root\n'
-    'README, review owners, ADR outcomes, and live repository settings for the\n'
-    'maintainer to resolve. To keep the monitored starter reporting address, pass\n'
-    '`--retain-source-contact` to both `configure` and `finish`.\n\n'
+    'applying changes. `finish` checks that the copied starter\'s Milestone 1 and its\n'
+    'phases have completed status and actual end dates; adopters do not repeat that work.\n'
+    'The helper leaves the root README, review owners, ADR outcomes, and live\n'
+    'repository settings for the maintainer to resolve. To keep the monitored starter\n'
+    'reporting address, pass `--retain-source-contact` to both `configure` and `finish`.\n\n'
   )
   if content.count(section) != 1:
     raise ValueError('The script-reference setup section changed; review it manually.')

@@ -151,7 +151,7 @@ deployment assumptions in the
 Follow the
 [trusted proxy procedure](../runbooks/configure-trusted-proxies.md) when a gateway
 fronts the backend. Keep mail templates replaceable without changing the
-frontend API. Record approval and delivery evidence in the
+frontend API. Initial approval and delivery are recorded in the
 [Phase 4 roadmap](../roadmap/milestone-1-django-react-starter/phase-4-identity-authorization.md).
 
 ### Initial Integration Evaluation
