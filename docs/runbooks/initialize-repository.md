@@ -29,13 +29,13 @@ documentation after setup.
 
 ### Create the New Repository
 
-1. For a new history, select **Use this template > Create a new repository** when
-   template creation is enabled for the starter. Enter the new owner, name,
+1. Choose one of the following repository creation paths. For a new history,
+   select **Use this template > Create a new repository**. Enter the new owner, name,
    description, and visibility. Copy the default branch only. Clone the new
    repository and confirm `git remote -v` points to it. GitHub's
    [template instructions](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template)
    describe the current interface and how template history differs from a fork.
-2. If you need to retain the starter's history, clone its reviewed default
+2. Alternatively, to retain the starter's history, clone its reviewed default
    branch and create an empty destination repository. Change the clone's `origin`
    URL to the destination before pushing. Replace `PROJECT_DIRECTORY`, `OWNER`,
    and `REPOSITORY` in these commands with the new project's values:
@@ -47,9 +47,16 @@ documentation after setup.
    git remote -v
    ```
 
-   Confirm that `origin` names the new repository. A normal clone carries the
-   source commits; do not mirror-push source branches or tags into a new project
-   without reviewing them.
+   Confirm that `origin` names the new repository. Push the checked-out default
+   branch to establish the destination's base branch before creating the setup
+   branch:
+
+   ```bash
+   git push -u origin HEAD
+   ```
+
+   A normal clone carries the source commits; do not mirror-push source branches
+   or tags into a new project without reviewing them.
 3. Confirm the working tree is clean with `git status --short`. Create a topic
    branch for initialization changes under the [Git workflow](../standards/git-workflow.md).
 
@@ -97,15 +104,14 @@ documentation after setup.
    for the project's language and support process. Configure the mail sender and
    delivery settings for the intended environment using the
    [OpenBao procedure](configure-openbao.md); do not add credentials to tracked files.
-9. After database migration, provision one default role before creating accounts.
-   The optional `seed_identity` command provides four permission-free examples;
-   projects can customize the [role seed](../../services/backend/apps/identity/seeds/roles.py)
-   to provision their own roles and exactly one default, or provision them through
-   their own setup process. Review their names, permissions, and MFA policy for
-   the application. The System
-   Administrator example role does not itself confer superuser status. See
-   [Example Roles](../../services/backend/README.md#example-roles) and the
-   [local development procedure](local-development.md) for setup details.
+9. Decide how to provision roles for the application. The optional `seed_identity`
+   command provides four permission-free examples; projects can customize the
+   [role seed](../../services/backend/apps/identity/seeds/roles.py) or use their
+   own setup process. Review role names, permissions, and MFA policies. The System
+   Administrator example role does not itself confer superuser status. After
+   migrating the database during local setup, provision exactly one default role
+   before creating accounts. See [Example Roles](../../services/backend/README.md#example-roles)
+   for details.
 
 ### Review Architecture Decisions
 
@@ -126,14 +132,10 @@ documentation after setup.
 
 ### Prepare the Project Roadmap
 
-12. Review the [roadmap](../roadmap/README.md) and the completed
-    [Milestone 0](../roadmap/milestone-0-repository-scaffolding.md) record. After
-    the application baseline is complete, the cleanup step retains Milestone 0
-    and replaces the detailed Milestone 1 planning pages with a concise baseline
-    record. It keeps both estimates and records the cleanup date as the actual
-    start and end of both milestones. After cleanup, plan the next project goal
-    as Milestone 2 using the
-    [roadmap delivery rules](../roadmap/README.md#delivery-rules).
+12. Review the [roadmap](../roadmap/README.md). Milestones 0 and 1 are complete;
+    you do not need to repeat their work. Cleanup records them as the project's
+    baseline, with the cleanup date as their actual dates. Plan new work as
+    Milestone 2 using the [roadmap delivery rules](../roadmap/README.md#delivery-rules).
 
 ### Verify and Complete Repository Setup
 
@@ -146,7 +148,9 @@ documentation after setup.
     ```
 
     Follow the [local development procedure](local-development.md) to configure
-    the services, migrate and seed the database, and start both applications.
+    the services, migrate the database, provision roles, and start both applications.
+    The procedure uses the example role seed; use your chosen provisioning process
+    instead if you are not using those examples.
     Verify the account and authorization flows relevant to the project. Then run
     the [combined project checks](../architecture/repository-checks.md#combined-project-checks)
     for the repository, backend, and frontend; review the prerequisites and
@@ -169,10 +173,8 @@ documentation after setup.
     refresh affected branches when the base changes, and rerun their checks.
     Record unresolved updates as project follow-ups; setup does not require
     merging every proposed update.
-15. After the setup and settings are verified, confirm the copied Milestone 1
-    and all its phases are marked Completed with recorded actual end dates in the
-    [roadmap schedule](../roadmap/README.md#schedule). Then preview the one-time
-    cleanup and roadmap conversion:
+15. After the setup and settings are verified, preview the one-time cleanup and
+    roadmap conversion:
 
     ```bash
     python3 scripts/dev/initialize-project.py finish
@@ -184,9 +186,12 @@ documentation after setup.
     the one-time runbook and helper, its tests, the starter-only verification
     record, and the detailed Milestone 1 planning pages. It updates
     incoming links, retains Milestone 0, and creates a completed Milestone 1 record.
-    The helper refuses modified files scheduled for replacement or removal and
-    unexpected incoming links. It rolls back its changes if documentation checks
-    fail.
+    The helper checks that the copied starter milestone and its phases are complete;
+    their work is already done in the starter. Make project changes before or after
+    initialization as needed. Wait until after cleanup to edit roadmap files that
+    the helper replaces or removes. The helper refuses uncommitted changes to those
+    roadmap files and other removal candidates, and stops if it finds unexpected
+    incoming links. It rolls back its changes if documentation checks fail.
 16. Review the final diff and search the retained documentation for source-only
     wording, obsolete phase references, and source-repository links. Keep
     historical authorship and attribution accurate. Run local checks and push

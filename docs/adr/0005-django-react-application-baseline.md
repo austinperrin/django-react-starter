@@ -21,7 +21,7 @@ configuration and credential delivery.
 
 - Make local and CI behavior representative of the intended database engine.
 - Allow backend and frontend services to run together or on separate machines.
-- Keep product data, hosting, and production routing out of the shared baseline.
+- Leave product data, hosting, and production routing for the project to define.
 - Make clean installs reproducible with committed dependency-resolution files.
 - Avoid adding a deployment provider or cross-origin requirement to local setup.
 - Select current stable runtime and package lines that the selected toolchain
@@ -98,15 +98,12 @@ its project lockfile](https://docs.astral.sh/uv/guides/projects/), and [npm
 documents frozen installs](https://docs.npmjs.com/cli/commands/npm-ci/).
 [GitHub Dependabot supports](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories)
 both `uv` and `npm` ecosystems. Register the two service paths in dependency
-update configuration after their manifests exist; the
-[roadmap](../roadmap/README.md) tracks the integration work.
+update configuration for both service paths.
 
-Use the latest supported patch releases when creating manifests and lockfiles,
-then verify the whole stack together. This table selects major or minor
-baseline lines where their required framework and tooling support overlaps;
-it does not claim a dependency combination has been installed or tested yet.
-Revisit a line if the clean install or integration checks find an incompatibility
-or a newer line gains full support before this baseline is released.
+Use supported patch releases in the manifests and lockfiles, and verify the whole
+stack together. This table records major or minor lines where the required framework
+and tooling support overlaps. Revisit a line if clean installs or integration checks
+find an incompatibility or a newer line gains full support.
 
 ## 4. Decision Outcome
 
@@ -116,9 +113,8 @@ or a newer line gains full support before this baseline is released.
 build and runtime configuration. The project chooses production routing and
 hosting when it deploys.
 
-Record exact versions in manifests and lockfiles, then verify clean installs
-and application checks during implementation. Acceptance of these boundaries
-does not claim the application or its dependencies are installed yet.
+Record exact versions in manifests and lockfiles, and verify clean installs and
+application checks when changing dependencies.
 
 ## 5. Consequences and Trade-offs
 
@@ -132,11 +128,10 @@ does not claim the application or its dependencies are installed yet.
 
 ## 6. Implementation and Verification
 
-Implement the backend, frontend, and integrated checks in the order tracked by
-the [roadmap](../roadmap/README.md).
-Verify clean PostgreSQL migrations, locked installs, local API access, and
-independent service starts. Track implementation evidence in the corresponding
-roadmap phases.
+The backend, frontend, and integrated checks implement these boundaries. Verify
+clean PostgreSQL migrations, locked installs, local API access, and independent
+service starts when changes affect them. Record project-specific verification in
+the relevant pull request or project record.
 
 ## Related Documents
 

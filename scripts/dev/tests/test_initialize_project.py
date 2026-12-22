@@ -57,27 +57,23 @@ class ProjectInitializationTests(unittest.TestCase):
                        '--conduct-email', 'conduct@example.test',
                        *arguments, check=check)
 
-  def complete_milestone_1(self, record_end=True):
+  def change_roadmap_cell(self, prefix, column, value):
     path = self.root / 'docs/roadmap/README.md'
     rows = []
+    matches = 0
     for row in path.read_text().splitlines(keepends=True):
-      if (row.startswith('| [Milestone 1: Django and React starter]') or
-          (row.startswith('|  | [Phase ') and 'milestone-1-django-react-starter/' in row)):
+      if row.startswith(prefix):
         cells = [cell.strip() for cell in row.strip().strip('|').split('|')]
-        cells[6] = '2026-11-22'
-        if record_end:
-          cells[7] = '2026-11-22'
-        cells[8] = 'Completed early'
-        cells[9] = '<span style="color: green;">Completed</span>'
+        cells[column] = value
         row = '| ' + ' | '.join(cells) + ' |\n'
+        matches += 1
       rows.append(row)
+    self.assertEqual(matches, 1)
     path.write_text(''.join(rows))
     self.git('add', 'docs/roadmap/README.md')
-    self.git('commit', '-qm', 'test: record completed application baseline')
+    self.git('commit', '-qm', 'test: change baseline status')
 
-  def prepare_finish(self, complete=True, record_end=True):
-    if complete:
-      self.complete_milestone_1(record_end=record_end)
+  def prepare_finish(self):
     self.configure('--apply')
     (self.root / 'README.md').write_text('# Example Project\n\nProject overview.\n')
     (self.root / '.github/CODEOWNERS').write_text(
@@ -133,7 +129,7 @@ class ProjectInitializationTests(unittest.TestCase):
     self.assertIn('<span style="color: green;">Completed</span>', milestone_1)
     roadmap = (self.root / 'docs/roadmap/README.md').read_text()
     for number, title, estimate in ((0, 'Repository Scaffolding', '5–9 weeks'),
-                                    (1, 'Django and React Baseline', '7–10 weeks')):
+                                    (1, 'Django and React Baseline', '10–15 weeks')):
       milestone_row = next(row for row in roadmap.splitlines()
                            if row.startswith(f'| [Milestone {number}: {title}]'))
       cells = [cell.strip() for cell in milestone_row.strip('|').split('|')]
@@ -160,6 +156,10 @@ class ProjectInitializationTests(unittest.TestCase):
     self.assertNotIn('austinperrin/scaffolding', milestone_0 + milestone_1)
     self.assertNotIn('austinperrin/base', milestone_0 + milestone_1)
     self.assertNotIn('starter-verification.md', milestone_0 + milestone_1)
+    self.assertNotIn('copied workflow', (milestone_0 + milestone_1).lower())
+    application_decision = (self.root / 'docs/adr/0005-django-react-application-baseline.md').read_text()
+    self.assertNotIn('shared baseline', application_decision.lower())
+    self.assertNotIn('installed or tested yet', application_decision.lower())
     for name in (
       'docs/adr/0002-secret-management.md',
       'docs/adr/0006-identity-and-authorization.md',
@@ -208,14 +208,34 @@ class ProjectInitializationTests(unittest.TestCase):
     self.assertTrue(record.exists())
 
   def test_incomplete_milestone_blocks_finish(self):
-    self.prepare_finish(complete=False)
+    self.change_roadmap_cell('| [Milestone 1: Django and React starter]', 9,
+                             '<span style="color: #ca8a04;">In Progress</span>')
+    self.prepare_finish()
     result = self.helper('finish', '--apply', check=False)
     self.assertNotEqual(result.returncode, 0)
-    self.assertIn('Complete Milestone 1 and each phase', result.stderr)
+    self.assertIn('starter\'s Milestone 1 and each phase', result.stderr)
     self.assertTrue((self.root / 'docs/roadmap/milestone-1-django-react-starter/README.md').exists())
 
   def test_completed_status_without_actual_end_dates_blocks_finish(self):
-    self.prepare_finish(record_end=False)
+    self.change_roadmap_cell('| [Milestone 1: Django and React starter]', 7, 'TBD')
+    self.prepare_finish()
+    result = self.helper('finish', '--apply', check=False)
+    self.assertNotEqual(result.returncode, 0)
+    self.assertIn('actual end dates', result.stderr)
+    self.assertTrue((self.root / 'docs/roadmap/milestone-1-django-react-starter/README.md').exists())
+
+  def test_incomplete_phase_blocks_finish(self):
+    self.change_roadmap_cell('|  | [Phase 7:', 9,
+                             '<span style="color: #ca8a04;">In Progress</span>')
+    self.prepare_finish()
+    result = self.helper('finish', '--apply', check=False)
+    self.assertNotEqual(result.returncode, 0)
+    self.assertIn('starter\'s Milestone 1 and each phase', result.stderr)
+    self.assertTrue((self.root / 'docs/roadmap/milestone-1-django-react-starter/README.md').exists())
+
+  def test_completed_phase_without_actual_end_date_blocks_finish(self):
+    self.change_roadmap_cell('|  | [Phase 7:', 7, 'TBD')
+    self.prepare_finish()
     result = self.helper('finish', '--apply', check=False)
     self.assertNotEqual(result.returncode, 0)
     self.assertIn('actual end dates', result.stderr)
@@ -259,7 +279,6 @@ class ProjectInitializationTests(unittest.TestCase):
     self.assertEqual(self.git('status', '--porcelain').stdout, '')
 
   def test_any_owner_can_explicitly_keep_monitored_contacts(self):
-    self.complete_milestone_1()
     result = self.helper('configure', '--repository', 'example/project',
                          '--security-email', 'perrinaustin@gmail.com',
                          '--conduct-email', 'perrinaustin@gmail.com',
