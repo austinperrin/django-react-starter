@@ -75,7 +75,7 @@ def main():
       run([str(python), str(ROOT / 'scripts/ci/check-backend-types.py')])
       run([str(python), 'manage.py', 'test'], cwd=backend, env=backend_env)
       if not backend_only:
-        for command in ('test', 'lint', 'typecheck', 'build'):
+        for command in ('test', 'lint', 'typecheck', 'build:assets'):
           run([npm, 'test'] if command == 'test' else [npm, 'run', command], cwd=frontend)
   except subprocess.CalledProcessError as exc:
     return exc.returncode if exc.returncode > 0 else 1

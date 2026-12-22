@@ -245,6 +245,7 @@ instructions above. For Linux tools, run:
 ```bash
 python3 scripts/ci/install-tools.py --platform linux-amd64 --tool shellcheck --tool actionlint --tool vale --tool gitleaks --tool google --destination /tmp/repository-tools
 export PATH="/tmp/repository-tools:$PATH"
+python3 -B scripts/ci/check-tool-integration.py
 ```
 
 Choose a destination for your environment; CI uses its job-local runner temporary
@@ -253,6 +254,9 @@ which replace only the ignored `.github/styles/Google/` cache. Project vocabular
 under `config/` is preserved. The manifest also pins `uv` for the backend CI job;
 that job selects it with `--tool uv`. Use repeatable `--tool` options to select
 individual tools, and `--styles-path` to prepare a style cache elsewhere.
+The integration command requires all four pinned tools and the Google rules; it
+fails if any selected real-tool fixture is skipped. The ordinary repository suite
+continues to report those fixtures as skipped when their prerequisites are absent.
 
 The installer checks each complete archive before publishing its contents. It
 extracts only the expected executable from tar archives, rejects unexpected ZIP
