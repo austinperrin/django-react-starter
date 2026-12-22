@@ -12,11 +12,13 @@ settings load. The agent, not Django, authenticates to OpenBao.
 ## Prerequisites and Access
 
 - An OpenBao server with persistent storage, protected network access, and a
-  KV version 2 mount named `app`. Do not use OpenBao's insecure, in-memory
-  development server for credentials that must survive restarts.
+  KV version 2 mount. The supplied example uses a mount named `app`. Do not use
+  OpenBao's insecure, in-memory development server for credentials that must
+  survive restarts.
 - OpenBao CLI and Agent installed on the developer machine. An operator must
-  grant the developer identity read access only to `app/data/backend`, not a
-  root token or production secrets. A token-file Agent also needs permission
+  grant the developer identity read access only to the project's record, not a
+  root token or production secrets. The example record's API path is
+  `app/data/backend`. A token-file Agent also needs permission
   to inspect and renew its own token at `auth/token/lookup-self` and
   `auth/token/renew-self`; these permissions do not grant access to other
   records.
@@ -30,8 +32,15 @@ settings load. The agent, not Django, authenticates to OpenBao.
 
 ## Procedure
 
-1. Have the OpenBao operator create the `app` KV version 2 mount and the
-   `backend` record with these nonempty string fields:
+1. Agree on a project-specific KV version 2 record with the OpenBao operator.
+   The supplied template reads `app/data/backend`, the API path for the
+   `backend` record in the `app` mount. On a shared server, choose an isolated
+   path, such as `app/data/PROJECT/backend`, and scope the developer's policy
+   to that exact API path. The corresponding CLI path is `app/PROJECT/backend`.
+   Check whether the mount and record already exist before creating anything;
+   do not overwrite another project's record. Have the operator create or
+   select the mount and create the project's record with these nonempty string
+   fields:
 
    | Field | Purpose |
    | :--- | :--- |
@@ -82,20 +91,25 @@ settings load. The agent, not Django, authenticates to OpenBao.
    deployment needs an auth method bound to its workload identity.
 3. Create a fresh private runtime directory outside the repository for each
    startup. From the repository root, copy
-   [`agent.hcl.example`](../../services/backend/openbao/agent.hcl.example):
+   [`agent.hcl.example`](../../services/backend/openbao/agent.hcl.example) and
+   its [source template](../../services/backend/openbao/backend.ctmpl):
 
    ```bash
    umask 077
    backend_secret_dir=$(mktemp -d "${TMPDIR:-/tmp}/backend-secrets.XXXXXX")
    cp services/backend/openbao/agent.hcl.example "$backend_secret_dir/agent.hcl"
+   cp services/backend/openbao/backend.ctmpl "$backend_secret_dir/backend.ctmpl"
    ```
 
    Replace the address, token-file path, and destination placeholders in the
-   copied file with absolute paths. For a private CA or self-signed endpoint,
+   copied configuration with absolute paths. Set its `source` to the absolute
+   path of the copied `backend.ctmpl`. If the project uses a different record,
+   replace `app/data/backend` in that copy with the agreed KV version 2 API
+   path. Keep the template and the developer policy aligned with the same path.
+   For a private CA or self-signed endpoint,
    uncomment `ca_cert` and point it to the trusted public certificate. Keep
    TLS verification enabled. Point the destination into the new private
-   directory. The source template path assumes you start Agent from the
-   repository root. Do not reuse a directory with an older rendered secret.
+   directory. Do not reuse a directory with an older rendered secret.
 4. From the repository root, start Agent in one terminal:
 
    ```bash
@@ -103,8 +117,9 @@ settings load. The agent, not Django, authenticates to OpenBao.
    ```
 
    Confirm it creates `backend-secrets.json` with owner-only permissions.
-   Do not print or open the rendered file to check its values. The template
-   disables backup copies and fails when required OpenBao fields are missing.
+   Do not print or open the rendered file to check its values. The Agent
+   configuration disables backup copies. Agent renders the record but does not
+   validate its individual required fields; Django validates them at startup.
 5. Supply the rendered file's absolute path when starting Django; the path
    contains no secret value. After the backend dependencies are installed, run:
 
@@ -125,8 +140,9 @@ settings load. The agent, not Django, authenticates to OpenBao.
 
 ## Verification and Recovery
 
-- Confirm the account has read access to `app/data/backend` and no access to
-  unrelated or production records. Test an unauthorized account separately.
+- Confirm the account has read access to the agreed project record and no
+  access to unrelated or production records. Test an unauthorized account
+  separately.
 - Stop the backend and Agent before removing the rendered file and its private
   directory. If the file was created on persistent storage, removal does not
   guarantee forensic erasure; prefer memory-backed storage where available.

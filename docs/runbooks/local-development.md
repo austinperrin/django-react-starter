@@ -68,6 +68,9 @@ is printed in the Django terminal. Registration, verification, recovery, and
 email-change messages include the links or codes needed for their flows. If
 SMTP settings are present, mail goes to the configured server instead. Treat
 messages and links as private; do not paste them into issues or shared logs.
+Console messages can use quoted-printable encoding, which wraps a long link
+with an equals sign at the end of a line. Remove the soft line break and its
+equals sign when copying the link, or decode the message before opening it.
 
 Use the [combined project checks](../architecture/repository-checks.md#combined-project-checks)
 for a full local verification, or its `--backend-only` mode to test Django

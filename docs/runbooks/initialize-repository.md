@@ -83,6 +83,9 @@ documentation after setup.
    repository. To keep the existing reporting address from either policy file, add
    `--retain-source-contact` to both the preview and `--apply` commands. Confirm
    that the address will receive reports for the new project.
+   The apply step checks repository links and documentation; create any new
+   documents referenced by your README before applying it. If a contact changes
+   after this one-time replacement, update the corresponding policy directly.
 6. Open the issue-form and pull-request-template links in the new repository and
    confirm they resolve there. Those Markdown links are repository-relative;
    the issue chooser URL is updated by the helper. Review the security policy's
@@ -192,10 +195,12 @@ documentation after setup.
     the helper replaces or removes. The helper refuses uncommitted changes to those
     roadmap files and other removal candidates, and stops if it finds unexpected
     incoming links. It rolls back its changes if documentation checks fail.
-16. Review the final diff and search the retained documentation for source-only
-    wording, obsolete phase references, and source-repository links. Keep
-    historical authorship and attribution accurate. Run local checks and push
-    the cleanup commit to the draft PR. Record the selected history path,
+16. Review the final diff and search retained documentation, application text,
+    and project configuration for source-only identity, obsolete phase references,
+    and source-repository links. Review the repository description and other
+    hosted metadata too. Update references that no longer describe the project;
+    preserve license notices, historical authorship, and attribution. Run local
+    checks and push the cleanup commit to the draft PR. Record the selected history path,
     contacts, links, local and hosted results, settings, and remaining
     follow-ups. After the updated hosted checks
     pass, complete review and merge under the
