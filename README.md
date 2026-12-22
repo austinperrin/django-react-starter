@@ -2,8 +2,7 @@
 
 A repository starting point for Django REST Framework and React/Vite TypeScript
 projects, with shared standards, structured documentation, and automated checks.
-The application baseline is in progress; follow the [roadmap](docs/roadmap/README.md)
-for its status.
+The [roadmap](docs/roadmap/README.md) tracks the project's status.
 
 ## Start a Project
 
