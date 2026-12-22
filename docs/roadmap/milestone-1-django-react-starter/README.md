@@ -91,7 +91,7 @@ Repository maintainers own the following existing items for later review:
   were deferred from Phase 5 and await prioritization.
 - The [external-fork verification](../../architecture/starter-verification.md#remaining-verification)
   remains untested for the source repository.
-- The [TypeScript update PR #24](https://github.com/austinperrin/django-react-starter/pull/24)
+- The [TypeScript update PR #33](https://github.com/austinperrin/django-react-starter/pull/33)
   remains open; its frontend check failed and requires a separate dependency review.
 
 The final documentation review and milestone completion date remain open until
