@@ -6,8 +6,8 @@ The [roadmap](docs/roadmap/README.md) tracks the project's status.
 
 ## Start a Project
 
-After [Milestone 1](docs/roadmap/milestone-1-django-react-starter/README.md) is
-complete, follow the [repository-initialization runbook](docs/runbooks/initialize-repository.md)
+Review [Milestone 1](docs/roadmap/milestone-1-django-react-starter/README.md), then
+follow the [repository-initialization runbook](docs/runbooks/initialize-repository.md)
 to create a project from this starter, replace its identity and reporting
 contacts, assign owners, and verify the new repository. For a GitHub project,
 follow the [GitHub configuration runbook](docs/runbooks/configure-github.md) to

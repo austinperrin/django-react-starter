@@ -10,7 +10,7 @@
   access, manage their account, exercise role and attribute authorization, and
   administer accounts and access grants through the application.
 - **Owner and schedule:** [Roadmap schedule](../README.md#schedule).
-- **Last review:** 2026-12-18.
+- **Last review:** 2026-12-22.
 - **Dependencies:** The completed [repository baseline](../milestone-0-repository-scaffolding.md),
   the [decision log](../../adr/README.md), and the
   [initialization runbook](../../runbooks/initialize-repository.md).
@@ -47,7 +47,7 @@ together or separately after deployment decisions are made.
 
 ## Progress and Changes
 
-Phases 1–7 are complete; the milestone's final review and handoff remain open.
+Phases 1–7 and the milestone's final review and handoff are complete.
 The repository identity, Milestone 0 summary, and future adopter's initialization
 flow are in place. The required application
 decisions were approved before packages or runtime configuration were introduced.
@@ -72,9 +72,8 @@ integration fixes. The dates exclude weekends and the
 [observed federal holidays](https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/)
 on December 25, January 1, January 18, and February 15. They also treat
 December 24 and 31 as non-working days for common year-end closures. School and
-business calendars vary; the plan assumes no other time away. With the phases
-complete, the remaining milestone work is final review and handoff. External
-identity providers and account imports remain outside this estimate.
+business calendars vary; the plan assumes no other time away. External identity
+providers and account imports remain outside this estimate.
 
 ## Milestone Review and Handoff
 
@@ -83,7 +82,7 @@ identity providers and account imports remain outside this estimate.
   checks passed.
 - [x] Standards, ADRs, and documentation reflect delivered behavior.
 - [x] Accepted follow-ups have an owner and tracking destination.
-- [ ] The [roadmap schedule](../README.md#schedule) records final dates and status.
+- [x] The [roadmap schedule](../README.md#schedule) records final dates and status.
 
 Repository maintainers own the following existing items for later review:
 
@@ -92,9 +91,10 @@ Repository maintainers own the following existing items for later review:
 - The [TypeScript update PR #33](https://github.com/austinperrin/django-react-starter/pull/33)
   remains open; its frontend check failed and requires a separate dependency review.
 
-The milestone completion date remains open until the handoff is reviewed and
-merged. Project-specific settings and product choices remain with each project's
-maintainers.
+The milestone handoff was reviewed and merged in [PR #35](https://github.com/austinperrin/django-react-starter/pull/35)
+on 2026-12-22. A fresh adoption rehearsal against the completed default branch
+remains to be performed before declaring the starter ready for adopters.
+Project-specific settings and product choices remain with each project's maintainers.
 
 ## Related Documents
 
