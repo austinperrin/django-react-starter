@@ -37,6 +37,7 @@ merge or review scenario.
 | Credential scan | A [manual default-branch run](https://github.com/austinperrin/django-react-starter/actions/runs/44956917682) passed full-history checkout, scanner installation, redacted scanning, and checkout cleanliness. |
 | Scheduled scan | The first [scheduled run](https://github.com/austinperrin/django-react-starter/actions/runs/45199219046) passed on 2026-11-23, including full-history checkout, scanner installation, redacted scanning, and checkout cleanliness. |
 | Dependabot | The [initial GitHub Actions update job](https://github.com/austinperrin/django-react-starter/actions/runs/44926616855) succeeded. The frontend updates in [PR #22](https://github.com/austinperrin/django-react-starter/pull/22) and [PR #23](https://github.com/austinperrin/django-react-starter/pull/23) were merged, and all five required checks passed on their final heads. |
+| External fork | The work-account draft [PR #34](https://github.com/austinperrin/django-react-starter/pull/34) used an empty commit and disabled maintainer edits. GitHub held its four workflows for maintainer approval; after approval, all five required checks passed. |
 
 The [PR #1 review record](https://github.com/austinperrin/django-react-starter/pull/1)
 also reports read-only default workflow tokens, an action allowlist requiring
@@ -47,11 +48,9 @@ an independent recheck on 2026-11-22.
 
 ## Remaining Verification
 
-- Test a pull request from an external fork and record its workflow approval and
-  required-check behavior.
-
-This case remains open until observed. Record later results here without
-claiming that the inherited scaffold's runs verified this repository.
+The external-fork check used an empty commit and did not test changes to forked
+code or an independent human review. The draft PR was not merged. Projects must
+verify their own review requirements and repository settings.
 
 ## Related Documents
 
