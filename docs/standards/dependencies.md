@@ -108,17 +108,17 @@ installation alone is insufficient evidence that an update is safe to merge.
 
 ## Automated Updates and Auditing
 
-**Status: GitHub Actions and backend Python update configuration implemented.**
+**Status: GitHub Actions, backend Python, and frontend npm update configuration implemented.**
 [`.github/dependabot.yml`](../../.github/dependabot.yml) configures weekly version
-updates for GitHub Actions and the backend `uv` project, with bounded open-PR
-counts and Conventional Commits prefixes. It assigns labels from the
-[triage conventions](issue-triage.md#label-conventions), but no project-specific
+updates for GitHub Actions, the backend `uv` project, and the frontend npm project,
+with bounded open-PR counts and Conventional Commits prefixes. It assigns labels
+from the [triage conventions](issue-triage.md#label-conventions), but no project-specific
 reviewers, and does not enable auto-merge. Its schedule and other values are owned
 by the configuration file. Provision the configured labels before relying on
 them; Dependabot ignores custom labels that do not exist in the target repository.
 
 Dependabot activation requires the configuration on the default branch and
-compatible repository settings. Verify both update jobs and resulting PRs through
+compatible repository settings. Verify the update jobs and resulting PRs through
 the [repository settings checklist](../architecture/repository-settings.md).
 See the [official options reference](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference)
 when extending its supported ecosystems.
