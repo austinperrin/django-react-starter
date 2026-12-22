@@ -93,7 +93,7 @@ class LocalTestIsolationTests(unittest.TestCase):
       self.assertEqual(calls[0][0][0], 'bash')
       self.assertEqual(calls[2][0][1:], ['manage.py', 'test'])
       self.assertEqual([call[0][1:] for call in calls[3:]],
-                       [['test'], ['run', 'lint'], ['run', 'typecheck'], ['run', 'build']])
+                       [['test'], ['run', 'lint'], ['run', 'typecheck'], ['run', 'build:assets']])
 
 
 if __name__ == '__main__':

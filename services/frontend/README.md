@@ -36,9 +36,12 @@ Run these commands from `services/frontend/`:
 ```sh
 npm run lint
 npm test
-npm run typecheck
 npm run build
 ```
+
+The build includes type checking. Run `npm run typecheck` separately when you
+want to check types without building. The `npm run build:assets` command builds
+without type checking; CI runs the type check explicitly before that command.
 
 The app handles browser sessions, registration, email verification, password
 recovery, invitation and legacy-account setup, TOTP and recovery challenges,

@@ -27,16 +27,17 @@ tracked changes or ordinary untracked files left by the suite.
 The core suite relies on runner-provided Bash, Git, and Python and checks its
 prerequisites. Optional real-tool integration tests run only when the exact pinned
 version is available; mismatched runner tools cause explicit skips rather than
-making the core suite depend on ambient versions. The external-check job installs the required versions and reruns the suite so
-those integration tests execute with the pinned tools.
+making the core suite depend on ambient versions. The external-check job installs
+the required versions and runs the real-tool integration fixtures separately.
 
 ### External-Check Job
 
 `External checks (Linux)` uses `ubuntu-24.04` with the same read-only token and a
 15-minute timeout. It checks out full history, installs the pinned executables into
-`RUNNER_TEMP`, prepares the Google cache, reruns the core suite with the real tools,
-and invokes all four external check wrappers. The final checkout-cleanliness step
-permits ignored tool caches while rejecting ordinary source changes.
+`RUNNER_TEMP`, prepares the Google cache, runs the real-tool fixtures without
+allowing skips, and invokes all four external check wrappers. The final
+checkout-cleanliness step permits ignored tool caches while rejecting ordinary
+source changes.
 
 Full history supports the documented Gitleaks scan scope. This job does not upload
 scan reports, publish packages, or require project secrets. It is defined for the
@@ -97,8 +98,8 @@ The [Frontend Checks workflow](../../.github/workflows/frontend.yml) runs on
 the `libatomic1` system library and the official Node.js 26.15.0 Linux archive,
 checks the archive's pinned SHA-256 before
 extraction, installs the committed npm lockfile, and runs frontend tests, lint,
-type checking, and the production build. It uses read-only permissions, does
-not cache packages, and checks that the checkout remains unchanged.
+type checking, and the assets-only production build. It uses read-only
+permissions, does not cache packages, and checks that the checkout remains unchanged.
 The workflow does not start the backend or test browser journeys. Verify the
 job on a pull request before configuring it as a required check.
 

@@ -44,8 +44,8 @@ jobs:
         run: |
           python3 scripts/ci/install-tools.py --platform linux-amd64 --tool shellcheck --tool actionlint --tool vale --tool gitleaks --tool google --destination "$RUNNER_TEMP/repository-tools"
           echo "$RUNNER_TEMP/repository-tools" >> "$GITHUB_PATH"
-      - name: Exercise the suite with pinned tools
-        run: ./scripts/ci/test.sh
+      - name: Exercise pinned-tool integration fixtures
+        run: python3 -B scripts/ci/check-tool-integration.py
       - name: Check shell scripts
         run: ./scripts/ci/check-shell.sh
       - name: Check workflows
