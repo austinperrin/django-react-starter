@@ -92,9 +92,9 @@ Repository maintainers own the following existing items for later review:
   remains open; its frontend check failed and requires a separate dependency review.
 
 The milestone handoff was reviewed and merged in [PR #35](https://github.com/austinperrin/django-react-starter/pull/35)
-on 2026-12-22. A fresh adoption rehearsal against the completed default branch
-remains to be performed before declaring the starter ready for adopters.
-Project-specific settings and product choices remain with each project's maintainers.
+on 2026-12-22. A subsequent [adopter rehearsal](phase-7-adoption.md#progress-and-evidence)
+initialized and verified a new project from the completed starter. Project-specific
+settings and product choices remain with each project's maintainers.
 
 ## Related Documents
 
