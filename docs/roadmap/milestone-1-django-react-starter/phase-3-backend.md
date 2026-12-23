@@ -73,7 +73,7 @@ vulnerabilities in the 17 third-party packages it checked. Package license
 metadata was reviewed. The transitive Django dependency
 [`sqlparse`](https://pypi.org/project/sqlparse/) has ended maintenance;
 maintainers should monitor Django's response and future advisories during
-dependency reviews. The audit is a current advisory check, not a guarantee
+dependency reviews. The audit reflected known advisories at the time, not a guarantee
 against undisclosed issues.
 
 ## Related Documents

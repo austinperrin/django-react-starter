@@ -48,26 +48,26 @@ together or separately after deployment decisions are made.
 ## Progress and Changes
 
 Phases 1–7 and the milestone's final review and handoff are complete.
-The repository identity, Milestone 0 summary, and future adopter's initialization
-flow are in place. The required application
-decisions were approved before packages or runtime configuration were introduced.
-The backend and identity baseline now pass local PostgreSQL and hosted Linux
-checks. The frontend supports account and administrator journeys through those
-APIs.
-Earlier planning raised the milestone estimate from 3–5 to 4–6 and then 7–10
+The starter includes its repository identity, initialization flow, application
+baseline, and integrated checks. The phase records describe the implementation,
+review, and verification evidence. The
+[initialization runbook](../../runbooks/initialize-repository.md) guides adopters
+in recording their own roadmap and decisions.
+
+During planning, the milestone estimate rose from 3–5 to 4–6 and then 7–10
 weeks as PostgreSQL, registration, recovery, and authorization entered scope.
-Reviewing the remaining phase checklists raises the Phase 3 estimate to 5–8
+Review of the phase checklists raised the Phase 3 estimate to 5–8
 working days for the custom user model, PostgreSQL setup, and backend checks;
 Phase 4 to 15–25 days for account lifecycle and access controls; Phase 5 to
 10–15 days for the frontend flows and tests; and Phases 6 and 7 to 5–8 days
-each for integration and adoption verification. These phases total 40–64
-working days. The completed phases' original estimates and five working days
-for final review bring the milestone estimate to 10–15 weeks.
+each for integration and adoption verification. Those phases totaled 40–64
+working days. Together with the original estimates for the completed phases and
+five working days for final review, the milestone estimate became 10–15 weeks.
 
 The original Phase 4–6 targets were 2026-12-07–09, 2026-12-10–16, and
-2026-12-17–22. The [revised schedule](../README.md#schedule) moves the Milestone 1
-target from 2026-12-22 to 2027-03-02. It budgets 7, 20, 13, 7, and 7 working
-days for Phases 3–7, respectively, followed by five days for final review and
+2026-12-17–22. The [revised schedule](../README.md#schedule) moved the Milestone 1
+target from 2026-12-22 to 2027-03-02. The revised plan budgeted 7, 20, 13, 7,
+and 7 working days for Phases 3–7, respectively, followed by five days for final review and
 integration fixes. The dates exclude weekends and the
 [observed federal holidays](https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/)
 on December 25, January 1, January 18, and February 15. They also treat
@@ -88,13 +88,15 @@ Repository maintainers own the following existing items for later review:
 
 - The [security-method improvements](phase-5-frontend.md#security-method-follow-ups)
   were deferred from Phase 5 and await prioritization.
+- [Automated browser journeys](phase-5-frontend.md#future-browser-verification)
+  are a possible future improvement to frontend verification.
 - The [TypeScript update PR #33](https://github.com/austinperrin/django-react-starter/pull/33)
   remains open; its frontend check failed and requires a separate dependency review.
 
 The milestone handoff was reviewed and merged in [PR #35](https://github.com/austinperrin/django-react-starter/pull/35)
 on 2026-12-22. A subsequent [adopter rehearsal](phase-7-adoption.md#progress-and-evidence)
-initialized and verified a new project from the completed starter. Project-specific
-settings and product choices remain with each project's maintainers.
+initialized and verified a temporary project from the completed starter.
+Project-specific settings and product choices remain with each project's maintainers.
 
 ## Related Documents
 

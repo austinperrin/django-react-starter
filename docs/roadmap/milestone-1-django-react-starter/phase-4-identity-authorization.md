@@ -272,8 +272,8 @@ On track because these checks passed ahead of the planned Phase 4 end date.
 **Closeout:** [PR #14](https://github.com/austinperrin/django-react-starter/pull/14)
 merged on 2026-12-11 after Backend Checks, Repository Checks, External Checks,
 and Pull Request Title passed on commit `5094d58`. Its merge date is the actual
-end date in the roadmap schedule. [Phase 5](phase-5-frontend.md) can begin from
-the merged API baseline.
+end date in the roadmap schedule. [Phase 5](phase-5-frontend.md) built on the
+merged API baseline.
 
 ## Related Documents
 

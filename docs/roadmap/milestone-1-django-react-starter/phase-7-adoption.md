@@ -35,6 +35,23 @@ checks and runbooks.
 
 ## Progress and Evidence
 
+Phase 7 was reviewed and merged in [PR #26](https://github.com/austinperrin/django-react-starter/pull/26)
+on 2026-12-18. After the completed starter reached the default branch, an adopter
+created a temporary project from the GitHub template and completed initialization
+and cleanup. Its repository, backend, frontend, and pull request title checks
+passed. In an isolated Linux environment, the combined checks, database migrations,
+role provisioning, and OpenBao Agent delivery with a scoped token passed. Browser
+checks covered registration and email verification, sign-in, profile updates,
+password reset, and denial of administrative access to an ordinary account.
+Temporary resources and the project repository were deleted afterward.
+
+Documentation clarifications from the rehearsal were merged in
+[PR #37](https://github.com/austinperrin/django-react-starter/pull/37), and later
+check improvements were verified in [PR #38](https://github.com/austinperrin/django-react-starter/pull/38).
+Each adopter remains responsible for their own project settings and choices.
+
+### Earlier Phase 7 rehearsals
+
 An initial local rehearsal used a disposable clone with a fictitious destination
 and simulated completed milestone dates. Configuration and cleanup previews
 and applies succeeded; the source-only records and helper were removed, and a
@@ -124,7 +141,8 @@ the Actions policy required full commit SHA pins and allowed the reviewed checko
 action. A representative pull request with an invalid title failed the title
 check and showed a blocked merge state; restoring the title passed the check and
 returned the PR to a clean merge state. The single-maintainer rehearsal required
-zero approvals. Repository owners must verify their own settings and reporting
+no pull request approvals, so it did not verify independent approval or CODEOWNERS
+enforcement. Repository owners must verify their own settings and reporting
 contacts; the temporary repository was deleted after review.
 A rerun of the setup PR's workflows passed under the stricter Actions policy.
 The external-check job first failed during a tool download when its TLS handshake
@@ -137,21 +155,6 @@ Dependabot opened five separate backend and frontend update PRs during the
 rehearsal. The initialization runbook now directs maintainers to review these
 proposals and coordinate accepted updates with the setup PR; it does not treat
 passing checks or the presence of a proposal as a requirement to merge it.
-
-Phase 7 was reviewed and merged in [PR #26](https://github.com/austinperrin/django-react-starter/pull/26)
-on 2026-12-18. After the completed starter reached the default branch, an adopter
-used their account to create a project from the GitHub template. The adopter's
-project completed initialization and cleanup, and its repository, backend,
-frontend, and pull request title checks passed. In an isolated Linux environment,
-the combined checks, database migrations, role provisioning, and OpenBao Agent
-delivery with a scoped token passed. Browser checks covered registration and
-email verification, sign-in, profile updates, password reset, and denial of
-administrative access to an ordinary account. Temporary resources and the
-rehearsal repository were deleted afterward.
-
-Documentation clarifications from the rehearsal were merged in
-[PR #37](https://github.com/austinperrin/django-react-starter/pull/37), and later
-check improvements were verified in [PR #38](https://github.com/austinperrin/django-react-starter/pull/38).
 
 ## Related Documents
 

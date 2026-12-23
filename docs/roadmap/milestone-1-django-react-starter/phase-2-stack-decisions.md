@@ -56,13 +56,13 @@ isolated test values. The local repository suite and prose check passed,
 and [PR #5](https://github.com/austinperrin/django-react-starter/pull/5)
 merged on 2026-11-29 after the required Linux checks passed. The
 [roadmap schedule](../README.md#schedule) records completion two days before the
-planned end. Application implementation and integration checks belong to later
-phases.
+planned end. Application implementation and integration checks were completed
+in later phases.
 
 ## Related Documents
 
 - [Milestone 1](README.md) - Outcome and phase order.
 - [Architecture Decision Records (ADRs) index](../../adr/README.md) - Decision status.
-- [Authentication and authorization phase](phase-4-identity-authorization.md) - Planned implementation and verification.
+- [Authentication and authorization phase](phase-4-identity-authorization.md) - Implementation and verification.
 - [Dependency management](../../standards/dependencies.md) - Selection and update rules.
 - [Secret management](../../adr/0002-secret-management.md) - Credential source and delivery decision.

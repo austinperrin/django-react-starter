@@ -48,14 +48,16 @@ delivered backend and frontend together.
 
 ## Progress and Evidence
 
-Phase 6 implementation is complete. On 2026-12-15, actionlint
+Phase 6 is complete and was reviewed and merged in
+[PR #21](https://github.com/austinperrin/django-react-starter/pull/21).
+On 2026-12-15, actionlint
 passed for the frontend workflow, and an isolated Ubuntu container using
 Node 26.15.0 passed `npm ci`, all 39 frontend tests, lint, type checking, and
 the production build. The temporary container was removed afterward. The first
 Phase 6 commit was made on 2026-12-15. The combined local command uses
 a separate PostgreSQL test database and in-memory cache; shared-cache tests
-remain part of backend CI. Link pull requests, runs, and settings evidence as
-they become available.
+remain part of backend CI. The pull request, settings, and post-merge evidence
+are recorded below.
 
 An isolated Ubuntu run of the combined command passed the repository suite
 (five optional tool integrations skipped), backend type checks and 194 backend
