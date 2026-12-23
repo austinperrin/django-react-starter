@@ -13,7 +13,7 @@ accounts and access grants through the local API.
 
 ## Delivery Order
 
-Each group delivers a reviewable part of the frontend. The final review covers
+Each group delivered a reviewable part of the frontend. The final review covered
 complete journeys, including denied access and changed permissions.
 
 | Group | Outcome | Status |
@@ -108,6 +108,13 @@ exit criteria:
 - [ ] Decide and document passkey browser support and improve fallback guidance.
 - [ ] Explain recovery-code consumption when a subsequent action fails.
 
+### Future browser verification
+
+- [ ] Consider automating critical browser journeys across the frontend and
+  backend, including account access and authorization denial. This is a future
+  improvement and is not a Phase 5 exit criterion. The browser journeys recorded
+  below were verified during the phase.
+
 ## Review Checklist
 
 - [x] Verify clean install, development start, tests, type checks, and build.
@@ -127,18 +134,21 @@ exit criteria:
 
 ## Progress and Evidence
 
-Started 2026-12-11 on the frontend baseline branch. The React/Vite application,
+Phase 5 is complete and was reviewed and merged in
+[PR #19](https://github.com/austinperrin/django-react-starter/pull/19) on
+2026-12-15 after the final pull request checks passed. Work started on
+2026-12-11. The React/Vite application,
 local API proxy, session and MFA challenge screens, email-first registration,
 email verification, password recovery, account settings, identity confirmation,
-deactivation, and reactivation are implemented on the branch. Email-first
+deactivation, and reactivation were delivered in this phase. Email-first
 registration replaces the prior password-first signup flow as recorded in
 [ADR-0009](../../adr/0009-email-first-registration.md). Administrators can list
 and create roles with an optional
 security-method requirement, edit those fields, inspect current permissions,
 assign permissions, and delete eligible roles; new roles
 start without permissions. The seed data
-uses four domain-neutral example roles, with Viewer as the default. The current
-work also supports assigning existing roles to
+uses four domain-neutral example roles, with Viewer as the default. The frontend
+also supports assigning existing roles to
 accounts with a server-side check against concurrent changes. The account
 management screen also supports listing, invitations, username updates,
 suspension, and restoration. Grant changes use session-scoped authorization
@@ -171,8 +181,6 @@ lint, type checking, and the production build passed. The checkout remained
 clean, and the temporary container was removed. The repository suite also
 passed from a clean checkout on the development Mac with five integration tests
 skipped. External linters and hosted CI were not part of that suite.
-Phase 5 was reviewed and merged in [PR #19](https://github.com/austinperrin/django-react-starter/pull/19)
-on 2026-12-15. The final pull request checks passed.
 
 The first hosted backend check on the Phase 5 pull request failed because a
 passkey-to-authenticator test relied on an MFA encryption key outside its own

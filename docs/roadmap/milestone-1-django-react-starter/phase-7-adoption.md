@@ -35,6 +35,23 @@ checks and runbooks.
 
 ## Progress and Evidence
 
+Phase 7 was reviewed and merged in [PR #26](https://github.com/austinperrin/django-react-starter/pull/26)
+on 2026-12-18. After the completed starter reached the default branch, an adopter
+created a temporary project from the GitHub template and completed initialization
+and cleanup. Its repository, backend, frontend, and pull request title checks
+passed. In an isolated Linux environment, the combined checks, database migrations,
+role provisioning, and OpenBao Agent delivery with a scoped token passed. Browser
+checks covered registration and email verification, sign-in, profile updates,
+password reset, and denial of administrative access to an ordinary account.
+Temporary resources and the project repository were deleted afterward.
+
+Documentation clarifications from the rehearsal were merged in
+[PR #37](https://github.com/austinperrin/django-react-starter/pull/37), and later
+check improvements were verified in [PR #38](https://github.com/austinperrin/django-react-starter/pull/38).
+Each adopter remains responsible for their own project settings and choices.
+
+### Earlier Phase 7 rehearsals
+
 An initial local rehearsal used a disposable clone with a fictitious destination
 and simulated completed milestone dates. Configuration and cleanup previews
 and applies succeeded; the source-only records and helper were removed, and a
@@ -55,7 +72,7 @@ checks or authenticated browser journeys in an actual adopted repository.
 A separate rehearsal repository was created privately from the template with a
 distinct identity, fictional contacts, and simulated milestone completion. Its
 draft setup PR passed hosted repository, title, backend, and frontend workflows
-after cleanup. The temporary repository is intended to be deleted after review.
+after cleanup. The temporary repository was deleted after review.
 Searches of retained tracked files found no source-repository or starter-only
 references; historical ADR authorship and license attribution were preserved.
 The combined command also passed on the rehearsal branch in an isolated Ubuntu
@@ -111,22 +128,22 @@ rendered its own record to an owner-only file through Agent. The template used
 the temporary mount path; the identity, policy, mounts, token, and temporary files
 were removed afterward.
 
-The rehearsal repository's Actions token defaults to read-only. GitHub did not
+The rehearsal repository's Actions token defaulted to read-only. GitHub did not
 allow branch protections or rulesets while the repository was private on its
 current plan. After reviewing its content and history, the maintainer authorized
-making it public for this verification. Its description identifies it as a
-temporary, unmonitored rehearsal; its fictional contacts are not monitored.
+making it public for this verification. Its description identified it as a
+temporary, unmonitored rehearsal; its fictional contacts were not monitored.
 
-The public rehearsal now has an active main-branch ruleset with no bypass actors,
+The public rehearsal had an active main-branch ruleset with no bypass actors,
 five required Actions checks, pull requests, resolved review conversations, and
-deletion and force-push protection. Squash is the only allowed merge method, and
-the Actions policy requires full commit SHA pins and allows the reviewed checkout
+deletion and force-push protection. Squash was the only allowed merge method, and
+the Actions policy required full commit SHA pins and allowed the reviewed checkout
 action. A representative pull request with an invalid title failed the title
 check and showed a blocked merge state; restoring the title passed the check and
-returned the PR to a clean merge state. The single-maintainer rehearsal requires
-zero approvals, so it does not demonstrate an independent human approval or
-CODEOWNERS enforcement. Repository owners must verify their own settings and
-reporting contacts; this temporary repository is retained only for review.
+returned the PR to a clean merge state. The single-maintainer rehearsal required
+no pull request approvals, so it did not verify independent approval or CODEOWNERS
+enforcement. Repository owners must verify their own settings and reporting
+contacts; the temporary repository was deleted after review.
 A rerun of the setup PR's workflows passed under the stricter Actions policy.
 The external-check job first failed during a tool download when its TLS handshake
 timed out; a retry passed. A contribution from an external fork was not tested.
@@ -138,10 +155,6 @@ Dependabot opened five separate backend and frontend update PRs during the
 rehearsal. The initialization runbook now directs maintainers to review these
 proposals and coordinate accepted updates with the setup PR; it does not treat
 passing checks or the presence of a proposal as a requirement to merge it.
-
-Phase 7 was reviewed and merged in [PR #26](https://github.com/austinperrin/django-react-starter/pull/26)
-on 2026-12-18. The remaining limits above are project-specific verification and
-do not establish controls or contacts for a future project.
 
 ## Related Documents
 
